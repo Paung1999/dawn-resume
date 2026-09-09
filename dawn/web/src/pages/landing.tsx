@@ -1,0 +1,115 @@
+import { Link } from "react-router-dom";
+import { ArrowRight, Check, FileText, Radar, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+export function LandingPage() {
+  return (
+    <div className="min-h-screen bg-slate-950 text-white">
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-[-20rem] h-[42rem] w-[42rem] -translate-x-1/2 rounded-full bg-teal-400/15 blur-3xl" />
+        <div className="absolute bottom-[-16rem] right-[-10rem] h-[32rem] w-[32rem] rounded-full bg-cyan-300/10 blur-3xl" />
+      </div>
+      <div className="relative mx-auto max-w-6xl px-6 py-8 lg:px-10">
+        <nav className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-lg font-semibold">
+            <Sparkles className="h-5 w-5 text-teal-300" />
+            dawn
+          </div>
+          <div className="flex items-center gap-3">
+            <Link className="text-sm text-slate-300 hover:text-white" to="/login">Sign in</Link>
+            <Button onClick={() => { window.location.href = "/register"; }} size="sm">
+              Get started
+            </Button>
+          </div>
+        </nav>
+
+        <section className="grid gap-16 pb-24 pt-28 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-36">
+          <div>
+            <p className="mb-5 text-sm font-semibold uppercase tracking-[0.22em] text-teal-300">Resume intelligence for the next chapter</p>
+            <h1 className="max-w-3xl text-5xl font-semibold leading-[1.02] tracking-tight sm:text-7xl">
+              Make your resume easier to find, read, and remember.
+            </h1>
+            <p className="mt-7 max-w-xl text-lg leading-8 text-slate-300">
+              Build a focused resume, compare it with a real job description, and get AI-powered recommendations that keep your experience truthful.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link to="/register">
+                <Button size="lg" className="bg-teal-300 text-slate-950 hover:bg-teal-200">
+                  Build your resume
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <Link to="/login">
+                <Button size="lg" variant="outline" className="border-slate-700 bg-transparent text-white hover:bg-white/10 hover:text-white">
+                  I already have an account
+                </Button>
+              </Link>
+            </div>
+            <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400">
+              {["ATS-aware structure", "Explainable scoring", "Truth-first suggestions"].map((item) => (
+                <span key={item} className="flex items-center gap-2">
+                  <Check className="h-4 w-4 text-teal-300" />
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative rounded-[2rem] border border-white/10 bg-white/[0.07] p-4 shadow-2xl shadow-teal-950/30 backdrop-blur">
+            <div className="rounded-[1.5rem] bg-white p-5 text-slate-950">
+              <div className="flex items-center justify-between border-b pb-5">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Dawn analysis</p>
+                  <p className="mt-1 text-xl font-semibold">Product engineer — version 04</p>
+                </div>
+                <div className="flex h-16 w-16 items-center justify-center rounded-full border-[6px] border-teal-400 text-xl font-semibold">84</div>
+              </div>
+              <div className="grid gap-3 py-5 sm:grid-cols-2">
+                {[
+                  ["Keyword alignment", "91", "bg-teal-400"],
+                  ["Skills evidence", "86", "bg-cyan-400"],
+                  ["Readability", "78", "bg-amber-400"],
+                  ["Job coverage", "82", "bg-violet-400"]
+                ].map(([label, score, color]) => (
+                  <div key={label} className="rounded-2xl bg-slate-50 p-4">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-500">{label}</span>
+                      <span className="font-semibold">{score}</span>
+                    </div>
+                    <div className="mt-3 h-2 rounded-full bg-slate-200">
+                      <div className={"h-2 rounded-full " + color} style={{ width: score + "%" }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-2xl bg-slate-950 p-4 text-white">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Radar className="h-4 w-4 text-teal-300" />
+                  Top recommendation
+                </div>
+                <p className="mt-2 text-sm leading-6 text-slate-300">Add one measurable outcome to your most recent project so the impact is immediately visible.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid gap-4 border-t border-white/10 py-16 sm:grid-cols-3">
+          {[
+            [FileText, "Build once, tailor thoughtfully", "Keep structured resume versions for the roles you actually want."],
+            [Radar, "See what the job is asking for", "Compare your resume with a job description and surface the gaps."],
+            [Sparkles, "Get useful AI guidance", "Receive explainable suggestions without inventing experience."]
+          ].map(([Icon, title, description]) => {
+            const FeatureIcon = Icon as typeof Sparkles;
+            return (
+              <div key={title as string} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+                <FeatureIcon className="h-5 w-5 text-teal-300" />
+                <h2 className="mt-5 text-lg font-semibold">{title as string}</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-400">{description as string}</p>
+              </div>
+            );
+          })}
+        </section>
+      </div>
+    </div>
+  );
+}

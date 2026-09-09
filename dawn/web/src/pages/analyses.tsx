@@ -1,0 +1,37 @@
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, Radar } from "lucide-react";
+import { api } from "@/lib/api";
+import { formatDate, scoreLabel } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+export function AnalysesPage() {
+  const analyses = useQuery({ queryKey: ["analyses"], queryFn: api.listAnalyses });
+
+  return (
+    <div className="space-y-8">
+      <div><p className="eyebrow">Signals over time</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Analysis history</h1><p className="mt-2 text-muted-foreground">See how each revision changes the match between your resume and the role.</p></div>
+      <Card>
+        <CardHeader><CardTitle>All checks</CardTitle><CardDescription>Every result is tied to a specific resume version and job description.</CardDescription></CardHeader>
+        <CardContent>
+          {analyses.isLoading ? <p className="text-sm text-muted-foreground">Loading analysis history...</p> :
+            analyses.data?.length ? (
+              <div className="divide-y">
+                {analyses.data.map((analysis) => (
+                  <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex flex-col gap-4 py-5 transition first:pt-0 last:pb-0 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100"><Radar className="h-4 w-4 text-slate-600" /></div>
+                      <div><p className="font-medium">Resume {analysis.resumeId.slice(0, 8)} · Job {analysis.jobDescriptionId.slice(0, 8)}</p><p className="text-sm text-muted-foreground">{formatDate(analysis.createdAt)} · {scoreLabel(analysis.overallScore)}</p></div>
+                    </div>
+                    <div className="flex items-center gap-3 pl-13 sm:pl-0"><Badge className={analysis.status === "COMPLETED" ? "border-teal-200 bg-teal-50 text-teal-700" : analysis.status === "FAILED" ? "border-red-200 bg-red-50 text-red-700" : "border-slate-200 bg-slate-50 text-slate-600"}>{analysis.status.toLowerCase()}</Badge><span className="font-semibold">{analysis.overallScore ?? "—"}</span><ArrowUpRight className="h-4 w-4 text-muted-foreground" /></div>
+                  </Link>
+                ))}
+              </div>
+            ) : <div className="py-12 text-center text-sm text-muted-foreground">No analyses yet. Start your first check from the dashboard.</div>}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
