@@ -1,0 +1,16 @@
+Dawn Demo User
+demo@dawn.local | Remote | linkedin.com/in/dawn-demo
+
+SUMMARY
+Product-minded engineer building reliable TypeScript and React systems.
+
+EXPERIENCE
+Senior Product Engineer — Northstar Labs
+Built TypeScript APIs and React experiences used by 40,000 customers.
+Improved application performance by 35% through caching and query optimization.
+
+SKILLS
+TypeScript, React, Node.js, PostgreSQL, Prisma, REST API, testing
+
+EDUCATION
+Example University — B.S. Computer Science

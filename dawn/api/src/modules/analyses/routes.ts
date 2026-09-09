@@ -1,0 +1,108 @@
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../../db";
+import { authenticate } from "../../middleware/auth";
+import { processAnalysis } from "./service";
+import { AppError, asyncHandler } from "../../utils/errors";
+
+const router = Router();
+router.use(authenticate);
+
+const createAnalysisSchema = z.object({
+  resumeId: z.string().min(1),
+  jobDescriptionId: z.string().min(1),
+  resumeVersionId: z.string().min(1).optional()
+});
+
+async function getOwnedAnalysis(userId: string, analysisId: string) {
+  const analysis = await prisma.analysis.findFirst({
+    where: { id: analysisId, userId },
+    include: { resume: true, jobDescription: true, resumeVersion: true }
+  });
+  if (!analysis) throw new AppError(404, "ANALYSIS_NOT_FOUND", "The analysis was not found.");
+  return analysis;
+}
+
+router.post("/", asyncHandler(async (req, res) => {
+  const input = createAnalysisSchema.parse(req.body);
+  const [resume, job] = await Promise.all([
+    prisma.resume.findFirst({ where: { id: input.resumeId, userId: req.userId!, archivedAt: null } }),
+    prisma.jobDescription.findFirst({ where: { id: input.jobDescriptionId, userId: req.userId!, archivedAt: null } })
+  ]);
+  if (!resume) throw new AppError(404, "RESUME_NOT_FOUND", "The resume was not found.");
+  if (!job) throw new AppError(404, "JOB_NOT_FOUND", "The job description was not found.");
+
+  const version = input.resumeVersionId
+    ? await prisma.resumeVersion.findFirst({ where: { id: input.resumeVersionId, resumeId: resume.id } })
+    : await prisma.resumeVersion.findFirst({ where: { resumeId: resume.id }, orderBy: { versionNumber: "desc" } });
+  if (!version) throw new AppError(400, "RESUME_VERSION_NOT_FOUND", "The resume has no analyzable version.");
+
+  const analysis = await prisma.analysis.create({
+    data: {
+      userId: req.userId!,
+      resumeId: resume.id,
+      resumeVersionId: version.id,
+      jobDescriptionId: job.id,
+      job: { create: {} }
+    }
+  });
+
+  void processAnalysis(analysis.id);
+  res.status(202).json({ analysis });
+}));
+
+router.get("/", asyncHandler(async (req, res) => {
+  const analyses = await prisma.analysis.findMany({
+    where: { userId: req.userId! },
+    orderBy: { createdAt: "desc" },
+    take: 50
+  });
+  res.json({ data: analyses });
+}));
+
+router.get("/:analysisId", asyncHandler(async (req, res) => {
+  const analysis = await getOwnedAnalysis(req.userId!, String(req.params.analysisId));
+  res.json({ analysis });
+}));
+
+router.get("/:analysisId/status", asyncHandler(async (req, res) => {
+  const analysis = await getOwnedAnalysis(req.userId!, String(req.params.analysisId));
+  res.json({
+    id: analysis.id,
+    status: analysis.status,
+    overallScore: analysis.overallScore,
+    errorCode: analysis.errorCode,
+    completedAt: analysis.completedAt
+  });
+}));
+
+router.post("/:analysisId/retry", asyncHandler(async (req, res) => {
+  const analysis = await getOwnedAnalysis(req.userId!, String(req.params.analysisId));
+  if (analysis.status !== "FAILED") {
+    throw new AppError(409, "ANALYSIS_NOT_RETRYABLE", "Only failed analyses can be retried.");
+  }
+  await prisma.analysis.update({
+    where: { id: analysis.id },
+    data: { status: "QUEUED", errorCode: null }
+  });
+  await prisma.analysisJob.update({
+    where: { analysisId: analysis.id },
+    data: { status: "QUEUED", lastError: null, availableAt: new Date() }
+  });
+  void processAnalysis(analysis.id);
+  res.status(202).json({ analysisId: analysis.id, status: "QUEUED" });
+}));
+
+router.post("/:analysisId/cancel", asyncHandler(async (req, res) => {
+  const analysis = await getOwnedAnalysis(req.userId!, String(req.params.analysisId));
+  if (analysis.status !== "QUEUED") {
+    throw new AppError(409, "ANALYSIS_NOT_CANCELLABLE", "Only queued analyses can be cancelled.");
+  }
+  await prisma.$transaction([
+    prisma.analysis.update({ where: { id: analysis.id }, data: { status: "CANCELLED" } }),
+    prisma.analysisJob.update({ where: { analysisId: analysis.id }, data: { status: "CANCELLED" } })
+  ]);
+  res.json({ analysisId: analysis.id, status: "CANCELLED" });
+}));
+
+export { router as analysisRouter };
