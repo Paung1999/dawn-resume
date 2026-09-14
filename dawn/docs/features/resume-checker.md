@@ -17,13 +17,13 @@ The feature must answer:
 - Does the resume communicate credible skills, experience, and achievements?
 - What should the user improve first?
 
-Resume Checker is not a guarantee of how any employer's private ATS will behave. It is a transparent health signal based on the uploaded or saved resume, the parser version, deterministic checks, and AI-assisted interpretation.
+Resume Checker is not a guarantee of how any employer's private ATS will behave. It is a transparent health signal based on an uploaded resume, the parser version, deterministic checks, and AI-assisted interpretation.
 
 ## 2. Feature boundaries
 
 | Feature | Input | Main question | Job description |
 |---|---|---|---|
-| Resume Checker | Uploaded source file or saved structured resume | Is this resume readable, complete, clear, and credible? | Optional; not required |
+| Resume Checker | Uploaded source file or saved uploaded resume | Is this resume readable, complete, clear, and credible? | Optional; not required |
 | ATS Checker | Uploaded source file or saved resume plus job description | How well does this resume match this particular role? | Required for a job-specific score |
 | Resume Builder | Structured sections | Can the user create, preview, and export a resume? | Not required |
 
@@ -38,7 +38,7 @@ An imported resume can be checked immediately. A user may explicitly convert it 
 ## 3. Primary user flow
 
 1. User opens Resume Checker.
-2. User uploads a PDF, DOCX, or TXT resume, or selects a saved resume.
+2. User uploads a PDF, DOCX, or TXT resume, or selects a previously uploaded resume.
 3. dawn validates the source, extracts text, preserves the original file, and shows a preview.
 4. User starts the check without entering a job description.
 5. The API creates a resumable background check and reports progress.
@@ -236,7 +236,7 @@ Invalid, incomplete, or unsafe AI output falls back to deterministic results and
 
 ## 7. Input and source handling
 
-Resume Checker accepts PDF, DOCX, TXT, an existing imported resume, or a saved structured Builder resume.
+Resume Checker accepts PDF, DOCX, TXT, an existing imported resume, or a previously uploaded resume. Builder-created resumes are not selectable in Resume Checker because their preview only contains ATS-readable text rather than the original document.
 
 For uploaded sources:
 
@@ -245,12 +245,6 @@ For uploaded sources:
 - Display the source preview before the user starts.
 - Show extraction warnings and page count where available.
 - Never overwrite the original file with normalized or AI-generated content.
-
-For structured Builder resumes:
-
-- Analyze the rendered plain-text representation and structured sections together.
-- Use structured data for section detection and plain text for lexical analysis.
-- Record the exact resume version used.
 
 ## 8. API specification
 
@@ -332,7 +326,7 @@ Provide text values for charts and radial scores. Do not rely on green/red alone
 
 ## 11. Mobile requirements
 
-Mobile should support selecting a saved resume, uploading through the platform document picker, starting a check, viewing overall/section scores and top findings, and viewing history. Detailed evidence may be collapsed. Use the same API report and scoring version as web.
+Mobile should support selecting a saved uploaded resume, uploading through the platform document picker, starting a check, viewing overall/section scores and top findings, and viewing history. Detailed evidence may be collapsed. Use the same API report and scoring version as web.
 
 ## 12. Failure handling and observability
 
@@ -404,7 +398,7 @@ Track check duration, extraction success by source format, AI schema-validation 
 Recommended defaults:
 
 1. Resume Checker does not require a job description.
-2. PDF, DOCX, TXT, imported resumes, and structured Builder resumes are supported.
+2. PDF, DOCX, and TXT files plus previously imported resumes are supported.
 3. The first release provides recommendations only; it does not rewrite resume content.
 4. AI is used for semantic interpretation, while measurable file and lexical facts remain deterministic.
 5. Sensitive detected values are masked by default.

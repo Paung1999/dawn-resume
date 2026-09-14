@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertTriangle, ArrowRight, CheckCircle2, Eye, FileSearch, FileText, FileUp, Loader2, Sparkles } from "lucide-react";
@@ -18,10 +18,23 @@ export function ResumeCheckerPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [resumeId, setResumeId] = useState(params.get("resumeId") || "");
+  const initializedFromParams = useRef(false);
+  const requestedResumeId = params.get("resumeId") || "";
+  const [resumeId, setResumeId] = useState("");
   const [error, setError] = useState("");
 
   const resumes = useQuery({ queryKey: ["resumes"], queryFn: api.listResumes });
+  const uploadedResumes = resumes.data?.filter((resume) => resume.sourceType === "IMPORTED") || [];
+
+  useEffect(() => {
+    if (!resumes.data || initializedFromParams.current) return;
+    initializedFromParams.current = true;
+    const requestedResume = resumes.data.find((resume) => resume.id === requestedResumeId);
+    if (requestedResume?.sourceType === "IMPORTED") {
+      setResumeId(requestedResume.id);
+    }
+  }, [requestedResumeId, resumes.data]);
+
   const preview = useQuery({
     queryKey: ["resume-preview", resumeId],
     queryFn: () => api.getResumePreview(resumeId),
@@ -45,7 +58,7 @@ export function ResumeCheckerPage() {
     onError: (caught) => setError(caught instanceof ApiError ? caught.message : "Could not start the resume check.")
   });
 
-  const selectedResume = resumes.data?.find((resume) => resume.id === resumeId);
+  const selectedResume = uploadedResumes.find((resume) => resume.id === resumeId);
   const canStart = Boolean(resumeId && preview.data?.preview.text.trim() && !createCheck.isPending);
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -71,15 +84,16 @@ export function ResumeCheckerPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-white"><FileSearch className="h-5 w-5" /></div><div><CardTitle>1. Choose a resume</CardTitle><CardDescription>Upload PDF, DOCX, or TXT, or select a saved resume.</CardDescription></div></div>
+              <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-white"><FileSearch className="h-5 w-5" /></div><div><CardTitle>1. Choose a resume</CardTitle><CardDescription>Upload PDF, DOCX, or TXT, or select a saved upload.</CardDescription></div></div>
             </CardHeader>
             <CardContent className="space-y-4">
               <input ref={fileInputRef} className="hidden" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={handleFileChange} />
               <button type="button" onClick={() => fileInputRef.current?.click()} disabled={upload.isPending} className="group w-full rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 p-5 text-left transition hover:border-teal-300 hover:bg-teal-50/40 disabled:cursor-wait">
                 <div className="flex items-center gap-3"><div className="rounded-xl bg-white p-2.5 shadow-sm"><FileUp className="h-5 w-5 text-teal-700" /></div><div className="min-w-0 flex-1"><p className="font-medium">{upload.isPending ? "Reading your resume..." : "Upload an existing resume"}</p><p className="mt-1 text-xs text-muted-foreground">Maximum 10 MB · PDF, DOCX, TXT</p></div>{upload.isPending ? <Loader2 className="h-5 w-5 animate-spin text-teal-600" /> : <ArrowRight className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-600" />}</div>
               </button>
-              <div className="relative flex items-center gap-3 py-1 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border" /><span>or use a saved resume</span><div className="h-px flex-1 bg-border" /></div>
-              <select aria-label="Saved resumes" className="flex h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" value={resumeId} onChange={(event) => { setResumeId(event.target.value); setError(""); }}><option value="">Choose a resume</option>{resumes.data?.map((resume) => <option key={resume.id} value={resume.id}>{resume.name} · {resume.sourceType === "IMPORTED" ? "uploaded" : "builder"}</option>)}</select>
+              <div className="relative flex items-center gap-3 py-1 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border" /><span>or use a saved upload</span><div className="h-px flex-1 bg-border" /></div>
+              <select aria-label="Saved uploaded resumes" className="flex h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" value={resumeId} onChange={(event) => { setResumeId(event.target.value); setError(""); }}><option value="">Choose an uploaded resume</option>{uploadedResumes.map((resume) => <option key={resume.id} value={resume.id}>{resume.name} · uploaded</option>)}</select>
+              {uploadedResumes.length === 0 && <p className="text-xs leading-5 text-muted-foreground">No uploaded resumes are saved yet. Upload an existing resume above to use it here.</p>}
               {selectedResume && <div className="flex items-start gap-3 rounded-xl bg-teal-50 p-3 text-sm text-teal-900"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><div><p className="font-medium">{selectedResume.name} is ready</p><p className="mt-0.5 text-xs text-teal-800/75">The original resume will remain unchanged.</p></div></div>}
             </CardContent>
           </Card>

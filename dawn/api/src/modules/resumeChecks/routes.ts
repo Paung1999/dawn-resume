@@ -32,6 +32,9 @@ router.post("/", asyncHandler(async (req, res) => {
     where: { id: input.resumeId, userId: req.userId!, archivedAt: null }
   });
   if (!resume) throw new AppError(404, "RESUME_NOT_FOUND", "The resume was not found.");
+  if (resume.sourceType !== "IMPORTED") {
+    throw new AppError(400, "RESUME_CHECK_UPLOAD_REQUIRED", "Resume Checker only supports uploaded resumes. Upload the original resume to check it.");
+  }
 
   const version = input.resumeVersionId
     ? await prisma.resumeVersion.findFirst({ where: { id: input.resumeVersionId, resumeId: resume.id } })

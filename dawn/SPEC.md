@@ -70,7 +70,7 @@ Detailed feature requirements live in:
 ### 3.2 Resume Checker: standalone resume-health audit
 
 1. User opens Resume Checker.
-2. User uploads a PDF, DOCX, or TXT resume, or selects a saved imported or Builder resume.
+2. User uploads a PDF, DOCX, or TXT resume, or selects a previously uploaded resume.
 3. dawn validates the source, extracts text, preserves the original, and shows a preview.
 4. User starts the check without entering a job description.
 5. The API runs deterministic document, data, lexical, and structure checks, then uses the AI provider for schema-validated semantic analysis.
