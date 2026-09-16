@@ -7,6 +7,8 @@ type ConfirmDialogProps = {
   title: string;
   description: string;
   confirmLabel?: string;
+  pendingLabel?: string;
+  confirmVariant?: "default" | "destructive";
   pending?: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -17,6 +19,8 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Delete",
+  pendingLabel = "Removing...",
+  confirmVariant = "destructive",
   pending = false,
   onCancel,
   onConfirm
@@ -39,7 +43,7 @@ export function ConfirmDialog({
           <div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"><AlertTriangle className="h-5 w-5" /></div><div><h2 id="confirm-dialog-title" className="font-semibold text-slate-950">{title}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p></div></div>
           <Button type="button" variant="ghost" size="icon" aria-label="Close dialog" disabled={pending} onClick={onCancel}><X className="h-4 w-4" /></Button>
         </div>
-        <div className="mt-6 flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>Cancel</Button><Button type="button" variant="destructive" onClick={onConfirm} disabled={pending}>{pending ? "Removing..." : confirmLabel}</Button></div>
+        <div className="mt-6 flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>Cancel</Button><Button type="button" variant={confirmVariant} onClick={onConfirm} disabled={pending}>{pending ? pendingLabel : confirmLabel}</Button></div>
       </div>
     </div>
   );

@@ -25,7 +25,7 @@ export function AppShell() {
   return (
     <div className="app-shell min-h-screen bg-background">
       <div className="mx-auto flex min-h-screen max-w-[1440px]">
-        <aside className="hidden w-72 shrink-0 border-r border-border/70 bg-white/70 p-5 backdrop-blur lg:flex lg:flex-col">
+        <aside className="hidden w-72 shrink-0 border-r border-border/70 bg-white/70 p-5 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto">
           <div className="flex items-center gap-3 px-3 py-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-lg shadow-slate-950/15">
               <Sparkles className="h-5 w-5 text-teal-300" />

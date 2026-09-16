@@ -8,7 +8,7 @@ import { CheckPage } from "@/pages/check";
 import { DashboardPage } from "@/pages/dashboard";
 import { JobsPage } from "@/pages/jobs";
 import { LandingPage } from "@/pages/landing";
-import { ResumeEditorPage } from "@/pages/resume-editor";
+import { ResumeRoutePage } from "@/pages/resume-route";
 import { ResumeCheckerPage } from "@/pages/resume-checker";
 import { ResumeCheckReportPage } from "@/pages/resume-check-report";
 import { ResumesPage } from "@/pages/resumes";
@@ -35,7 +35,7 @@ export function App() {
           <Route path="/app" element={<DashboardPage />} />
           <Route path="/app/resumes" element={<ResumesPage />} />
           <Route path="/app/resumes/new" element={<ResumesPage />} />
-          <Route path="/app/resumes/:resumeId" element={<ResumeEditorPage />} />
+          <Route path="/app/resumes/:resumeId" element={<ResumeRoutePage />} />
           <Route path="/app/jobs" element={<JobsPage />} />
           <Route path="/app/check" element={<CheckPage />} />
           <Route path="/app/checker" element={<ResumeCheckerPage />} />

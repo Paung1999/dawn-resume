@@ -4,8 +4,18 @@ import {
   type AnalysisInput,
   type JobExtraction,
   type ResumeAiProvider,
-  type ResumeHealthInput
+  type ResumeHealthInput,
+  structuredResumeSchema
 } from "./types";
+
+function sectionText(input: string, title: string) {
+  const match = input.match(new RegExp(`(?:^|\\n)\\s*${title}\\s*:?\\s*\\n([\\s\\S]*?)(?=\\n\\s*(?:SUMMARY|PROFILE|EXPERIENCE|EMPLOYMENT|WORK HISTORY|EDUCATION|SKILLS|PROJECTS|CERTIFICATIONS|AWARDS|LANGUAGES)\\s*:?(?:\\n|$)|$)`, "i"));
+  return match?.[1]?.trim() || "";
+}
+
+function nonEmptyLines(input: string) {
+  return input.split(/\r?\n/).map((line) => line.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+}
 
 export class MockResumeAiProvider implements ResumeAiProvider {
   async extractJobDescription(input: string): Promise<JobExtraction> {
@@ -16,6 +26,36 @@ export class MockResumeAiProvider implements ResumeAiProvider {
       responsibilities: [],
       qualifications: []
     };
+  }
+
+  async extractResume(input: string) {
+    const lines = nonEmptyLines(input);
+    const email = input.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/)?.[0] || "";
+    const phone = input.match(/(?:\+?\d[\d ()-]{7,}\d)/)?.[0]?.trim() || "";
+    const name = lines.find((line) => !line.includes("@") && !/^https?:\/\//i.test(line) && line.length <= 80) || "";
+    const summary = sectionText(input, "(?:SUMMARY|PROFILE)");
+    const experienceText = sectionText(input, "(?:EXPERIENCE|EMPLOYMENT|WORK HISTORY)");
+    const educationText = sectionText(input, "EDUCATION");
+    const skillsText = sectionText(input, "SKILLS");
+    const experienceLines = nonEmptyLines(experienceText);
+    const educationLines = nonEmptyLines(educationText);
+    const skills = nonEmptyLines(skillsText).flatMap((line) => {
+      const [category, values] = line.split(/:\s*/, 2);
+      return values ? [{ category: category.trim(), items: values.split(/[,|·]/).map((item) => item.trim()).filter(Boolean) }] : [{ category: "", items: line.split(/[,|·]/).map((item) => item.trim()).filter(Boolean) }];
+    });
+
+    return structuredResumeSchema.parse({
+      contact: { name, email, phone },
+      summary,
+      experience: experienceText ? [{ title: experienceLines[0] || "", company: experienceLines[1] || "", bullets: experienceLines.slice(2) }] : [],
+      education: educationText ? [{ degree: educationLines[0] || "", school: educationLines[1] || "", details: educationLines.slice(2).join(" ") }] : [],
+      skills,
+      projects: [],
+      certifications: [],
+      awards: [],
+      languages: [],
+      customSections: []
+    });
   }
 
   async analyzeResume(input: AnalysisInput) {

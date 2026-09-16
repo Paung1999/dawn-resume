@@ -85,14 +85,14 @@ async function request<T>(
   return (data as T) ?? (undefined as T);
 }
 
-async function requestBlob(path: string, retry = true): Promise<Blob> {
-  const headers = new Headers();
+async function requestBlob(path: string, options: RequestInit = {}, retry = true): Promise<Blob> {
+  const headers = new Headers(options.headers);
   const token = getAccessToken();
   if (token) headers.set("authorization", "Bearer " + token);
 
-  const response = await fetch(API_URL + path, { headers });
+  const response = await fetch(API_URL + path, { ...options, headers });
   if (response.status === 401 && retry && !path.startsWith("/v1/auth/")) {
-    if (await refreshAccessToken()) return requestBlob(path, false);
+    if (await refreshAccessToken()) return requestBlob(path, options, false);
   }
 
   if (!response.ok) {
@@ -162,8 +162,17 @@ export const api = {
 
   getResume: (id: string) => request<{ resume: Resume; versions: ResumeVersion[] }>("/v1/resumes/" + id),
 
-  downloadResumeExport: (id: string, format: "PDF" | "DOCX") =>
-    requestBlob("/v1/resumes/" + id + "/export?format=" + encodeURIComponent(format)),
+  downloadResumeExport: async (id: string, format: "PDF" | "DOCX") => {
+    const data = await request<{ filename: string; contentType: string; data: string }>("/v1/resumes/" + id + "/export-data", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ format })
+    });
+    const binary = atob(data.data);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return new Blob([bytes], { type: data.contentType });
+  },
 
   getResumePreview: (id: string) =>
     request<ResumePreview>("/v1/resumes/" + id + "/preview"),

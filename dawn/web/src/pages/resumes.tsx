@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Edit3, Eye, FileText, Plus, Trash2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -96,12 +96,15 @@ export function ResumesPage() {
       {resumes.isLoading ? <p className="text-sm text-muted-foreground">Loading resumes...</p> :
         resumes.data?.length ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {resumes.data.map((resume) => (
+            {resumes.data.map((resume) => {
+              const uploaded = resume.sourceType === "IMPORTED";
+              return (
               <Card key={resume.id} className="h-full transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md">
-                <Link to={"/app/resumes/" + resume.id} className="block"><CardHeader><div className="flex items-start justify-between gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100"><FileText className="h-5 w-5 text-slate-700" /></div><Badge className="border-slate-200 bg-slate-50 text-slate-600">{resume.status.toLowerCase()}</Badge></div><CardTitle className="mt-5">{resume.name}</CardTitle><CardDescription>Updated {formatDate(resume.updatedAt)}</CardDescription></CardHeader></Link>
-                <CardContent><div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm text-teal-700"><Sparkles className="h-4 w-4" /> Open editor and tailor it</div><Button type="button" variant="ghost" size="sm" className="shrink-0 text-slate-500 hover:bg-red-50 hover:text-red-700" aria-label={`Remove ${resume.name}`} disabled={deletingId === resume.id} onClick={() => handleDelete(resume.id, resume.name)}>{deletingId === resume.id ? "Removing..." : <Trash2 className="h-4 w-4" />}</Button></div></CardContent>
+                <Link to={"/app/resumes/" + resume.id} className="block"><CardHeader><div className="flex items-start justify-between gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100"><FileText className="h-5 w-5 text-slate-700" /></div><Badge className={uploaded ? "border-slate-200 bg-slate-50 text-slate-700" : "border-teal-200 bg-teal-50 text-teal-800"}>{uploaded ? "UPLOADED" : "DAWN BUILDER"}</Badge></div><CardTitle className="mt-5">{resume.name}</CardTitle><CardDescription>Updated {formatDate(resume.updatedAt)}</CardDescription></CardHeader></Link>
+                <CardContent><div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm text-teal-700">{uploaded ? <Eye className="h-4 w-4" /> : <Edit3 className="h-4 w-4" />} {uploaded ? "View resume" : "Edit & tailor"}</div><Button type="button" variant="ghost" size="sm" className="shrink-0 text-slate-500 hover:bg-red-50 hover:text-red-700" aria-label={`Remove ${resume.name}`} disabled={deletingId === resume.id} onClick={() => handleDelete(resume.id, resume.name)}>{deletingId === resume.id ? "Removing..." : <Trash2 className="h-4 w-4" />}</Button></div></CardContent>
               </Card>
-            ))}
+              );
+            })}
           </div>
         ) : <Card><CardContent className="py-16 text-center"><FileText className="mx-auto h-8 w-8 text-slate-400" /><p className="mt-4 font-medium">No resumes yet</p><p className="mt-1 text-sm text-muted-foreground">Create a first draft to begin your dawn workspace.</p><Button className="mt-5" onClick={() => setShowCreate(true)}>Create a resume</Button></CardContent></Card>}
       <ConfirmDialog open={Boolean(pendingDelete)} title="Remove this resume?" description={pendingDelete ? `“${pendingDelete.name}” and its saved analyses and resume checks will be permanently removed.` : ""} confirmLabel="Remove resume" pending={remove.isPending} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />

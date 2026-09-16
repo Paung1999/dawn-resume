@@ -52,6 +52,216 @@
   .metric-number {
     @apply text-3xl font-semibold tracking-tight text-slate-950;
   }
+
+  .resume-desk {
+    @apply overflow-x-auto rounded-2xl bg-slate-200/80 p-3 shadow-inner sm:p-5;
+  }
+
+  .resume-empty-prompt {
+    @apply rounded-xl border border-dashed border-slate-300 bg-white/80 px-4 py-4 text-center text-sm text-slate-700;
+  }
+
+  .resume-empty-prompt span {
+    @apply mt-1 block text-xs text-slate-500;
+  }
+
+  .resume-paper {
+    width: min(100%, 8.5in);
+    min-height: 11in;
+    margin: 0 auto;
+    padding: 0.62in;
+    background: #fff;
+    color: #1e293b;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.14);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .resume-paper-modern {
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .resume-paper-editorial {
+    font-family: Georgia, "Times New Roman", serif;
+  }
+
+  .resume-header {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #cbd5e1;
+  }
+
+  .resume-name {
+    margin: 0;
+    color: #0f172a;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+
+  .resume-headline {
+    margin: 0.3rem 0 0;
+    color: #334155;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .resume-headline-accent {
+    color: #0f766e;
+  }
+
+  .resume-contact {
+    margin: 0.45rem 0 0;
+    color: #64748b;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.7rem;
+    line-height: 1.5;
+  }
+
+  .resume-section {
+    margin-top: 1.15rem;
+    break-inside: avoid;
+  }
+
+  .resume-section-title {
+    margin: 0 0 0.45rem;
+    color: #0f172a;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .resume-section-title-accent {
+    color: #0f766e;
+  }
+
+  .resume-stack {
+    display: grid;
+    gap: 0.8rem;
+  }
+
+  .resume-entry {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .resume-entry-title {
+    margin: 0;
+    color: #0f172a;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .resume-entry-meta {
+    margin: 0.12rem 0 0;
+    color: #475569;
+    font-size: 0.78rem;
+  }
+
+  .resume-dates {
+    flex: 0 0 auto;
+    color: #64748b;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  .resume-bullets {
+    margin: 0.35rem 0 0;
+    padding-left: 1.1rem;
+  }
+
+  .resume-bullets li + li {
+    margin-top: 0.2rem;
+  }
+
+  .resume-skill-groups {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .resume-skill-row {
+    display: block;
+  }
+
+  .resume-skill-label {
+    color: #334155;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1.25;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .resume-skill-label::after {
+    content: ":";
+    margin-right: 0.35rem;
+  }
+
+  .resume-skill-items {
+    display: inline;
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+
+  .resume-link {
+    display: block;
+    color: #0f766e;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 500;
+  }
+
+  .resume-two-column-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.3fr) minmax(0, 0.7fr);
+    gap: 1.35rem;
+    align-items: start;
+  }
+
+  .resume-two-column-main {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .resume-two-column-sidebar {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    padding-right: 1.1rem;
+    border-right: 1px solid #e2e8f0;
+  }
+
+  .resume-two-column-sidebar .resume-entry {
+    display: block;
+  }
+
+  .resume-two-column-sidebar .resume-dates {
+    display: block;
+    margin-top: 0.15rem;
+  }
+
+  @media (max-width: 640px) {
+    .resume-paper {
+      padding: 0.42in;
+    }
+
+    .resume-two-column-grid {
+      gap: 0.8rem;
+    }
+
+    .resume-two-column-sidebar {
+      padding-right: 0.7rem;
+    }
+  }
 }
 
 @media print {

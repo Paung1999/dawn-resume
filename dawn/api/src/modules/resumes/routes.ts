@@ -8,6 +8,7 @@ import { env } from "../../config/env";
 import { authenticate } from "../../middleware/auth";
 import { plainTextFromContent } from "../../services/analysis/scoring";
 import { extractResumeText, formatFromFilename } from "../../services/resumeFile/extractor";
+import { aiProvider } from "../../services/ai";
 import { renderDocx, renderPdf } from "../../services/resumeExport/render";
 import { readUpload, removeUpload, saveUpload } from "../../services/storage/localStorage";
 import { AppError, asyncHandler } from "../../utils/errors";
@@ -190,6 +191,9 @@ router.get("/:resumeId/preview", asyncHandler(async (req, res) => {
       name: resume.name,
       sourceType: resume.sourceType,
       templateKey: resume.templateKey,
+      status: resume.status,
+      createdAt: resume.createdAt,
+      updatedAt: resume.updatedAt,
       contentJson: resume.contentJson,
       plainText: resume.plainText
     },
@@ -233,11 +237,11 @@ router.get("/:resumeId/source-preview", asyncHandler(async (req, res) => {
   res.json({ format: file.format, html: result.value, warnings: result.messages.map((message) => message.message) });
 }));
 
-router.get("/:resumeId/export", asyncHandler(async (req, res) => {
-  const resume = await getOwnedResume(req.userId!, String(req.params.resumeId));
-  const parsedFormat = z.enum(["PDF", "DOCX"]).safeParse(String(req.query.format ?? "").toUpperCase());
+async function buildResumeExport(userId: string, resumeId: string, requestedFormat: unknown) {
+  const resume = await getOwnedResume(userId, resumeId);
+  const parsedFormat = z.enum(["PDF", "DOCX"]).safeParse(String(requestedFormat ?? "").toUpperCase());
   if (!parsedFormat.success) {
-    throw new AppError(400, "RESUME_EXPORT_FORMAT_INVALID", "Choose PDF or DOCX with the format query parameter.");
+    throw new AppError(400, "RESUME_EXPORT_FORMAT_INVALID", "Choose PDF or DOCX as the export format.");
   }
 
   const format = parsedFormat.data;
@@ -253,11 +257,40 @@ router.get("/:resumeId/export", asyncHandler(async (req, res) => {
     ? "application/pdf"
     : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+  return { buffer, extension, safeName, contentType };
+}
+
+const exportResume = asyncHandler(async (req, res) => {
+  const requestedFormat = req.method === "POST" ? req.body?.format : req.query.format;
+  const { buffer, extension, safeName, contentType } = await buildResumeExport(
+    req.userId!,
+    String(req.params.resumeId),
+    requestedFormat
+  );
+
   res.setHeader("Content-Type", contentType);
   res.setHeader("Content-Disposition", "attachment; filename=\"" + safeName + "." + extension + "\"");
   res.setHeader("Content-Length", buffer.length);
   res.send(buffer);
-}));
+});
+
+const exportResumeData = asyncHandler(async (req, res) => {
+  const { buffer, extension, safeName, contentType } = await buildResumeExport(
+    req.userId!,
+    String(req.params.resumeId),
+    req.body?.format
+  );
+
+  res.json({
+    filename: safeName + "." + extension,
+    contentType,
+    data: buffer.toString("base64")
+  });
+});
+
+router.post("/:resumeId/export-data", exportResumeData);
+router.get("/:resumeId/export", exportResume);
+router.post("/:resumeId/export", exportResume);
 
 router.patch("/:resumeId", asyncHandler(async (req, res) => {
   const current = await getOwnedResume(req.userId!, String(req.params.resumeId));
@@ -330,19 +363,8 @@ router.post("/:resumeId/convert-to-builder", asyncHandler(async (req, res) => {
   if (!file) throw new AppError(409, "RESUME_FILE_REQUIRED", "Only an imported resume with a source file can be converted.");
 
   const input = z.object({ name: z.string().trim().min(1).max(160).optional() }).parse(req.body ?? {});
-  const contentJson = {
-    contact: {},
-    summary: "",
-    experience: [],
-    education: [],
-    skills: [],
-    projects: [],
-    certifications: [],
-    awards: [],
-    languages: [],
-    customSections: [],
-    importedText: file.extractedText
-  } as Prisma.InputJsonValue;
+  const extractedContent = await aiProvider.extractResume(file.extractedText);
+  const contentJson = extractedContent as Prisma.InputJsonValue;
 
   const builderResume = await prisma.$transaction(async (tx) => {
     const created = await tx.resume.create({
@@ -352,13 +374,13 @@ router.post("/:resumeId/convert-to-builder", asyncHandler(async (req, res) => {
         sourceType: "BUILDER",
         templateKey: source.templateKey,
         contentJson,
-        plainText: file.extractedText,
+        plainText: plainTextFromContent(extractedContent).trim(),
         status: "DRAFT",
         versions: {
           create: {
             versionNumber: 1,
             contentJson,
-            plainText: file.extractedText,
+            plainText: plainTextFromContent(extractedContent).trim(),
             createdBy: req.userId!
           }
         }

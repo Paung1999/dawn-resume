@@ -108,6 +108,15 @@ The uploaded file is an input to the checker; it is not silently rewritten or re
 4. User sees a live, print-like preview and can switch between desktop and page views.
 5. User saves versions and downloads the finished resume as PDF, DOCX, and a plain-text ATS fallback where supported.
 
+### 3.4.1 Resume Library source routing
+
+The Resume Library must distinguish the original uploaded document from structured Builder resumes:
+
+1. A `BUILDER` resume opens in the existing Resume Builder.
+2. An `IMPORTED` resume represents the preserved original upload and opens in an Uploaded Resume Viewer/Details page.
+3. Importing an uploaded resume creates a separate `BUILDER` resume populated with extracted structured fields; the original `IMPORTED` record and file remain unchanged.
+4. The Uploaded Resume Viewer exposes the original document preview, download, ATS Checker, Resume Checker, and Import to Builder actions.
+
 ### 3.5 Check a resume against a job
 
 1. User selects the uploaded resume from the ATS Checker flow or selects a structured resume version from the Resume Builder.
@@ -422,7 +431,7 @@ The following entities are the initial Prisma model. Exact field names may chang
 - \`User\`: id, email, passwordHash, name, role, createdAt, updatedAt, deletedAt.
 - \`RefreshToken\`: id, userId, tokenHash, expiresAt, revokedAt, createdAt, deviceName.
 - \`UserPreference\`: userId, targetRole, experienceLevel, industry, locale, timezone.
-- \`Resume\`: id, userId, name, sourceType (\`BUILDER\` or \`IMPORTED\`), templateKey, contentJson, plainText, status, createdAt, updatedAt, archivedAt.
+- \`Resume\`: id, userId, name, sourceType (\`BUILDER\` for structured resumes or \`IMPORTED\` for preserved uploaded originals), templateKey, contentJson, plainText, status, createdAt, updatedAt, archivedAt.
 - \`ResumeFile\`: id, resumeId, fileName, mimeType, format, storageKey, sizeBytes, pageCount, extractedText, extractionStatus, extractionWarningsJson, createdAt.
 - \`ResumeVersion\`: id, resumeId, versionNumber, contentJson, plainText, createdAt, createdBy.
 - \`JobDescription\`: id, userId, title, company, sourceText, normalizedText, metadataJson, createdAt, updatedAt, archivedAt.
@@ -465,6 +474,8 @@ Resume Checker reports must reference an immutable ResumeVersion so later edits 
 - \`GET /v1/resumes/:resumeId\`
 - \`PATCH /v1/resumes/:resumeId\`
 - \`GET /v1/resumes/:resumeId/preview\`
+- \`GET /v1/resumes/:resumeId/source-file\`
+- \`GET /v1/resumes/:resumeId/source-preview\` (DOCX visual preview where supported)
 - \`POST /v1/resumes/:resumeId/duplicate\`
 - \`POST /v1/resumes/:resumeId/versions\`
 - \`GET /v1/resumes/:resumeId/versions\`

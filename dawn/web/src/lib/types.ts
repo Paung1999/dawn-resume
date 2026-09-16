@@ -122,14 +122,20 @@ export type ResumeCheckFinding = {
   needsReview: boolean;
 };
 
+export type ResumeCheckEvidence = {
+  text: string;
+  section?: string;
+  confidence: number;
+};
+
 export type ResumeCheckSection = {
   score: number;
   checks: ResumeCheckItem[];
   metrics: Record<string, unknown>;
   aiSummary?: string | null;
-  achievements?: string[];
-  softSkills?: string[];
-  hardSkills?: string[];
+  achievements?: ResumeCheckEvidence[];
+  softSkills?: ResumeCheckEvidence[];
+  hardSkills?: ResumeCheckEvidence[];
   findings?: ResumeCheckFinding[];
   needsReview?: boolean;
 };

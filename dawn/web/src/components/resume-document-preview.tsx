@@ -23,6 +23,7 @@ export function ResumeDocumentPreview({ resumeId, data }: { resumeId: string; da
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const renderTaskRef = useRef<RenderTask | null>(null);
+  const measuredWidthRef = useRef(0);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [containerWidth, setContainerWidth] = useState(0);
@@ -60,7 +61,12 @@ export function ResumeDocumentPreview({ resumeId, data }: { resumeId: string; da
   useEffect(() => {
     if (!pdf || !canvasContainerRef.current) return;
     const element = canvasContainerRef.current;
-    const measure = () => setContainerWidth(element.clientWidth);
+    const measure = () => {
+      const nextWidth = element.clientWidth;
+      if (Math.abs(nextWidth - measuredWidthRef.current) <= 1) return;
+      measuredWidthRef.current = nextWidth;
+      setContainerWidth(nextWidth);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
@@ -113,7 +119,7 @@ export function ResumeDocumentPreview({ resumeId, data }: { resumeId: string; da
   }, [containerWidth, pageNumber, pdf]);
 
   if (isPdf) {
-    return <div className="space-y-4 p-4 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-teal-50 px-4 py-3 text-xs text-teal-900"><span><strong>Original PDF preview</strong> · fitted to the card with no nested browser toolbar.</span>{pdf && <div className="flex items-center gap-2"><span className="font-medium">Page {pageNumber} of {pdf.numPages}</span><Button type="button" variant="outline" size="sm" aria-label="Previous page" disabled={pageNumber <= 1} onClick={() => setPageNumber((current) => current - 1)}><ChevronLeft className="h-4 w-4" /> Previous</Button><Button type="button" variant="outline" size="sm" aria-label="Next page" disabled={pageNumber >= pdf.numPages} onClick={() => setPageNumber((current) => current + 1)}>Next <ChevronRight className="h-4 w-4" /></Button></div>}</div><div ref={canvasContainerRef} className="flex max-h-[760px] min-h-[520px] justify-center overflow-y-auto overflow-x-hidden rounded-2xl border bg-slate-200 p-4 shadow-inner sm:p-6">{sourceFile.isLoading && <div className="flex items-center gap-2 self-center text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin text-teal-600" /> Loading the original document...</div>}{(sourceFile.isError || pdfError) && <div className="flex max-w-sm flex-col items-center justify-center self-center text-center"><FileText className="h-8 w-8 text-red-500" /><p className="mt-3 text-sm font-medium">Visual preview unavailable</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{pdfError || "The original PDF could not be loaded. The ATS-readable text is still available below."}</p></div>}<canvas ref={canvasRef} className={pdf && !pdfError ? "h-auto max-w-full rounded-sm bg-white shadow-xl" : "hidden"} /></div><details className="rounded-xl border bg-slate-50 px-4 py-3"><summary className="cursor-pointer text-sm font-medium text-slate-700">Show ATS-readable text</summary><pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap border-t pt-3 font-sans text-xs leading-6 text-slate-600">{data.preview.text || "No readable text was found."}</pre></details></div>;
+    return <div className="space-y-4 p-4 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-teal-50 px-4 py-3 text-xs text-teal-900"><span><strong>Original PDF preview</strong> · fitted to the card with no nested browser toolbar.</span>{pdf && <div className="flex items-center gap-2"><span className="font-medium">Page {pageNumber} of {pdf.numPages}</span><Button type="button" variant="outline" size="sm" aria-label="Previous page" disabled={pageNumber <= 1} onClick={() => setPageNumber((current) => current - 1)}><ChevronLeft className="h-4 w-4" /> Previous</Button><Button type="button" variant="outline" size="sm" aria-label="Next page" disabled={pageNumber >= pdf.numPages} onClick={() => setPageNumber((current) => current + 1)}>Next <ChevronRight className="h-4 w-4" /></Button></div>}</div><div ref={canvasContainerRef} className="flex max-h-[760px] min-h-[520px] justify-center overflow-y-auto [scrollbar-gutter:stable] overflow-x-hidden rounded-2xl border bg-slate-200 p-4 shadow-inner sm:p-6">{sourceFile.isLoading && <div className="flex items-center gap-2 self-center text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin text-teal-600" /> Loading the original document...</div>}{(sourceFile.isError || pdfError) && <div className="flex max-w-sm flex-col items-center justify-center self-center text-center"><FileText className="h-8 w-8 text-red-500" /><p className="mt-3 text-sm font-medium">Visual preview unavailable</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{pdfError || "The original PDF could not be loaded. The ATS-readable text is still available below."}</p></div>}<canvas ref={canvasRef} className={pdf && !pdfError ? "h-auto max-w-full rounded-sm bg-white shadow-xl" : "hidden"} /></div><details className="rounded-xl border bg-slate-50 px-4 py-3"><summary className="cursor-pointer text-sm font-medium text-slate-700">Show ATS-readable text</summary><pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap border-t pt-3 font-sans text-xs leading-6 text-slate-600">{data.preview.text || "No readable text was found."}</pre></details></div>;
   }
 
   if (isDocx && docxPreview.data?.html) {

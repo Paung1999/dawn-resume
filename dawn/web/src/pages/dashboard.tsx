@@ -91,7 +91,7 @@ export function DashboardPage() {
                 {resumes.data.slice(0, 5).map((resume) => (
                   <Link key={resume.id} to={"/app/resumes/" + resume.id} className="flex items-center gap-3 rounded-xl border p-3 transition hover:border-teal-300 hover:bg-teal-50/40">
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100"><FileText className="h-4 w-4 text-slate-600" /></div>
-                    <div className="min-w-0"><p className="truncate text-sm font-medium">{resume.name}</p><p className="text-xs text-muted-foreground">Updated {formatDate(resume.updatedAt)}</p></div>
+                    <div className="min-w-0"><div className="flex items-center gap-2"><p className="truncate text-sm font-medium">{resume.name}</p><span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-teal-700">{resume.sourceType === "IMPORTED" ? "Uploaded" : "Builder"}</span></div><p className="text-xs text-muted-foreground">Updated {formatDate(resume.updatedAt)}</p></div>
                   </Link>
                 ))}
               </div>
@@ -103,4 +103,3 @@ export function DashboardPage() {
     </div>
   );
 }
-

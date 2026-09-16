@@ -6,7 +6,8 @@ import {
   type AnalysisInput,
   type JobExtraction,
   type ResumeAiProvider,
-  type ResumeHealthInput
+  type ResumeHealthInput,
+  structuredResumeSchema
 } from "./types";
 
 type ChatCompletionResponse = {
@@ -79,6 +80,35 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
       responsibilities: Array.isArray(result.responsibilities) ? result.responsibilities.filter((v): v is string => typeof v === "string").slice(0, 100) : [],
       qualifications: Array.isArray(result.qualifications) ? result.qualifications.filter((v): v is string => typeof v === "string").slice(0, 100) : []
     };
+  }
+
+  async extractResume(input: string) {
+    const output = await this.complete(
+      [
+        "You are dawn, a resume information extractor.",
+        "Extract only facts explicitly present in the supplied resume text.",
+        "Do not invent, rewrite, or improve employment, education, skills, dates, metrics, or contact details.",
+        "Return only JSON matching the requested structured resume schema.",
+        "Use empty strings or empty arrays when a field is not supported by the source text."
+      ].join(" "),
+      JSON.stringify({
+        resume: input,
+        outputSchema: {
+          contact: { name: "string", headline: "string", email: "string", phone: "string", location: "string", website: "string", linkedin: "string", github: "string" },
+          summary: "string",
+          experience: [{ company: "string", title: "string", location: "string", startDate: "string", endDate: "string", current: "boolean", bullets: "string[]" }],
+          education: [{ school: "string", degree: "string", location: "string", startDate: "string", endDate: "string", details: "string" }],
+          skills: [{ category: "string", items: "string[]" }],
+          projects: [{ name: "string", description: "string", link: "string", bullets: "string[]" }],
+          certifications: "string[]",
+          awards: "string[]",
+          languages: "string[]",
+          customSections: "object[]"
+        }
+      })
+    );
+
+    return structuredResumeSchema.parse(output);
   }
 
   async analyzeResume(input: AnalysisInput) {
