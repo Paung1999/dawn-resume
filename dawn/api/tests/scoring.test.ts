@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plainTextFromContent, runDeterministicScoring, tokenize } from "../src/services/analysis/scoring";
+import { runDeterministicScoring, tokenize } from "../src/services/analysis/scoring";
 
 describe("deterministic ATS scoring", () => {
   it("extracts normalized terms and removes common stop words", () => {
@@ -20,11 +20,4 @@ describe("deterministic ATS scoring", () => {
     expect(result.overallScore).toBeGreaterThan(0);
   });
 
-  it("flattens structured resume content", () => {
-    expect(plainTextFromContent({
-      summary: "Engineer",
-      skills: ["React", "Node.js"]
-    })).toContain("summary Engineer skills React Node.js");
-  });
 });
-

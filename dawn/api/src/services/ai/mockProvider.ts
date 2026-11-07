@@ -1,21 +1,13 @@
 import {
   aiAnalysisResultSchema,
   aiResumeHealthResultSchema,
+  type BuilderAssistanceInput,
+  type BuilderExperienceAssistanceInput,
   type AnalysisInput,
   type JobExtraction,
   type ResumeAiProvider,
-  type ResumeHealthInput,
-  structuredResumeSchema
+  type ResumeHealthInput
 } from "./types";
-
-function sectionText(input: string, title: string) {
-  const match = input.match(new RegExp(`(?:^|\\n)\\s*${title}\\s*:?\\s*\\n([\\s\\S]*?)(?=\\n\\s*(?:SUMMARY|PROFILE|EXPERIENCE|EMPLOYMENT|WORK HISTORY|EDUCATION|SKILLS|PROJECTS|CERTIFICATIONS|AWARDS|LANGUAGES)\\s*:?(?:\\n|$)|$)`, "i"));
-  return match?.[1]?.trim() || "";
-}
-
-function nonEmptyLines(input: string) {
-  return input.split(/\r?\n/).map((line) => line.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
-}
 
 export class MockResumeAiProvider implements ResumeAiProvider {
   async extractJobDescription(input: string): Promise<JobExtraction> {
@@ -26,36 +18,6 @@ export class MockResumeAiProvider implements ResumeAiProvider {
       responsibilities: [],
       qualifications: []
     };
-  }
-
-  async extractResume(input: string) {
-    const lines = nonEmptyLines(input);
-    const email = input.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/)?.[0] || "";
-    const phone = input.match(/(?:\+?\d[\d ()-]{7,}\d)/)?.[0]?.trim() || "";
-    const name = lines.find((line) => !line.includes("@") && !/^https?:\/\//i.test(line) && line.length <= 80) || "";
-    const summary = sectionText(input, "(?:SUMMARY|PROFILE)");
-    const experienceText = sectionText(input, "(?:EXPERIENCE|EMPLOYMENT|WORK HISTORY)");
-    const educationText = sectionText(input, "EDUCATION");
-    const skillsText = sectionText(input, "SKILLS");
-    const experienceLines = nonEmptyLines(experienceText);
-    const educationLines = nonEmptyLines(educationText);
-    const skills = nonEmptyLines(skillsText).flatMap((line) => {
-      const [category, values] = line.split(/:\s*/, 2);
-      return values ? [{ category: category.trim(), items: values.split(/[,|·]/).map((item) => item.trim()).filter(Boolean) }] : [{ category: "", items: line.split(/[,|·]/).map((item) => item.trim()).filter(Boolean) }];
-    });
-
-    return structuredResumeSchema.parse({
-      contact: { name, email, phone },
-      summary,
-      experience: experienceText ? [{ title: experienceLines[0] || "", company: experienceLines[1] || "", bullets: experienceLines.slice(2) }] : [],
-      education: educationText ? [{ degree: educationLines[0] || "", school: educationLines[1] || "", details: educationLines.slice(2).join(" ") }] : [],
-      skills,
-      projects: [],
-      certifications: [],
-      awards: [],
-      languages: [],
-      customSections: []
-    });
   }
 
   async analyzeResume(input: AnalysisInput) {
@@ -152,5 +114,76 @@ export class MockResumeAiProvider implements ResumeAiProvider {
       findings: findings.slice(0, 30),
       needsReview: findings.some((finding) => finding.needsReview)
     });
+  }
+
+  async suggestBuilderSkills(input: BuilderAssistanceInput) {
+    const role = input.targetRole?.toLowerCase() ?? "";
+    const suggestions = role.includes("product")
+      ? [
+          { name: "Product strategy", category: "Product", rationale: "A common capability for product-focused roles; add it only if it reflects your experience." },
+          { name: "Stakeholder communication", category: "Collaboration", rationale: "Useful for roles that coordinate decisions across teams; confirm it is accurate for you." },
+          { name: "User research", category: "Product", rationale: "Consider this when your background includes learning from users or customers." },
+          { name: "Roadmap planning", category: "Product", rationale: "Relevant when you have planned or prioritized product work." }
+        ]
+      : role.includes("data")
+        ? [
+            { name: "SQL", category: "Data", rationale: "Commonly requested in data-focused roles; add it only when you can support it." },
+            { name: "Data analysis", category: "Data", rationale: "Consider this if your resume shows analysis or insight generation." },
+            { name: "Data visualization", category: "Data", rationale: "Useful when you have communicated findings through charts or dashboards." },
+            { name: "Python", category: "Programming", rationale: "A frequent data-role skill; confirm your working proficiency first." }
+          ]
+        : role.includes("engineer") || role.includes("developer") || role.includes("software")
+          ? [
+              { name: "API design", category: "Engineering", rationale: "Consider this if you have designed or maintained application interfaces." },
+              { name: "Automated testing", category: "Engineering", rationale: "Useful when your work includes repeatable unit, integration, or end-to-end tests." },
+              { name: "System design", category: "Engineering", rationale: "Add this only when your experience includes technical architecture decisions." },
+              { name: "Technical documentation", category: "Communication", rationale: "Relevant when you document systems, decisions, or implementation guidance." }
+            ]
+          : [
+              { name: "Communication", category: "Core strengths", rationale: "Consider this when your experience includes clear written or verbal coordination." },
+              { name: "Problem solving", category: "Core strengths", rationale: "Add it when your resume can show how you worked through a difficult situation." },
+              { name: "Project coordination", category: "Core strengths", rationale: "Useful when you have organized tasks, timelines, or contributors." },
+              { name: "Documentation", category: "Core strengths", rationale: "Consider this if you have created accurate, useful records or guides." }
+            ];
+
+    return {
+      suggestions,
+      summary: input.targetRole
+        ? `These are examples to consider for ${input.targetRole}; add only skills you can support with your experience.`
+        : "These are general examples to consider; add only skills you can support with your experience."
+    };
+  }
+
+  async generateBuilderSummarySuggestions(input: BuilderAssistanceInput) {
+    const lines = input.resumeText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const headline = lines.find((line, index) => index > 0 && !line.includes("@") && !/^https?:\/\//i.test(line)) ?? input.targetRole ?? "Professional";
+    const role = input.targetRole ?? headline;
+    const evidence = lines.filter((line) => /^•\s*/.test(line)).map((line) => line.replace(/^•\s*/, "").replace(/[.!?]+$/, ""));
+    const drafts = evidence.length
+      ? evidence.slice(0, 3).map((item, index) => ({
+          title: ["Evidence-led", "Achievement-focused", "Concise profile"][index] ?? "Professional profile",
+          text: `${role} with experience in ${item}.`,
+          rationale: "Uses a contribution already written in the resume; review the wording before using it."
+        }))
+      : [{
+          title: "Documented profile",
+          text: `${role} profile focused on the education, skills, and experience documented in this resume.`,
+          rationale: "Keeps the draft grounded in the information already present in the resume."
+        }];
+
+    return {
+      drafts
+    };
+  }
+
+  async suggestBuilderExperience(input: BuilderExperienceAssistanceInput) {
+    return {
+      summary: "These are writing prompts, not claims about your work. Add only details you can verify.",
+      suggestions: [
+        { text: "Describe a specific responsibility handled in this role and the result it supported.", rationale: "Add the responsibility and outcome only when both reflect your work." },
+        { text: "Explain a work product or process you managed and the outcome supported by your records.", rationale: "Use a concrete example that you can verify." },
+        { text: "Summarize a change made in this role and include a result only when you can support it.", rationale: "Keep the action and result specific to your experience." }
+      ]
+    };
   }
 }

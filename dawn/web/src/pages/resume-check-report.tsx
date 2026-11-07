@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  BriefcaseBusiness,
   Check,
   CheckCircle2,
   CircleAlert,
@@ -22,6 +21,7 @@ import type { LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import type { ResumeCheck, ResumeCheckFinding, ResumeCheckItem, ResumeCheckSection } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
+import { SCORE_BAR_FILL_CLASS, SCORE_BAR_TRACK_CLASS, scoreBarColor } from "@/lib/score-bars";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -393,7 +393,7 @@ export function ResumeCheckReportPage() {
             <Card className="shadow-sm">
               <CardHeader><CardTitle>Report overview</CardTitle><CardDescription>Four hiring-relevant lenses make up your score.</CardDescription></CardHeader>
               <CardContent className="space-y-5">
-                {sections.map(({ meta, section }) => <div key={meta.key}><div className="mb-2 flex justify-between gap-3 text-sm"><span className="font-medium text-slate-700">{meta.title}</span><span className={`font-semibold ${scoreColor(section.score)}`}>{section.score}</span></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-teal-500 transition-[width]" style={{ width: `${clampScore(section.score)}%` }} /></div></div>)}
+                {sections.map(({ meta, section }) => <div key={meta.key}><div className="mb-2 flex justify-between gap-3 text-sm"><span className="font-medium text-slate-700">{meta.title}</span><span className={`font-semibold ${scoreColor(section.score)}`}>{section.score}</span></div><div className={SCORE_BAR_TRACK_CLASS}><div className={`${SCORE_BAR_FILL_CLASS} ${scoreBarColor(section.score)} transition-[width]`} style={{ width: `${clampScore(section.score)}%` }} /></div></div>)}
               </CardContent>
             </Card>
           </section>
@@ -415,7 +415,7 @@ export function ResumeCheckReportPage() {
           {recommendations.length > topRecommendations.length && <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-slate-50 text-slate-700"><Lightbulb className="h-4 w-4" /></div><div><p className="eyebrow">More opportunities</p><h2 className="mt-1 text-xl font-semibold tracking-tight">Additional findings from the review</h2></div></div><div className="mt-5 space-y-3">{recommendations.filter((finding) => !topRecommendations.some((top) => top.id === finding.id)).map((finding) => <FindingCard key={finding.id} finding={finding} />)}</div></section>}
 
           <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className="eyebrow">Before you apply</p><h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{topRecommendations.length ? score >= 80 ? `Your resume is in good shape, but ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement is" : "improvements are"} recommended.` : score >= 60 ? `Your resume has a workable foundation, with ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} recommended before you apply.` : `Address these ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} before you apply.` : score >= 80 ? "Your resume is in good shape. No urgent changes were identified." : "No urgent recommendations were returned for this report."}</h2><div className="mt-4 space-y-2">{topRecommendations.length ? topRecommendations.map((finding) => <div key={finding.id} className="flex items-start gap-2 text-sm text-slate-600"><Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><span>{finding.title}</span></div>) : <p className="text-sm text-muted-foreground">Keep your evidence specific and tailored to the role you want next.</p>}</div></div><div className="flex flex-col gap-3 sm:flex-row lg:flex-col"><Link to={`/app/resumes/${data.resumeId}`}><Button className="w-full sm:w-auto lg:w-full"><BriefcaseBusiness className="h-4 w-4" /> Improve my resume</Button></Link><Link to={`/app/checker?resumeId=${data.resumeId}`}><Button variant="outline" className="w-full sm:w-auto lg:w-full"><FileSearch className="h-4 w-4" /> Check another resume</Button></Link></div></div>
+            <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className="eyebrow">Before you apply</p><h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{topRecommendations.length ? score >= 80 ? `Your resume is in good shape, but ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement is" : "improvements are"} recommended.` : score >= 60 ? `Your resume has a workable foundation, with ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} recommended before you apply.` : `Address these ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} before you apply.` : score >= 80 ? "Your resume is in good shape. No urgent changes were identified." : "No urgent recommendations were returned for this report."}</h2><div className="mt-4 space-y-2">{topRecommendations.length ? topRecommendations.map((finding) => <div key={finding.id} className="flex items-start gap-2 text-sm text-slate-600"><Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><span>{finding.title}</span></div>) : <p className="text-sm text-muted-foreground">Keep your evidence specific and tailored to the role you want next.</p>}</div></div><div className="flex flex-col gap-3 sm:flex-row lg:flex-col"><Link to={`/app/checker?resumeId=${data.resumeId}`}><Button variant="outline" className="w-full sm:w-auto lg:w-full"><FileSearch className="h-4 w-4" /> Check another resume</Button></Link></div></div>
           </section>
         </>;
       })()}

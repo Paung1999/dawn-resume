@@ -13,17 +13,6 @@ export function tokenize(text: string) {
   )];
 }
 
-export function plainTextFromContent(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (Array.isArray(value)) return value.map(plainTextFromContent).filter(Boolean).join(" ");
-  if (value && typeof value === "object") {
-    return Object.entries(value)
-      .map(([key, child]) => key + " " + plainTextFromContent(child))
-      .join(" ");
-  }
-  return "";
-}
-
 export function runDeterministicScoring(resumeText: string, jobDescriptionText: string) {
   const resumeTerms = new Set(tokenize(resumeText));
   const jobTerms = tokenize(jobDescriptionText);
@@ -61,4 +50,3 @@ export function runDeterministicScoring(resumeText: string, jobDescriptionText: 
     }
   };
 }
-

@@ -1,0 +1,489 @@
+import { Prisma } from "@prisma/client";
+import { Router } from "express";
+import { z } from "zod";
+import jwt, { type JwtPayload } from "jsonwebtoken";
+import { env } from "../../config/env";
+import { prisma } from "../../db";
+import { authenticate } from "../../middleware/auth";
+import { AppError, asyncHandler } from "../../utils/errors";
+import { buildPreviewSections, renderResumePlainText } from "./document";
+import { renderBuilderResumePdf } from "./pdf";
+import { normalizeBuilderSkillSuggestions, normalizeBuilderSummarySuggestions, normalizeBuilderExperienceSuggestions } from "./assistance";
+import { aiProvider } from "../../services/ai";
+import { MockResumeAiProvider } from "../../services/ai/mockProvider";
+import { assertSpellcheckRateLimit } from "./spellcheckRateLimit";
+import { assertResumeHealthRateLimit } from "./healthRateLimit";
+import { checkLanguageTool, spellcheckRequestSchema } from "./spellcheck";
+import {
+  blankResumeContent,
+  defaultResumeLayout,
+  mergeResumeContent,
+  mergeResumeLayout,
+  normalizeResumeContent,
+  normalizeResumeLayout,
+  resumeContentSchema,
+  resumeContentPatchSchema,
+  resumeLayoutPatchSchema,
+  type ResumeContentPatch,
+  type ResumeLayoutPatch
+} from "./schema";
+import { validateResume } from "./validation";
+import {
+  getBuilderResumeHealthSnapshot,
+  prepareBuilderResumeHealthCache,
+  reviewBuilderResumeHealth
+} from "./health";
+
+const router = Router();
+const deterministicBuilderProvider = new MockResumeAiProvider();
+
+type BuilderAssistanceSource = "provider" | "deterministic" | "deterministic-fallback";
+
+async function withBuilderFallback<T>(providerCall: () => Promise<T>, fallbackCall: () => Promise<T>): Promise<{ result: T; source: BuilderAssistanceSource; notice?: string }> {
+  if (env.AI_PROVIDER === "mock") return { result: await fallbackCall(), source: "deterministic" as const };
+  try {
+    return { result: await providerCall(), source: "provider" as const };
+  } catch (error) {
+    if (error instanceof AppError && error.statusCode < 500) throw error;
+    return {
+      result: await fallbackCall(),
+      source: "deterministic-fallback" as const,
+      notice: "The AI provider is temporarily unavailable. Showing deterministic examples instead; review each one before using it."
+    };
+  }
+}
+
+const createResumeSchema = z.object({
+  name: z.string().trim().min(1).max(120).default("Untitled resume"),
+  content: resumeContentPatchSchema.optional(),
+  layout: resumeLayoutPatchSchema.optional()
+}).strict();
+
+const updateResumeSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  content: resumeContentPatchSchema.optional(),
+  layout: resumeLayoutPatchSchema.optional(),
+  expectedUpdatedAt: z.string().datetime().optional()
+}).strict().refine(
+  (value) => value.name !== undefined || value.content !== undefined || value.layout !== undefined,
+  "Provide at least one resume change."
+);
+
+const createVersionSchema = z.object({
+  label: z.string().trim().min(1).max(120).optional()
+}).strict();
+
+const builderAssistanceSchema = z.object({
+  targetRole: z.string().trim().min(1).max(180).optional(),
+  industry: z.string().trim().min(1).max(160).optional()
+}).strict();
+
+const builderExperienceAssistanceSchema = z.object({
+  jobTitle: z.string().trim().max(120).optional(),
+  employer: z.string().trim().max(120).optional()
+}).strict();
+
+const validateResumeRequestSchema = z.object({ content: resumeContentSchema }).strict();
+
+async function getOwnedBuilderResume(userId: string, resumeId: string) {
+  const resume = await prisma.resume.findFirst({
+    where: { id: resumeId, userId, sourceType: "BUILDER", archivedAt: null }
+  });
+  if (!resume) throw new AppError(404, "RESUME_NOT_FOUND", "The builder resume was not found.");
+  return resume;
+}
+
+function issueResumePrintToken(userId: string, resumeId: string) {
+  return jwt.sign(
+    { sub: userId, type: "resume-print", resumeId },
+    env.JWT_ACCESS_SECRET,
+    { expiresIn: "2m", audience: "resume-print" }
+  );
+}
+
+router.get("/:resumeId/print-data", asyncHandler(async (req, res) => {
+  const resumeId = String(req.params.resumeId);
+  const token = typeof req.query.token === "string" ? req.query.token : "";
+  if (!token) throw new AppError(401, "INVALID_PRINT_TOKEN", "The resume print link is invalid or expired.");
+  let payload: JwtPayload;
+  try {
+    payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { audience: "resume-print" }) as JwtPayload;
+  } catch {
+    throw new AppError(401, "INVALID_PRINT_TOKEN", "The resume print link is invalid or expired.");
+  }
+  if (payload.type !== "resume-print" || payload.resumeId !== resumeId || typeof payload.sub !== "string") {
+    throw new AppError(401, "INVALID_PRINT_TOKEN", "The resume print link is invalid or expired.");
+  }
+
+  const resume = await getOwnedBuilderResume(payload.sub, resumeId);
+  const { content, layout } = parseStoredResume(resume);
+  res.set("Cache-Control", "no-store").json({ content, layout });
+}));
+
+router.use(authenticate);
+
+function parseStoredResume(resume: { contentJson: unknown; layoutJson: unknown }) {
+  try {
+    const content = normalizeResumeContent(resume.contentJson);
+    const layout = normalizeResumeLayout(resume.layoutJson ?? defaultResumeLayout);
+    return { content, layout };
+  } catch {
+    throw new AppError(409, "RESUME_CONTENT_INVALID", "This builder resume contains invalid structured content and needs to be repaired.");
+  }
+}
+
+function toResumeResponse(resume: {
+  id: string;
+  name: string;
+  sourceType: string;
+  status: string;
+  contentJson: unknown;
+  layoutJson: unknown;
+  plainText: string;
+  createdAt: Date;
+  updatedAt: Date;
+  archivedAt: Date | null;
+}) {
+  const { content, layout } = parseStoredResume(resume);
+  return {
+    id: resume.id,
+    name: resume.name,
+    sourceType: resume.sourceType,
+    status: resume.status,
+    content,
+    layout,
+    plainText: resume.plainText,
+    createdAt: resume.createdAt,
+    updatedAt: resume.updatedAt,
+    archivedAt: resume.archivedAt
+  };
+}
+
+function jsonValue(value: unknown) {
+  return value as Prisma.InputJsonValue;
+}
+
+router.get("/", asyncHandler(async (req, res) => {
+  const resumes = await prisma.resume.findMany({
+    where: { userId: req.userId!, sourceType: "BUILDER", archivedAt: null },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      sourceType: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true
+    }
+  });
+  res.json({ data: resumes });
+}));
+
+router.post("/", asyncHandler(async (req, res) => {
+  const input = createResumeSchema.parse(req.body);
+  const content = mergeResumeContent(
+    normalizeResumeContent(blankResumeContent),
+    (input.content ?? {}) as ResumeContentPatch
+  );
+  const layout = normalizeResumeLayout(input.layout ?? {});
+  const plainText = renderResumePlainText(content);
+  const resumeHealthCache = prepareBuilderResumeHealthCache(content);
+
+  const resume = await prisma.resume.create({
+    data: {
+      userId: req.userId!,
+      name: input.name,
+      sourceType: "BUILDER",
+      contentJson: jsonValue(content),
+      layoutJson: jsonValue(layout),
+      resumeHealthCacheJson: resumeHealthCache as Prisma.InputJsonValue,
+      plainText,
+      status: "DRAFT",
+      versions: {
+        create: {
+          versionNumber: 1,
+          label: "Initial draft",
+          contentJson: jsonValue(content),
+          layoutJson: jsonValue(layout),
+          plainText,
+          createdBy: req.userId!
+        }
+      }
+    }
+  });
+
+  res.status(201).json({ resume: toResumeResponse(resume) });
+}));
+
+router.get("/:resumeId/preview", asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const { content, layout } = parseStoredResume(resume);
+
+  res.json({
+    resume: {
+      id: resume.id,
+      name: resume.name,
+      sourceType: resume.sourceType,
+      status: resume.status,
+      createdAt: resume.createdAt,
+      updatedAt: resume.updatedAt
+    },
+    content,
+    layout,
+    plainText: renderResumePlainText(content),
+    sections: buildPreviewSections(content)
+  });
+}));
+
+router.post("/:resumeId/print-token", asyncHandler(async (req, res) => {
+  await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  res.set("Cache-Control", "no-store").json({ token: issueResumePrintToken(req.userId!, String(req.params.resumeId)) });
+}));
+
+router.get("/:resumeId/export/pdf", asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const token = issueResumePrintToken(req.userId!, resume.id);
+  const printUrl = new URL(`/print/resume/${encodeURIComponent(resume.id)}`, env.WEB_APP_URL);
+  printUrl.searchParams.set("token", token);
+  let pdf: Uint8Array;
+  try {
+    pdf = await renderBuilderResumePdf(printUrl.toString());
+  } catch (error) {
+    console.error({ requestId: req.id, resumeId: resume.id, operation: "resume-pdf-export", error });
+    throw new AppError(503, "PDF_EXPORT_FAILED", "PDF export failed. Try again, or download the resume as text.");
+  }
+  const safeName = resume.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "resume";
+
+  res.set({
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `attachment; filename="${safeName}.pdf"`,
+    "Content-Length": String(pdf.length),
+    "Cache-Control": "no-store"
+  });
+  res.send(pdf);
+}));
+
+export const spellcheckHandler = asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const input = spellcheckRequestSchema.parse(req.body ?? {});
+  assertSpellcheckRateLimit(req.userId!, req.ip);
+
+  const issues = (await Promise.all(input.fields.map(async (field) => {
+    const matches = await checkLanguageTool(field.text, input.language);
+    return matches.map((match) => ({
+      fieldId: field.id,
+      offset: match.offset,
+      length: match.length,
+      message: match.message,
+      ruleId: match.ruleId,
+      replacements: match.replacements
+    }));
+  }))).flat();
+
+  res.json({ issues });
+});
+
+router.post("/:resumeId/spellcheck", spellcheckHandler);
+
+router.post("/:resumeId/validate", asyncHandler(async (req, res) => {
+  await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const { content } = validateResumeRequestSchema.parse(req.body ?? {});
+  res.set("Cache-Control", "no-store").json({ issues: validateResume(content) });
+}));
+
+router.post("/:resumeId/ai/skill-suggestions", asyncHandler(async (req, res) => {
+  const input = builderAssistanceSchema.parse(req.body ?? {});
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const { content } = parseStoredResume(resume);
+  const assistanceInput = {
+    resumeText: renderResumePlainText(content),
+    personName: content.contact.name,
+    targetRole: input.targetRole ?? content.contact.headline,
+    industry: input.industry
+  };
+  const response = await withBuilderFallback(
+    async () => normalizeBuilderSkillSuggestions(await aiProvider.suggestBuilderSkills(assistanceInput), assistanceInput),
+    async () => normalizeBuilderSkillSuggestions(await deterministicBuilderProvider.suggestBuilderSkills(assistanceInput), assistanceInput)
+  );
+  res.json({
+    ...response.result,
+    source: response.source,
+    ...(response.notice ? { notice: response.notice } : {}),
+    generatedAt: new Date().toISOString()
+  });
+}));
+
+router.post("/:resumeId/ai/summary-suggestions", asyncHandler(async (req, res) => {
+  const input = builderAssistanceSchema.parse(req.body ?? {});
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const { content } = parseStoredResume(resume);
+  const assistanceInput = {
+    resumeText: renderResumePlainText(content),
+    personName: content.contact.name,
+    targetRole: input.targetRole ?? content.contact.headline,
+    industry: input.industry
+  };
+  const response = await withBuilderFallback(
+    async () => normalizeBuilderSummarySuggestions(await aiProvider.generateBuilderSummarySuggestions(assistanceInput), assistanceInput),
+    async () => normalizeBuilderSummarySuggestions(await deterministicBuilderProvider.generateBuilderSummarySuggestions(assistanceInput), assistanceInput)
+  );
+  res.json({
+    ...response.result,
+    source: response.source,
+    ...(response.notice ? { notice: response.notice } : {}),
+    generatedAt: new Date().toISOString()
+  });
+}));
+
+router.post("/:resumeId/ai/experience-suggestions", asyncHandler(async (req, res) => {
+  await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const assistanceInput = builderExperienceAssistanceSchema.parse(req.body ?? {});
+  const response = await withBuilderFallback(
+    async () => normalizeBuilderExperienceSuggestions(await aiProvider.suggestBuilderExperience(assistanceInput), assistanceInput),
+    async () => normalizeBuilderExperienceSuggestions(await deterministicBuilderProvider.suggestBuilderExperience(assistanceInput), assistanceInput)
+  );
+  res.json({ ...response.result, source: response.source, ...(response.notice ? { notice: response.notice } : {}), generatedAt: new Date().toISOString() });
+}));
+
+router.get("/:resumeId/versions", asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const versions = await prisma.resumeVersion.findMany({
+    where: { resumeId: resume.id },
+    orderBy: { versionNumber: "desc" },
+    select: {
+      id: true,
+      versionNumber: true,
+      label: true,
+      contentJson: true,
+      layoutJson: true,
+      plainText: true,
+      createdAt: true,
+      createdBy: true
+    }
+  });
+
+  res.json({
+    data: versions.map((version) => {
+      const { content, layout } = parseStoredResume(version);
+      return { ...version, content, layout };
+    })
+  });
+}));
+
+router.get("/:resumeId", asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  res.json({ resume: toResumeResponse(resume) });
+}));
+
+router.get("/:resumeId/health", asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const { content } = parseStoredResume(resume);
+  const cache = prepareBuilderResumeHealthCache(content, resume.resumeHealthCacheJson);
+  if (JSON.stringify(cache) !== JSON.stringify(resume.resumeHealthCacheJson)) {
+    await prisma.resume.updateMany({
+      where: { id: resume.id, userId: req.userId!, updatedAt: resume.updatedAt },
+      data: { resumeHealthCacheJson: cache as Prisma.InputJsonValue, updatedAt: resume.updatedAt }
+    });
+  }
+  res.set("Cache-Control", "no-store").json(getBuilderResumeHealthSnapshot(content, cache));
+}));
+
+router.post("/:resumeId/health/review", asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const { content } = parseStoredResume(resume);
+  const existingCache = prepareBuilderResumeHealthCache(content, resume.resumeHealthCacheJson);
+  const hasFreshReview = existingCache.fullReview?.contentHash === existingCache.contentHash;
+  if (!hasFreshReview) assertResumeHealthRateLimit(req.userId!, req.ip);
+
+  const { cache, snapshot } = await reviewBuilderResumeHealth(
+    content,
+    existingCache,
+    env.AI_PROVIDER,
+    (input) => aiProvider.analyzeResumeHealth(input)
+  );
+  if (JSON.stringify(cache) !== JSON.stringify(resume.resumeHealthCacheJson)) {
+    const saved = await prisma.resume.updateMany({
+      where: { id: resume.id, userId: req.userId!, updatedAt: resume.updatedAt },
+      data: { resumeHealthCacheJson: cache as Prisma.InputJsonValue, updatedAt: resume.updatedAt }
+    });
+    if (saved.count === 0) throw new AppError(409, "RESUME_HEALTH_STALE", "Resume content changed during the review. Run the health check again.");
+  }
+  res.set("Cache-Control", "no-store").json(snapshot);
+}));
+
+router.patch("/:resumeId", asyncHandler(async (req, res) => {
+  const input = updateResumeSchema.parse(req.body);
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+
+  if (input.expectedUpdatedAt && new Date(input.expectedUpdatedAt).getTime() !== resume.updatedAt.getTime()) {
+    throw new AppError(409, "RESUME_EDIT_CONFLICT", "The resume changed elsewhere. Reload it before saving these edits.");
+  }
+
+  const current = parseStoredResume(resume);
+  const content = input.content
+    ? mergeResumeContent(current.content, input.content as ResumeContentPatch)
+    : current.content;
+  const layout = input.layout
+    ? mergeResumeLayout(current.layout, input.layout as ResumeLayoutPatch)
+    : current.layout;
+  const plainText = renderResumePlainText(content);
+  const resumeHealthCache = prepareBuilderResumeHealthCache(content, resume.resumeHealthCacheJson);
+
+  const updated = await prisma.resume.update({
+    where: { id: resume.id },
+    data: {
+      ...(input.name ? { name: input.name } : {}),
+      contentJson: jsonValue(content),
+      layoutJson: jsonValue(layout),
+      resumeHealthCacheJson: resumeHealthCache as Prisma.InputJsonValue,
+      plainText
+    }
+  });
+
+  res.json({ resume: toResumeResponse(updated) });
+}));
+
+router.post("/:resumeId/versions", asyncHandler(async (req, res) => {
+  const input = createVersionSchema.parse(req.body ?? {});
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const { content, layout } = parseStoredResume(resume);
+  const plainText = renderResumePlainText(content);
+
+  try {
+    const version = await prisma.$transaction(async (tx) => {
+      const latest = await tx.resumeVersion.findFirst({
+        where: { resumeId: resume.id },
+        orderBy: { versionNumber: "desc" },
+        select: { versionNumber: true }
+      });
+      return tx.resumeVersion.create({
+        data: {
+          resumeId: resume.id,
+          versionNumber: (latest?.versionNumber ?? 0) + 1,
+          label: input.label,
+          contentJson: jsonValue(content),
+          layoutJson: jsonValue(layout),
+          plainText,
+          createdBy: req.userId!
+        }
+      });
+    });
+    res.status(201).json({ version });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new AppError(409, "RESUME_VERSION_CONFLICT", "The resume version changed while it was being saved. Try again.");
+    }
+    throw error;
+  }
+}));
+
+router.delete("/:resumeId", asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  await prisma.resume.update({
+    where: { id: resume.id },
+    data: { status: "ARCHIVED", archivedAt: new Date() }
+  });
+  res.status(204).send();
+}));
+
+export { router as resumeBuilderRouter };

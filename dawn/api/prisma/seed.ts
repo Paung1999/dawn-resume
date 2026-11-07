@@ -17,45 +17,6 @@ async function main() {
     }
   });
 
-  const existingResume = await prisma.resume.findFirst({
-    where: { userId: user.id, name: "Senior Product Engineer" }
-  });
-  const resume = existingResume ?? await prisma.resume.create({
-    data: {
-      userId: user.id,
-      name: "Senior Product Engineer",
-      templateKey: "classic",
-      contentJson: {
-        contact: { name: "Dawn Demo User", email: "demo@dawn.local", location: "Remote" },
-        summary: "Product-minded engineer building reliable TypeScript and React systems.",
-        experience: [{
-          company: "Northstar Labs",
-          title: "Senior Product Engineer",
-          bullets: [
-            "Built TypeScript APIs and React experiences used by 40,000 customers.",
-            "Improved application performance by 35% through caching and query optimization."
-          ]
-        }],
-        skills: ["TypeScript", "React", "Node.js", "PostgreSQL", "Prisma"],
-        education: [{ school: "Example University", degree: "B.S. Computer Science" }]
-      },
-      plainText: "Dawn Demo User demo@dawn.local Remote summary Product-minded engineer building reliable TypeScript and React systems. Northstar Labs Senior Product Engineer Built TypeScript APIs and React experiences used by 40,000 customers. Improved application performance by 35% through caching and query optimization. TypeScript React Node.js PostgreSQL Prisma Example University B.S. Computer Science",
-      status: "ACTIVE",
-      versions: {
-        create: {
-          versionNumber: 1,
-          contentJson: {
-            summary: "Product-minded engineer building reliable TypeScript and React systems.",
-            experience: ["Built TypeScript APIs and React experiences used by 40,000 customers."],
-            skills: ["TypeScript", "React", "Node.js", "PostgreSQL", "Prisma"]
-          },
-          plainText: "Product-minded engineer building reliable TypeScript and React systems. Built TypeScript APIs and React experiences used by 40,000 customers. TypeScript React Node.js PostgreSQL Prisma",
-          createdBy: user.id
-        }
-      }
-    }
-  });
-
   const existingJob = await prisma.jobDescription.findFirst({
     where: { userId: user.id, title: "Senior Full-Stack Engineer", company: "Bright Pixel" }
   });
@@ -72,7 +33,6 @@ async function main() {
   console.log({
     message: "Seed complete",
     demoLogin: { email: user.email, password: demoPassword },
-    resumeId: resume.id,
     jobId: job.id
   });
 }

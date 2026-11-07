@@ -65,58 +65,6 @@ export type JobExtraction = {
   qualifications: string[];
 };
 
-const resumeContactSchema = z.object({
-  name: z.string().default(""),
-  headline: z.string().default(""),
-  email: z.string().default(""),
-  phone: z.string().default(""),
-  location: z.string().default(""),
-  website: z.string().default(""),
-  linkedin: z.string().default(""),
-  github: z.string().default("")
-});
-
-const resumeExperienceSchema = z.object({
-  company: z.string().default(""),
-  title: z.string().default(""),
-  location: z.string().default(""),
-  startDate: z.string().default(""),
-  endDate: z.string().default(""),
-  current: z.boolean().default(false),
-  bullets: z.array(z.string()).default([])
-});
-
-const resumeEducationSchema = z.object({
-  school: z.string().default(""),
-  degree: z.string().default(""),
-  location: z.string().default(""),
-  startDate: z.string().default(""),
-  endDate: z.string().default(""),
-  details: z.string().default("")
-});
-
-const resumeProjectSchema = z.object({
-  name: z.string().default(""),
-  description: z.string().default(""),
-  link: z.string().default(""),
-  bullets: z.array(z.string()).default([])
-});
-
-export const structuredResumeSchema = z.object({
-  contact: resumeContactSchema.default({}),
-  summary: z.string().default(""),
-  experience: z.array(resumeExperienceSchema).default([]),
-  education: z.array(resumeEducationSchema).default([]),
-  skills: z.array(z.object({ category: z.string().default(""), items: z.array(z.string()).default([]) })).default([]),
-  projects: z.array(resumeProjectSchema).default([]),
-  certifications: z.array(z.string()).default([]),
-  awards: z.array(z.string()).default([]),
-  languages: z.array(z.string()).default([]),
-  customSections: z.array(z.record(z.any())).default([])
-});
-
-export type StructuredResume = z.infer<typeof structuredResumeSchema>;
-
 export type AnalysisInput = {
   resumeText: string;
   jobDescriptionText: string;
@@ -137,9 +85,70 @@ export type ResumeHealthInput = {
   };
 };
 
+export const builderSkillSuggestionSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  category: z.string().trim().max(100).optional(),
+  rationale: z.string().trim().min(1).max(300)
+}).strict();
+
+export const aiBuilderSkillSuggestionsSchema = z.object({
+  suggestions: z.array(builderSkillSuggestionSchema).max(12),
+  summary: z.string().trim().max(500)
+}).strict();
+
+export type BuilderSkillSuggestionsResult = z.infer<typeof aiBuilderSkillSuggestionsSchema>;
+export type BuilderSkillSuggestion = z.infer<typeof builderSkillSuggestionSchema> & { id: string };
+export type AiBuilderSkillSuggestions = {
+  suggestions: BuilderSkillSuggestion[];
+  summary: string;
+  reviewRequired: true;
+};
+
+export const builderSummaryDraftSchema = z.object({
+  title: z.string().trim().min(1).max(100),
+  text: z.string().trim().min(20).max(900),
+  rationale: z.string().trim().min(1).max(300)
+}).strict();
+
+export const aiBuilderSummarySuggestionsSchema = z.object({
+  // Accept a larger candidate set so backend validation can drop bad drafts before returning up to three.
+  drafts: z.array(builderSummaryDraftSchema).min(1).max(12)
+}).strict();
+
+export const aiBuilderExperienceSuggestionsSchema = z.object({
+  suggestions: z.array(z.object({
+    text: z.string().trim().min(20).max(280),
+    rationale: z.string().trim().min(1).max(200)
+  }).strict()).min(1).max(5),
+  summary: z.string().trim().max(300)
+}).strict();
+export type BuilderExperienceSuggestionsResult = z.infer<typeof aiBuilderExperienceSuggestionsSchema>;
+export type AiBuilderExperienceSuggestions = BuilderExperienceSuggestionsResult & { reviewRequired: true };
+
+export type BuilderSummarySuggestionsResult = z.infer<typeof aiBuilderSummarySuggestionsSchema>;
+export type BuilderSummaryDraft = z.infer<typeof builderSummaryDraftSchema> & { id: string };
+export type AiBuilderSummarySuggestions = {
+  drafts: BuilderSummaryDraft[];
+  reviewRequired: true;
+};
+
+export type BuilderAssistanceInput = {
+  resumeText: string;
+  personName?: string;
+  targetRole?: string;
+  industry?: string;
+};
+
+export type BuilderExperienceAssistanceInput = {
+  jobTitle?: string;
+  employer?: string;
+};
+
 export interface ResumeAiProvider {
   extractJobDescription(input: string): Promise<JobExtraction>;
-  extractResume(input: string): Promise<StructuredResume>;
   analyzeResume(input: AnalysisInput): Promise<AiAnalysisResult>;
   analyzeResumeHealth(input: ResumeHealthInput): Promise<AiResumeHealthResult>;
+  suggestBuilderSkills(input: BuilderAssistanceInput): Promise<BuilderSkillSuggestionsResult>;
+  generateBuilderSummarySuggestions(input: BuilderAssistanceInput): Promise<BuilderSummarySuggestionsResult>;
+  suggestBuilderExperience(input: BuilderExperienceAssistanceInput): Promise<BuilderExperienceSuggestionsResult>;
 }

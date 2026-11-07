@@ -8,11 +8,11 @@ import { CheckPage } from "@/pages/check";
 import { DashboardPage } from "@/pages/dashboard";
 import { JobsPage } from "@/pages/jobs";
 import { LandingPage } from "@/pages/landing";
-import { ResumeRoutePage } from "@/pages/resume-route";
 import { ResumeCheckerPage } from "@/pages/resume-checker";
 import { ResumeCheckReportPage } from "@/pages/resume-check-report";
-import { ResumesPage } from "@/pages/resumes";
 import { SettingsPage } from "@/pages/settings";
+import { ResumeBuilderPage, ResumeBuilderStartPage } from "@/pages/resume-builder";
+import { ResumePrintPage } from "@/pages/resume-print";
 
 function ProtectedRoute() {
   const { user, loading } = useAuth();
@@ -30,12 +30,12 @@ export function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
+      <Route path="/print/resume/:resumeId" element={<ResumePrintPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/app" element={<DashboardPage />} />
-          <Route path="/app/resumes" element={<ResumesPage />} />
-          <Route path="/app/resumes/new" element={<ResumesPage />} />
-          <Route path="/app/resumes/:resumeId" element={<ResumeRoutePage />} />
+          <Route path="/app/resumes/new" element={<ResumeBuilderStartPage />} />
+          <Route path="/app/resumes/:resumeId/build/:stage" element={<ResumeBuilderPage />} />
           <Route path="/app/jobs" element={<JobsPage />} />
           <Route path="/app/check" element={<CheckPage />} />
           <Route path="/app/checker" element={<ResumeCheckerPage />} />

@@ -2,7 +2,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../db";
 import { env } from "../../config/env";
 import { aiProvider } from "../../services/ai";
-import { runResumeCheckerScoring, gradeForScore } from "../../services/resumeChecker/scoring";
+import { runResumeCheckerScoring } from "../../services/resumeChecker/scoring";
+import { combineResumeHealthScoring } from "../../services/resumeChecker/analysis";
 import { AppError } from "../../utils/errors";
 
 export async function processResumeCheck(resumeCheckId: string) {
@@ -57,54 +58,21 @@ export async function processResumeCheck(resumeCheckId: string) {
       aiErrorCode = error instanceof AppError ? error.code : "AI_UNAVAILABLE";
     }
 
-    const semanticScore = ai
-      ? Math.round(deterministic.semanticAnalysis.score * 0.35 + ai.score * 0.65)
-      : deterministic.semanticAnalysis.score;
-    const overallScore = Math.max(0, Math.min(100, Math.round(
-      deterministic.documentSynopsis.score * 0.2 +
-      deterministic.dataIdentification.score * 0.25 +
-      deterministic.lexicalAnalysis.score * 0.25 +
-      semanticScore * 0.3
-    )));
-    const semanticAnalysis = {
-      ...deterministic.semanticAnalysis,
-      score: semanticScore,
-      aiSummary: ai?.summary ?? null,
-      achievements: ai?.achievements ?? [],
-      softSkills: ai?.softSkills ?? [],
-      hardSkills: ai?.hardSkills ?? [],
-      findings: ai?.findings ?? [],
-      needsReview: ai?.needsReview ?? true
-    };
-    const recommendations = [
-      ...deterministic.recommendations,
-      ...(ai?.findings ?? [])
-    ].slice(0, 30);
+    const analysis = combineResumeHealthScoring(deterministic, ai, env.AI_PROVIDER, aiErrorCode);
 
     await prisma.$transaction([
       prisma.resumeCheck.update({
         where: { id: resumeCheckId },
         data: {
           status: "COMPLETED",
-          overallScore,
-          grade: gradeForScore(overallScore),
-          documentSynopsisJson: deterministic.documentSynopsis as Prisma.InputJsonValue,
-          dataIdentificationJson: deterministic.dataIdentification as Prisma.InputJsonValue,
-          lexicalAnalysisJson: deterministic.lexicalAnalysis as Prisma.InputJsonValue,
-          semanticAnalysisJson: semanticAnalysis as Prisma.InputJsonValue,
-          recommendationsJson: recommendations as Prisma.InputJsonValue,
-          aiMetadataJson: {
-            provider: env.AI_PROVIDER,
-            aiAvailable: Boolean(ai),
-            aiErrorCode: aiErrorCode ?? null,
-            scoringMode: ai ? "deterministic-plus-ai" : "deterministic-fallback",
-            deterministicScore: Math.round(
-              deterministic.documentSynopsis.score * 0.2 +
-              deterministic.dataIdentification.score * 0.25 +
-              deterministic.lexicalAnalysis.score * 0.25 +
-              deterministic.semanticAnalysis.score * 0.3
-            )
-          } as Prisma.InputJsonValue,
+          overallScore: analysis.overallScore,
+          grade: analysis.grade,
+          documentSynopsisJson: analysis.documentSynopsis as Prisma.InputJsonValue,
+          dataIdentificationJson: analysis.dataIdentification as Prisma.InputJsonValue,
+          lexicalAnalysisJson: analysis.lexicalAnalysis as Prisma.InputJsonValue,
+          semanticAnalysisJson: analysis.semanticAnalysis as Prisma.InputJsonValue,
+          recommendationsJson: analysis.recommendations as Prisma.InputJsonValue,
+          aiMetadataJson: analysis.aiMetadata as Prisma.InputJsonValue,
           completedAt: new Date()
         }
       }),

@@ -8,11 +8,21 @@ import type {
   ResumeCheck,
   ResumeCheckStatusResponse,
   ResumeSummary,
-  ResumeVersion,
-  User
+  User,
+  BuilderContent,
+  BuilderLayout,
+  BuilderPreview,
+  BuilderResume,
+  BuilderSkillSuggestions,
+  BuilderSpellcheckResponse,
+  BuilderResumeIssue,
+  BuilderSummarySuggestions,
+  BuilderExperienceSuggestions,
+  BuilderVersion,
+  BuilderResumeHealth
 } from "./types";
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:4000").replace(/\/$/, "");
 const ACCESS_KEY = "dawn.accessToken";
 const REFRESH_KEY = "dawn.refreshToken";
 
@@ -148,67 +158,103 @@ export const api = {
 
   me: () => request<{ user: User }>("/v1/auth/me").then((data) => data.user),
 
-  listResumes: () => request<{ data: ResumeSummary[] }>("/v1/resumes").then((data) => data.data),
+  listResumes: () => request<{ data: ResumeSummary[] }>("/v1/resume-sources").then((data) => data.data),
+
+  listBuilderResumes: () => request<{ data: ResumeSummary[] }>("/v1/resumes").then((data) => data.data),
+
+  createBuilderResume: (input: { name: string; content?: Partial<BuilderContent>; layout?: Partial<BuilderLayout> }) =>
+    request<{ resume: BuilderResume }>("/v1/resumes", {
+      method: "POST",
+      body: JSON.stringify(input)
+    }).then((data) => data.resume),
+
+  getBuilderResume: (id: string) =>
+    request<{ resume: BuilderResume }>("/v1/resumes/" + id).then((data) => data.resume),
+
+  updateBuilderResume: (id: string, input: { name?: string; content?: Partial<BuilderContent>; layout?: Partial<BuilderLayout>; expectedUpdatedAt?: string }) =>
+    request<{ resume: BuilderResume }>("/v1/resumes/" + id, {
+      method: "PATCH",
+      body: JSON.stringify(input)
+    }).then((data) => data.resume),
+
+  getBuilderResumeHealth: (id: string) =>
+    request<BuilderResumeHealth>("/v1/resumes/" + id + "/health"),
+
+  checkBuilderResumeHealth: (id: string) =>
+    request<BuilderResumeHealth>("/v1/resumes/" + id + "/health/review", { method: "POST" }),
+
+  getBuilderPreview: (id: string) =>
+    request<BuilderPreview>("/v1/resumes/" + id + "/preview"),
+
+  exportBuilderPdf: (id: string) =>
+    requestBlob("/v1/resumes/" + id + "/export/pdf"),
+
+  getBuilderPrintData: async (id: string, token: string) => {
+    const response = await fetch(`${API_URL}/v1/resumes/${encodeURIComponent(id)}/print-data?token=${encodeURIComponent(token)}`, {
+      headers: { accept: "application/json" },
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error("This print link is invalid or has expired.");
+    return await response.json() as { content: BuilderContent; layout: BuilderLayout };
+  },
+
+  listBuilderVersions: (id: string) =>
+    request<{ data: BuilderVersion[] }>("/v1/resumes/" + id + "/versions").then((data) => data.data),
+
+  createBuilderVersion: (id: string, label?: string) =>
+    request<{ version: BuilderVersion }>("/v1/resumes/" + id + "/versions", {
+      method: "POST",
+      body: JSON.stringify(label ? { label } : {})
+    }).then((data) => data.version),
+
+  getBuilderSkillSuggestions: (id: string, input: { targetRole?: string; industry?: string } = {}) =>
+    request<BuilderSkillSuggestions>("/v1/resumes/" + id + "/ai/skill-suggestions", {
+      method: "POST",
+      body: JSON.stringify(input)
+    }),
+
+  getBuilderSummarySuggestions: (id: string, input: { targetRole?: string; industry?: string } = {}) =>
+    request<BuilderSummarySuggestions>("/v1/resumes/" + id + "/ai/summary-suggestions", {
+      method: "POST",
+      body: JSON.stringify(input)
+    }),
+
+  getBuilderExperienceSuggestions: (id: string, input: { jobTitle?: string; employer?: string } = {}) =>
+    request<BuilderExperienceSuggestions>("/v1/resumes/" + id + "/ai/experience-suggestions", {
+      method: "POST",
+      body: JSON.stringify(input)
+    }),
+
+  checkBuilderSpelling: (id: string, input: { language: "en-US" | "en-GB"; fields: Array<{ id: string; text: string }> }) =>
+    request<BuilderSpellcheckResponse>("/v1/resumes/" + id + "/spellcheck", {
+      method: "POST",
+      body: JSON.stringify(input)
+    }),
+
+  validateBuilderResume: (id: string, content: BuilderContent) =>
+    request<{ issues: BuilderResumeIssue[] }>("/v1/resumes/" + id + "/validate", {
+      method: "POST",
+      body: JSON.stringify({ content })
+    }),
 
   uploadResume: async (file: File) => {
     const formData = new FormData();
     formData.append("file", file);
-    const data = await request<{ resume: Resume; file: ResumeFile }>("/v1/resumes/uploads", {
+    const data = await request<{ resume: Resume; file: ResumeFile }>("/v1/resume-sources/uploads", {
       method: "POST",
       body: formData
     });
     return data;
   },
 
-  getResume: (id: string) => request<{ resume: Resume; versions: ResumeVersion[] }>("/v1/resumes/" + id),
-
-  downloadResumeExport: async (id: string, format: "PDF" | "DOCX") => {
-    const data = await request<{ filename: string; contentType: string; data: string }>("/v1/resumes/" + id + "/export-data", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ format })
-    });
-    const binary = atob(data.data);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-    return new Blob([bytes], { type: data.contentType });
-  },
-
   getResumePreview: (id: string) =>
-    request<ResumePreview>("/v1/resumes/" + id + "/preview"),
+    request<ResumePreview>("/v1/resume-sources/" + id + "/preview"),
 
   getResumeSourceFile: (id: string) =>
-    requestBlob("/v1/resumes/" + id + "/source-file"),
+    requestBlob("/v1/resume-sources/" + id + "/source-file"),
 
   getResumeDocxPreview: (id: string) =>
-    request<{ format: "DOCX"; html: string; warnings: string[] }>("/v1/resumes/" + id + "/source-preview"),
-
-  convertResumeToBuilder: (id: string, name?: string) =>
-    request<{ sourceResumeId: string; resume: Resume }>("/v1/resumes/" + id + "/convert-to-builder", {
-      method: "POST",
-      body: JSON.stringify(name ? { name } : {})
-    }).then((data) => data.resume),
-
-  createResume: (input: {
-    name: string;
-    templateKey: string;
-    contentJson: Record<string, unknown>;
-  }) => request<{ resume: Resume }>("/v1/resumes", {
-    method: "POST",
-    body: JSON.stringify(input)
-  }).then((data) => data.resume),
-
-  updateResume: (id: string, input: {
-    name?: string;
-    templateKey?: string;
-    contentJson?: Record<string, unknown>;
-  }) => request<{ resume: Resume }>("/v1/resumes/" + id, {
-    method: "PATCH",
-    body: JSON.stringify(input)
-  }).then((data) => data.resume),
-
-  deleteResume: (id: string) =>
-    request<void>("/v1/resumes/" + id, { method: "DELETE" }),
+    request<{ format: "DOCX"; html: string; warnings: string[] }>("/v1/resume-sources/" + id + "/source-preview"),
 
   listJobs: () => request<{ data: JobDescription[] }>("/v1/jobs").then((data) => data.data),
 

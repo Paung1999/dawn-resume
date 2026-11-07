@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, FileText, Radar, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DawnLogo } from "@/components/dawn-logo";
+import { SCORE_BAR_FILL_CLASS, SCORE_BAR_TRACK_CLASS, scoreBarColor } from "@/lib/score-bars";
 
 export function LandingPage() {
   return (
@@ -11,9 +13,8 @@ export function LandingPage() {
       </div>
       <div className="relative mx-auto max-w-6xl px-6 py-8 lg:px-10">
         <nav className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-lg font-semibold">
-            <Sparkles className="h-5 w-5 text-teal-300" />
-            dawn
+          <div className="flex items-center">
+            <DawnLogo className="block w-28" />
           </div>
           <div className="flex items-center gap-3">
             <Link className="text-sm text-slate-300 hover:text-white" to="/login">Sign in</Link>
@@ -66,18 +67,18 @@ export function LandingPage() {
               </div>
               <div className="grid gap-3 py-5 sm:grid-cols-2">
                 {[
-                  ["Keyword alignment", "91", "bg-teal-400"],
-                  ["Skills evidence", "86", "bg-cyan-400"],
-                  ["Readability", "78", "bg-amber-400"],
-                  ["Job coverage", "82", "bg-violet-400"]
-                ].map(([label, score, color]) => (
+                  ["Keyword alignment", "91"],
+                  ["Skills evidence", "86"],
+                  ["Readability", "78"],
+                  ["Job coverage", "82"]
+                ].map(([label, score]) => (
                   <div key={label} className="rounded-2xl bg-slate-50 p-4">
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-500">{label}</span>
                       <span className="font-semibold">{score}</span>
                     </div>
-                    <div className="mt-3 h-2 rounded-full bg-slate-200">
-                      <div className={"h-2 rounded-full " + color} style={{ width: score + "%" }} />
+                    <div className={`mt-3 ${SCORE_BAR_TRACK_CLASS}`}>
+                      <div className={`${SCORE_BAR_FILL_CLASS} ${scoreBarColor(Number(score))}`} style={{ width: score + "%" }} />
                     </div>
                   </div>
                 ))}

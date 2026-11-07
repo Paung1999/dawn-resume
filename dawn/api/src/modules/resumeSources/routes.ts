@@ -1,0 +1,189 @@
+import { Router, type RequestHandler } from "express";
+import { Prisma } from "@prisma/client";
+import mammoth from "mammoth";
+import multer from "multer";
+import { prisma } from "../../db";
+import { env } from "../../config/env";
+import { authenticate } from "../../middleware/auth";
+import { extractResumeText, formatFromFilename } from "../../services/resumeFile/extractor";
+import { readUpload, removeUpload, saveUpload } from "../../services/storage/localStorage";
+import { AppError, asyncHandler } from "../../utils/errors";
+
+const router = Router();
+router.use(authenticate);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: env.MAX_UPLOAD_BYTES }
+});
+
+const uploadMiddleware: RequestHandler = (req, res, next) => {
+  upload.single("file")(req, res, (error: unknown) => {
+    if (!error) return next();
+    if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+      return next(new AppError(413, "RESUME_FILE_TOO_LARGE", `The resume file cannot exceed ${Math.floor(env.MAX_UPLOAD_BYTES / 1024 / 1024)} MB.`));
+    }
+    return next(new AppError(400, "RESUME_UPLOAD_INVALID", "The resume upload could not be processed."));
+  });
+};
+
+function hasExpectedMimeType(format: "PDF" | "DOCX" | "TXT", mimeType: string) {
+  if (!mimeType || mimeType === "application/octet-stream") return true;
+  if (format === "PDF") return mimeType === "application/pdf";
+  if (format === "DOCX") return mimeType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  return mimeType === "text/plain";
+}
+
+function contentForPrisma(value: Record<string, unknown>) {
+  return value as Prisma.InputJsonValue;
+}
+
+async function getOwnedResume(userId: string, resumeId: string) {
+  const resume = await prisma.resume.findFirst({ where: { id: resumeId, userId } });
+  if (!resume) throw new AppError(404, "RESUME_NOT_FOUND", "The resume was not found.");
+  return resume;
+}
+
+router.get("/", asyncHandler(async (req, res) => {
+  const resumes = await prisma.resume.findMany({
+    where: { userId: req.userId!, sourceType: "IMPORTED", archivedAt: null },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true, name: true, sourceType: true, status: true,
+      createdAt: true, updatedAt: true, archivedAt: true
+    }
+  });
+  res.json({ data: resumes });
+}));
+
+router.post("/uploads", uploadMiddleware, asyncHandler(async (req, res) => {
+  if (!req.file) throw new AppError(400, "RESUME_FILE_REQUIRED", "Attach a resume file using the `file` field.");
+
+  const format = formatFromFilename(req.file.originalname);
+  if (!format) {
+    throw new AppError(415, "RESUME_FILE_TYPE_UNSUPPORTED", "Only PDF, DOCX, and TXT resumes are supported.");
+  }
+  if (!hasExpectedMimeType(format, req.file.mimetype)) {
+    throw new AppError(415, "RESUME_FILE_TYPE_MISMATCH", "The file extension and MIME type do not match.");
+  }
+
+  const extracted = await extractResumeText(format, req.file.buffer, env.MAX_RESUME_PAGES);
+  const extension = format === "DOCX" ? ".docx" : format === "PDF" ? ".pdf" : ".txt";
+  const storageKey = await saveUpload(req.userId!, extension, req.file.buffer);
+
+  try {
+    const resume = await prisma.$transaction(async (tx) => {
+      const created = await tx.resume.create({
+        data: {
+          userId: req.userId!,
+          name: req.file!.originalname.replace(/\.[^.]+$/, "").trim() || "Imported resume",
+          sourceType: "IMPORTED",
+          contentJson: { sourceType: "IMPORTED", sections: {}, extractedText: extracted.text } as Prisma.InputJsonValue,
+          plainText: extracted.text,
+          status: "ACTIVE",
+          files: {
+            create: {
+              fileName: req.file!.originalname,
+              mimeType: req.file!.mimetype || "application/octet-stream",
+              format,
+              storageKey,
+              sizeBytes: req.file!.size,
+              pageCount: extracted.pageCount,
+              extractedText: extracted.text,
+              extractionStatus: "READY",
+              extractionWarningsJson: extracted.warnings as Prisma.InputJsonValue
+            }
+          },
+          versions: {
+            create: {
+              versionNumber: 1,
+              contentJson: { sourceType: "IMPORTED", extractedText: extracted.text } as Prisma.InputJsonValue,
+              plainText: extracted.text,
+              createdBy: req.userId!
+            }
+          }
+        },
+        include: { files: { orderBy: { createdAt: "desc" }, take: 1 } }
+      });
+      return created;
+    });
+
+    const file = resume.files[0];
+    res.status(201).json({
+      resume: { ...resume, files: undefined },
+      file: {
+        id: file.id,
+        fileName: file.fileName,
+        mimeType: file.mimeType,
+        format: file.format,
+        sizeBytes: file.sizeBytes,
+        pageCount: file.pageCount,
+        extractionStatus: file.extractionStatus,
+        warnings: file.extractionWarningsJson
+      }
+    });
+  } catch (error) {
+    await removeUpload(storageKey);
+    throw error;
+  }
+}));
+
+router.get("/:resumeId/preview", asyncHandler(async (req, res) => {
+  const resume = await getOwnedResume(req.userId!, String(req.params.resumeId));
+  const file = await prisma.resumeFile.findFirst({
+    where: { resumeId: resume.id },
+    orderBy: { createdAt: "desc" }
+  });
+
+  res.json({
+    resume: {
+      id: resume.id,
+      name: resume.name,
+      sourceType: resume.sourceType,
+      status: resume.status,
+      createdAt: resume.createdAt,
+      updatedAt: resume.updatedAt,
+      contentJson: resume.contentJson,
+      plainText: resume.plainText
+    },
+    file: file ? {
+      id: file.id,
+      fileName: file.fileName,
+      mimeType: file.mimeType,
+      format: file.format,
+      sizeBytes: file.sizeBytes,
+      pageCount: file.pageCount,
+      extractionStatus: file.extractionStatus,
+      warnings: file.extractionWarningsJson
+    } : null,
+    preview: {
+      kind: file ? "EXTRACTED_TEXT" : "STRUCTURED_CONTENT",
+      text: file?.extractedText ?? resume.plainText
+    }
+  });
+}));
+
+router.get("/:resumeId/source-file", asyncHandler(async (req, res) => {
+  const resume = await getOwnedResume(req.userId!, String(req.params.resumeId));
+  const file = await prisma.resumeFile.findFirst({ where: { resumeId: resume.id }, orderBy: { createdAt: "desc" } });
+  if (!file) throw new AppError(404, "RESUME_FILE_NOT_FOUND", "The resume has no uploaded source file.");
+
+  res.type(file.mimeType);
+  res.send(await readUpload(file.storageKey));
+}));
+
+router.get("/:resumeId/source-preview", asyncHandler(async (req, res) => {
+  const resume = await getOwnedResume(req.userId!, String(req.params.resumeId));
+  const file = await prisma.resumeFile.findFirst({ where: { resumeId: resume.id }, orderBy: { createdAt: "desc" } });
+  if (!file) throw new AppError(404, "RESUME_FILE_NOT_FOUND", "The resume has no uploaded source file.");
+  if (file.format !== "DOCX") throw new AppError(409, "RESUME_VISUAL_PREVIEW_UNAVAILABLE", "Visual source preview is only needed for DOCX uploads.");
+
+  const result = await mammoth.convertToHtml({ buffer: await readUpload(file.storageKey) }, {
+    convertImage: mammoth.images.imgElement(async (image) => ({
+      src: `data:${image.contentType};base64,${await image.read("base64")}`
+    }))
+  });
+  res.json({ format: file.format, html: result.value, warnings: result.messages.map((message) => message.message) });
+}));
+
+export { router as resumeSourceRouter };

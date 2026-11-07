@@ -68,18 +68,6 @@ enum ResumeCheckJobStatus {
   CANCELLED
 }
 
-enum ExportFormat {
-  PDF
-  DOCX
-}
-
-enum ExportStatus {
-  QUEUED
-  PROCESSING
-  COMPLETED
-  FAILED
-}
-
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -96,7 +84,6 @@ model User {
   resumeChecks    ResumeCheck[]
   jobDescriptions JobDescription[]
   analyses        Analysis[]
-  exportJobs      ExportJob[]
   auditEvents     AuditEvent[]
 }
 
@@ -128,8 +115,9 @@ model Resume {
   userId       String
   name         String
   sourceType   ResumeSourceType @default(BUILDER)
-  templateKey  String           @default("classic")
   contentJson  Json
+  layoutJson   Json?
+  resumeHealthCacheJson Json?
   plainText    String           @db.Text
   status       ResumeStatus     @default(DRAFT)
   createdAt    DateTime         @default(now())
@@ -139,7 +127,6 @@ model Resume {
   versions     ResumeVersion[]
   analyses     Analysis[]
   resumeChecks ResumeCheck[]
-  exportJobs   ExportJob[]
   files        ResumeFile[]
 
   @@index([userId, updatedAt])
@@ -168,7 +155,9 @@ model ResumeVersion {
   id            String        @id @default(cuid())
   resumeId      String
   versionNumber Int
+  label         String?
   contentJson   Json
+  layoutJson    Json?
   plainText     String        @db.Text
   createdAt     DateTime      @default(now())
   createdBy     String?
@@ -284,23 +273,6 @@ model ResumeCheckJob {
   resumeCheck   ResumeCheck          @relation(fields: [resumeCheckId], references: [id], onDelete: Cascade)
 
   @@index([status, availableAt])
-}
-
-model ExportJob {
-  id              String       @id @default(cuid())
-  userId          String
-  resumeId        String
-  resumeVersionId String
-  format          ExportFormat
-  status          ExportStatus @default(QUEUED)
-  storageKey      String?
-  errorCode       String?
-  createdAt       DateTime     @default(now())
-  completedAt     DateTime?
-  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resume          Resume       @relation(fields: [resumeId], references: [id], onDelete: Cascade)
-
-  @@index([userId, createdAt])
 }
 
 model AuditEvent {

@@ -19,13 +19,13 @@ Each part is independently deployable and lives in its own repository. The API i
 
 ### Feature boundary: ATS Checker, Resume Checker, and Resume Builder
 
-These are two separate product features that share accounts, resume storage, templates, exports, and AI infrastructure. They must not be presented as one workflow:
+These are three separate product features that share accounts, storage where needed, and AI infrastructure. They must not be presented as one workflow:
 
 1. **ATS Checker** — the user uploads an existing resume file, sees the uploaded resume, supplies a job description, and runs an AI-powered ATS analysis. The original file and extracted content are preserved so the user can review exactly what was analyzed.
-2. **Resume Builder** — the user creates a resume from structured sections, chooses a design, previews the result, and downloads a generated resume file in supported formats. The builder is not dependent on importing a file first.
+2. **Resume Builder** — the user creates a resume through a guided Heading, Education, Experience, Skills, Summary, and Finalize flow. The user edits structured facts, receives optional grounded assistance, chooses a design, previews the result, and downloads a generated resume file in supported formats. The builder is not dependent on importing a file first.
 3. **Resume Checker** — the user uploads or selects a resume and receives a standalone resume-health audit covering document synopsis, data identification, lexical analysis, and semantic analysis. It does not require a job description and must not be presented as a job-match score.
 
-An imported ATS resume may optionally be converted into an editable builder resume after parsing, but this is an explicit action with a review step. The existing three-repository architecture remains appropriate: the web app owns the experiences, the API owns parsing/analysis/export business logic, and mobile consumes the same capabilities in a narrower form.
+An imported ATS resume may optionally be converted into an editable builder resume after parsing, but this is an explicit action with a review step. The original upload remains unchanged. The existing three-repository architecture remains appropriate: the web app owns the experiences, the API owns parsing/analysis/export business logic, and mobile consumes the same capabilities in a narrower form.
 
 Detailed feature requirements live in:
 
@@ -90,29 +90,24 @@ Detailed feature requirements live in:
 
 The uploaded file is an input to the checker; it is not silently rewritten or replaced.
 
-### 3.4 Resume Builder: create, design, preview, and export
+### 3.4 Resume Builder: guided build, design, preview, and export
 
-1. User opens the Resume Builder and starts from a blank resume, a template, or a previously imported resume that they explicitly chose to convert.
-2. User completes and edits sections one at a time:
-   - Contact information
-   - Professional summary
-   - Work experience
-   - Education
-   - Skills
-   - Projects
-   - Certifications
-   - Awards
-   - Languages
-   - Custom sections
-3. User chooses a modern design/template and can change visual settings without changing semantic content.
-4. User sees a live, print-like preview and can switch between desktop and page views.
-5. User saves versions and downloads the finished resume as PDF, DOCX, and a plain-text ATS fallback where supported.
+1. User opens Resume Builder and starts from a blank resume, a curated design, or an imported resume they explicitly chose to convert.
+2. User completes a six-stage flow: Heading, Education, Experience, Skills, Summary, and Finalize. The stepper shows active, completed, and attention-needed states.
+3. Each stage uses focused forms and repeatable-entry summaries. Education and Experience entries support add, edit, delete, and accessible reorder actions.
+4. User may request grounded skill suggestions or up to three AI summary drafts. Suggestions are labelled and require explicit acceptance; they never silently create resume facts.
+5. User reviews a paper-like preview while editing, then uses Finalize to change template, accent, typography, density, spacing, and section order without changing content.
+6. User saves an immutable version and downloads the supported PDF/DOCX export, with plain-text ATS fallback where supported.
+
+The detailed interaction, content, accessibility, AI, renderer, and export requirements
+are defined in `docs/features/resume-builder.md`. Reference screenshots are treated as
+design inspiration only; dawn must not copy third-party branding or unverified claims.
 
 ### 3.4.1 Resume Library source routing
 
 The Resume Library must distinguish the original uploaded document from structured Builder resumes:
 
-1. A `BUILDER` resume opens in the existing Resume Builder.
+1. A `BUILDER` resume opens in the guided Resume Builder.
 2. An `IMPORTED` resume represents the preserved original upload and opens in an Uploaded Resume Viewer/Details page.
 3. Importing an uploaded resume creates a separate `BUILDER` resume populated with extracted structured fields; the original `IMPORTED` record and file remain unchanged.
 4. The Uploaded Resume Viewer exposes the original document preview, download, ATS Checker, Resume Checker, and Import to Builder actions.
@@ -190,14 +185,23 @@ The Resume Library must distinguish the original uploaded document from structur
 ### 4.5 Resume builder and templates
 
 - The builder must work from a blank structured resume without requiring a file upload.
-- Users must be able to complete and edit the resume section by section.
-- MVP includes at least two ATS-safe templates.
+- Users must be able to complete and revisit Heading, Education, Experience, Skills, Summary, and Finalize stages.
+- The stepper must communicate progress without presenting completion as a hiring or ATS prediction.
+- Education and Experience are repeatable entries with accessible add, edit, delete, and reorder controls.
+- MVP includes at least two curated ATS-safe templates with faithful thumbnails.
+- Template presentation is driven by a registry with stable keys, tags, header and heading styles, column count, and ATS-safety metadata; the API validates keys against that registry.
 - Templates must use a predictable reading order, standard headings, selectable text, and conservative typography.
 - Avoid tables, text boxes, headers/footers for critical information, icons as the only labels, and multi-column layouts in ATS-safe templates.
-- Allow theme changes that do not alter semantic content.
+- Allow template, accent, typography, density, numeric section spacing (8–28 pt), paragraph spacing (0–10 pt), line spacing (1.1–1.8), and section-order changes without altering semantic content.
+- Store spellcheck language, ignored rule IDs, and dictionary words in presentation settings, never in ResumeContent; applying a suggestion must require an explicit user action.
+- Normalize legacy Tight/Standard/Generous spacing keys when loading saved builder layouts so existing resumes remain readable.
 - Provide live print/page preview before export.
+- Provide authenticated, ownership-checked spelling and grammar checks for selected
+  builder fields through a private self-hosted LanguageTool service; never send
+  resume text to the public LanguageTool API.
 - MVP export formats are PDF and DOCX, with plain-text export as an ATS fallback.
 - Keep export rendering behind a template/format adapter so additional formats do not change the resume schema.
+- Keep editor-only placeholders, missing-detail warnings, and AI metadata out of saved facts, ATS inputs, previews, and exports.
 
 ### 4.6 Resume Checker
 
@@ -299,7 +303,7 @@ Core routes:
 - \`/app\` — authenticated dashboard.
 - \`/app/resumes\` — resume library.
 - \`/app/resumes/new\` — create resume.
-- \`/app/resumes/:resumeId/edit\` — resume editor.
+- \`/app/resumes/:resumeId/build/:stage\` — guided resume builder stage.
 - \`/app/resumes/:resumeId/preview\` — preview/export.
 - \`/app/jobs\` — job-description library.
 - \`/app/jobs/:jobId\` — job description details.
@@ -324,7 +328,7 @@ src/
   features/
     auth/
     dashboard/
-    resumes/
+    resume-builder/
     jobs/
     analyses/
     exports/
@@ -431,9 +435,9 @@ The following entities are the initial Prisma model. Exact field names may chang
 - \`User\`: id, email, passwordHash, name, role, createdAt, updatedAt, deletedAt.
 - \`RefreshToken\`: id, userId, tokenHash, expiresAt, revokedAt, createdAt, deviceName.
 - \`UserPreference\`: userId, targetRole, experienceLevel, industry, locale, timezone.
-- \`Resume\`: id, userId, name, sourceType (\`BUILDER\` for structured resumes or \`IMPORTED\` for preserved uploaded originals), templateKey, contentJson, plainText, status, createdAt, updatedAt, archivedAt.
+- \`Resume\`: id, userId, name, sourceType (\`BUILDER\` for structured resumes or \`IMPORTED\` for preserved uploaded originals), contentJson, layoutJson, plainText, status, createdAt, updatedAt, archivedAt.
 - \`ResumeFile\`: id, resumeId, fileName, mimeType, format, storageKey, sizeBytes, pageCount, extractedText, extractionStatus, extractionWarningsJson, createdAt.
-- \`ResumeVersion\`: id, resumeId, versionNumber, contentJson, plainText, createdAt, createdBy.
+- \`ResumeVersion\`: id, resumeId, versionNumber, contentJson, layoutJson, plainText, createdAt, createdBy.
 - \`JobDescription\`: id, userId, title, company, sourceText, normalizedText, metadataJson, createdAt, updatedAt, archivedAt.
 - \`Analysis\`: id, userId, resumeId, resumeVersionId, jobDescriptionId, status, overallScore, scoreBreakdownJson, matchedKeywordsJson, missingKeywordsJson, recommendationsJson, scoringVersion, aiMetadataJson, startedAt, completedAt, errorCode.
 - \`AnalysisJob\`: id, analysisId, status, attempts, availableAt, lockedAt, completedAt, lastError.
@@ -470,18 +474,25 @@ Resume Checker reports must reference an immutable ResumeVersion so later edits 
 
 - \`GET /v1/resumes\`
 - \`POST /v1/resumes\`
-- \`POST /v1/resumes/uploads\`
 - \`GET /v1/resumes/:resumeId\`
 - \`PATCH /v1/resumes/:resumeId\`
 - \`GET /v1/resumes/:resumeId/preview\`
-- \`GET /v1/resumes/:resumeId/source-file\`
-- \`GET /v1/resumes/:resumeId/source-preview\` (DOCX visual preview where supported)
 - \`POST /v1/resumes/:resumeId/duplicate\`
 - \`POST /v1/resumes/:resumeId/versions\`
 - \`GET /v1/resumes/:resumeId/versions\`
-- \`POST /v1/resumes/:resumeId/convert-to-builder\`
 - \`POST /v1/resumes/:resumeId/archive\`
 - \`DELETE /v1/resumes/:resumeId\`
+
+Builder-specific AI and export capabilities are described in
+`docs/features/resume-builder.md` and must operate on validated builder content.
+
+### Imported resume sources
+
+- \`GET /v1/resume-sources\`
+- \`POST /v1/resume-sources/uploads\`
+- \`GET /v1/resume-sources/:resumeId/preview\`
+- \`GET /v1/resume-sources/:resumeId/source-file\`
+- \`GET /v1/resume-sources/:resumeId/source-preview\` (DOCX visual preview where supported)
 
 ### Resume Checker
 
@@ -626,8 +637,9 @@ Seed data must be safe to run repeatedly in local environments and must never ru
 
 ### Phase 2 — Resume builder
 
-- Implement structured editor, autosave, versioning, preview, and two ATS-safe templates.
-- Add mobile section-based editing.
+- Implement the guided web editor with Heading, Education, Experience, Skills, Summary, and Finalize stages, autosave, and accessible repeatable-entry controls.
+- Add the shared structured-content contract, paper preview, versioning, and two curated ATS-safe templates.
+- Add grounded skill/summary assistance with explicit review and acceptance; mobile section-based editing follows the web foundation.
 - Add PDF/DOCX export jobs and download flow, with plain-text fallback.
 
 ### Phase 3 — Standalone Resume Checker
@@ -667,7 +679,8 @@ These do not block the initial repository setup, but they should be decided befo
 - A new user can register, log in, create a resume, and edit all MVP sections.
 - The user can upload an existing resume, see its preview, save a job description, run an analysis, and see a completed report with score breakdown, matched/missing keywords, and recommendations.
 - The user can run a separate Resume Checker without a job description and receive Document Synopsis, Data Identification, Lexical Analysis, and Semantic Analysis.
-- The user can also open the separate Resume Builder, create a resume section by section, choose a modern design, preview it, and download PDF and DOCX files.
+- The user can also open the separate Resume Builder, complete the six guided stages, choose a modern design, preview it, and download PDF and DOCX files.
+- Resume Builder keeps editor placeholders, missing-detail prompts, internal library names, and AI metadata out of document content and exports.
 - The user can modify the resume, create a new version, rerun the analysis, and compare the result.
 - The user can export a readable ATS-safe PDF.
 - The same account and data are accessible from web and mobile.

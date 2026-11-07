@@ -1,13 +1,18 @@
 import { env } from "../../config/env";
 import { AppError } from "../../utils/errors";
+import { z } from "zod";
 import {
+  aiBuilderSkillSuggestionsSchema,
+  aiBuilderSummarySuggestionsSchema,
+  aiBuilderExperienceSuggestionsSchema,
   aiAnalysisResultSchema,
   aiResumeHealthResultSchema,
+  type BuilderAssistanceInput,
+  type BuilderExperienceAssistanceInput,
   type AnalysisInput,
   type JobExtraction,
   type ResumeAiProvider,
-  type ResumeHealthInput,
-  structuredResumeSchema
+  type ResumeHealthInput
 } from "./types";
 
 type ChatCompletionResponse = {
@@ -21,6 +26,14 @@ function jsonContent(response: ChatCompletionResponse) {
     return JSON.parse(content);
   } catch {
     throw new AppError(502, "AI_INVALID_RESPONSE", "The AI provider returned invalid structured output.");
+  }
+}
+
+function parseProviderOutput<T>(schema: z.ZodType<T>, output: unknown, message: string) {
+  try {
+    return schema.parse(output);
+  } catch {
+    throw new AppError(502, "AI_INVALID_OUTPUT", message);
   }
 }
 
@@ -53,13 +66,25 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
       });
 
       if (!response.ok) {
-        throw new AppError(502, "AI_PROVIDER_ERROR", "The AI provider rejected the analysis request.");
+        if (response.status === 401 || response.status === 403) {
+          throw new AppError(503, "AI_AUTH_FAILED", "The AI provider credentials were rejected. Check AI_API_KEY.");
+        }
+        if (response.status === 404) {
+          throw new AppError(503, "AI_ENDPOINT_NOT_FOUND", "The AI provider endpoint or model was not found. Check AI_BASE_URL and AI_MODEL.");
+        }
+        if (response.status === 429) {
+          throw new AppError(503, "AI_RATE_LIMITED", "The AI provider is temporarily rate-limiting requests. Try again shortly.");
+        }
+        throw new AppError(502, "AI_PROVIDER_ERROR", "The AI provider rejected the request. Check the provider configuration.");
       }
 
       return jsonContent(await response.json() as ChatCompletionResponse);
     } catch (error) {
       if (error instanceof AppError) throw error;
-      throw new AppError(502, "AI_UNAVAILABLE", "The AI provider could not be reached.");
+      if (typeof error === "object" && error !== null && "name" in error && error.name === "AbortError") {
+        throw new AppError(504, "AI_TIMEOUT", "The AI provider took too long to respond. Try again shortly.");
+      }
+      throw new AppError(502, "AI_UNAVAILABLE", "The AI provider could not be reached. Check the API host and network connection.");
     } finally {
       clearTimeout(timeout);
     }
@@ -80,35 +105,6 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
       responsibilities: Array.isArray(result.responsibilities) ? result.responsibilities.filter((v): v is string => typeof v === "string").slice(0, 100) : [],
       qualifications: Array.isArray(result.qualifications) ? result.qualifications.filter((v): v is string => typeof v === "string").slice(0, 100) : []
     };
-  }
-
-  async extractResume(input: string) {
-    const output = await this.complete(
-      [
-        "You are dawn, a resume information extractor.",
-        "Extract only facts explicitly present in the supplied resume text.",
-        "Do not invent, rewrite, or improve employment, education, skills, dates, metrics, or contact details.",
-        "Return only JSON matching the requested structured resume schema.",
-        "Use empty strings or empty arrays when a field is not supported by the source text."
-      ].join(" "),
-      JSON.stringify({
-        resume: input,
-        outputSchema: {
-          contact: { name: "string", headline: "string", email: "string", phone: "string", location: "string", website: "string", linkedin: "string", github: "string" },
-          summary: "string",
-          experience: [{ company: "string", title: "string", location: "string", startDate: "string", endDate: "string", current: "boolean", bullets: "string[]" }],
-          education: [{ school: "string", degree: "string", location: "string", startDate: "string", endDate: "string", details: "string" }],
-          skills: [{ category: "string", items: "string[]" }],
-          projects: [{ name: "string", description: "string", link: "string", bullets: "string[]" }],
-          certifications: "string[]",
-          awards: "string[]",
-          languages: "string[]",
-          customSections: "object[]"
-        }
-      })
-    );
-
-    return structuredResumeSchema.parse(output);
   }
 
   async analyzeResume(input: AnalysisInput) {
@@ -186,5 +182,91 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
     );
 
     return aiResumeHealthResultSchema.parse(output);
+  }
+
+  async suggestBuilderSkills(input: BuilderAssistanceInput) {
+    const output = await this.complete(
+      [
+        "You are dawn's resume-building assistant.",
+        "Suggest up to 12 skills that may be relevant to the user's target role or industry.",
+        "These are suggestions only, not claims that the user has the skills.",
+        "Do not say a skill is required, guarantee an ATS result, or invent facts about the user.",
+        "Return only JSON matching the requested schema."
+      ].join(" "),
+      JSON.stringify({
+        resume: input.resumeText,
+        targetRole: input.targetRole,
+        industry: input.industry,
+        outputSchema: {
+          suggestions: [{
+            name: "string",
+            category: "optional string",
+            rationale: "short string explaining why this is worth considering"
+          }],
+          summary: "short string explaining that every suggestion requires user review"
+        }
+      })
+    );
+
+    return parseProviderOutput(
+      aiBuilderSkillSuggestionsSchema,
+      output,
+      "The AI provider returned invalid skill suggestions."
+    );
+  }
+
+  async generateBuilderSummarySuggestions(input: BuilderAssistanceInput) {
+    const output = await this.complete(
+      [
+        "You are dawn's resume-building assistant.",
+        "Draft up to three concise professional summaries, with no more than three sentences each, using only facts and themes present in the supplied resume.",
+        "The target role and industry are presentation context, not permission to invent experience.",
+        "Never add employers, degrees, skills, seniority, metrics, achievements, or outcomes that are not supported by the resume.",
+        "Use implied first person: do not use first-person or third-person pronouns, and do not include the person's name anywhere.",
+        "Avoid generic filler adjectives, including seasoned, hardworking, results-driven, motivated, passionate, dedicated, dynamic, enthusiastic, and proactive.",
+        "Never include bracketed or braced placeholders, XX%, TBD, or lorem. Omit a draft if the supplied facts are insufficient.",
+        "Do not make unsupported measurable claims. Return only JSON matching the requested schema."
+      ].join(" "),
+      JSON.stringify({
+        resume: input.resumeText,
+        targetRole: input.targetRole,
+        industry: input.industry,
+        outputSchema: {
+          drafts: [{
+            title: "short focus label",
+            text: "20-900 character summary draft",
+            rationale: "short string explaining the draft's focus"
+          }]
+        }
+      })
+    );
+
+    return parseProviderOutput(
+      aiBuilderSummarySuggestionsSchema,
+      output,
+      "The AI provider returned invalid summary suggestions."
+    );
+  }
+
+  async suggestBuilderExperience(input: BuilderExperienceAssistanceInput) {
+    const jobTitle = input.jobTitle?.trim().slice(0, 60) || "unspecified position";
+    const employer = input.employer?.trim().slice(0, 60) || "unspecified employer";
+    const output = await this.complete(
+      [
+        "You are dawn's resume-building assistant.",
+        "Suggest up to five adaptable achievement bullet drafts for the single supplied experience entry.",
+        "Use only its job title and employer as context; no resume or other experience data is provided or may be assumed.",
+        "Do not repeat or insert the employer, job title, location, or dates in bullet text.",
+        "Write concise, natural resume bullets with varied openings. Avoid generic AI phrasing.",
+        "Do not claim specific duties, tools, metrics, or outcomes that were not supplied.",
+        "Never use bracketed or braced placeholders, XX%, TBD, or lorem. If there is not enough factual context for a truthful bullet, return no suggestion for it.",
+        "Every suggestion requires user review. Return only JSON matching the requested schema."
+      ].join(" "),
+      JSON.stringify({ experienceEntry: { jobTitle, employer }, outputSchema: {
+        suggestions: [{ text: "20-280 character bullet draft", rationale: "why it may fit and what to verify" }],
+        summary: "short review reminder"
+      } })
+    );
+    return parseProviderOutput(aiBuilderExperienceSuggestionsSchema, output, "The AI provider returned invalid experience suggestions.");
   }
 }

@@ -1,0 +1,221 @@
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import pdfParse from "pdf-parse";
+
+const apiUrl = (process.env.E2E_API_URL ?? "http://127.0.0.1:4000").replace(/\/$/, "");
+const email = process.env.E2E_EMAIL ?? "demo@dawn.local";
+const password = process.env.E2E_PASSWORD ?? "DemoPass123!";
+
+type BuilderContentInput = {
+  contact: { name: string; headline?: string; email?: string };
+  summary?: string;
+  experience: Array<{ id: string; title?: string; employer?: string; startDate?: string; endDate?: string; bullets?: string[] }>;
+  education: Array<{ id: string; degree?: string; institution?: string; endDate?: string }>;
+  skills: Array<{ id: string; category: string; items: string[] }>;
+  projects: Array<{ id: string; name?: string; role?: string; url?: string; startDate?: string; endDate?: string; technologies?: string[]; bullets?: string[]; description?: string }>;
+  certifications: Array<{ id: string; name?: string; issuer?: string; issueDate?: string; expiryDate?: string; credentialId?: string; url?: string }>;
+  awards: Array<{ id: string; title?: string; issuer?: string; date?: string; description?: string; name?: string }>;
+  languages: Array<{ id: string; name: string; proficiency?: string }>;
+  customSections: Array<{ id: string; title: string; items: string[] }>;
+};
+
+function sampleContent(kind: "empty" | "dense" | "multi-page", withExperienceDates = false): BuilderContentInput {
+  const empty: BuilderContentInput = {
+    contact: { name: "Jordan Lee", headline: "Product Designer", email: "jordan.lee@example.test" },
+    summary: "", experience: [], education: [], skills: [], projects: [],
+    certifications: [], awards: [], languages: [], customSections: []
+  };
+  if (kind === "empty") return empty;
+
+  const numberOfRoles = kind === "dense" ? 7 : 25;
+  const bulletsPerRole = kind === "dense" ? 3 : 4;
+  const bullet = "Improved a cross-team workflow by documenting decisions, coordinating handoffs, and resolving recurring delivery issues with clear follow-up.";
+  return {
+    ...empty,
+    summary: "Product and operations leader focused on clear processes, reliable delivery, and measurable improvements across multidisciplinary teams.",
+    experience: Array.from({ length: numberOfRoles }, (_, index) => ({
+      id: `${kind}-role-${index + 1}`,
+      title: index === 0 ? "Senior Product Operations Manager" : `Product Operations Manager ${index + 1}`,
+      employer: `Example Organization ${index + 1}`,
+      ...(withExperienceDates ? { startDate: "2020", endDate: "2024" } : {}),
+      bullets: Array.from({ length: bulletsPerRole }, (_unused, bulletIndex) => `${bullet} ${bulletIndex + 1}`)
+    })),
+    education: [
+      { id: `${kind}-education-1`, degree: "M.S. Information Systems", institution: "North Coast University", endDate: "2018" },
+      { id: `${kind}-education-2`, degree: "B.A. Communications", institution: "Central College", endDate: "2015" }
+    ],
+    skills: [
+      { id: `${kind}-skills-1`, category: "Operations", items: ["Program management", "Process design", "Risk management", "Change management"] },
+      { id: `${kind}-skills-2`, category: "Tools", items: ["Excel", "Jira", "Figma", "SQL"] }
+    ],
+    projects: [{ id: `${kind}-project-1`, name: "Workflow modernization", description: "Standardized intake and reporting for cross-functional initiatives." }],
+    certifications: [{ id: `${kind}-cert-1`, name: "Project Management Professional", issuer: "PMI" }],
+    awards: [],
+    languages: [{ id: `${kind}-language-1`, name: "English", proficiency: "Native" }],
+    customSections: []
+  };
+}
+
+function pdfPageCount(pdf: Buffer) {
+  return [...pdf.toString("latin1").matchAll(/\/Type\s*\/Page\b/g)].length;
+}
+
+async function pdfPageTwoTopOffset(pdf: Buffer) {
+  let topOffset: number | undefined;
+  await pdfParse(pdf, {
+    pagerender: async (pageData) => {
+      if (pageData.pageIndex === 1) {
+        const text = await pageData.getTextContent();
+        const yPositions = text.items
+          .filter((item: { str?: string; transform?: number[] }) => item.str?.trim() && item.transform)
+          .map((item: { transform: number[] }) => item.transform[5]);
+        if (yPositions.length) topOffset = pageData.view[3] - Math.max(...yPositions);
+      }
+      return "";
+    }
+  });
+  return topOffset;
+}
+
+let api: APIRequestContext;
+let accessToken: string;
+const createdResumeIds: string[] = [];
+const authHeaders = () => ({ authorization: `Bearer ${accessToken}` });
+
+test.beforeAll(async ({ playwright }) => {
+  api = await playwright.request.newContext({ baseURL: apiUrl });
+  const login = await api.post("/v1/auth/login", { data: { email, password } });
+  expect(login.ok(), `Test account ${email} must exist and be active`).toBeTruthy();
+  accessToken = (await login.json()).accessToken as string;
+});
+
+test.afterEach(async () => {
+  for (const id of createdResumeIds.splice(0)) {
+    await api.delete(`/v1/resumes/${id}`, { headers: authHeaders() });
+  }
+});
+
+test.afterAll(async () => { await api?.dispose(); });
+
+const samples: Array<{ name: "empty" | "dense" | "multi-page"; pageCount: number }> = [
+  { name: "empty", pageCount: 1 },
+  { name: "dense", pageCount: 2 },
+  { name: "multi-page", pageCount: 6 }
+];
+
+const templateCases = [
+  { key: "classic", label: "Classic (legacy)", pages: [1, 2, 6] },
+  { key: "ledger_finance", label: "Ledger", pages: [1, 2, 6] },
+  { key: "modern_left_date", label: "Modern", pages: [1, 2, 6] },
+  { key: "compact_onepage", label: "Compact", pages: [1, 2, 5] }
+] as const;
+
+for (const template of templateCases) {
+  for (const [sampleIndex, sample] of samples.entries()) {
+    const expectedPages = template.pages[sampleIndex];
+    test(`exports ${template.label} ${sample.name} resume to ${expectedPages} A4 page(s)`, async ({ page }) => {
+    const create = await api.post("/v1/resumes", {
+      headers: authHeaders(),
+      data: { name: `PDF fixture ${template.key} ${sample.name}`, content: sampleContent(sample.name, true), layout: { templateKey: template.key } }
+    });
+    expect(create.ok()).toBeTruthy();
+    const { resume } = await create.json() as { resume: { id: string } };
+    createdResumeIds.push(resume.id);
+
+    const exported = await api.get(`/v1/resumes/${resume.id}/export/pdf`, { headers: authHeaders() });
+    expect(exported.ok()).toBeTruthy();
+    expect(exported.headers()["content-type"]).toContain("application/pdf");
+    const pdfBuffer = Buffer.from(await exported.body());
+    expect(pdfBuffer.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+    expect(pdfPageCount(pdfBuffer)).toBe(expectedPages);
+
+    const tokenResponse = await api.post(`/v1/resumes/${resume.id}/print-token`, { headers: authHeaders() });
+    expect(tokenResponse.ok()).toBeTruthy();
+    const { token } = await tokenResponse.json() as { token: string };
+    const tokenlessData = await api.get(`/v1/resumes/${resume.id}/print-data`);
+    expect(tokenlessData.status()).toBe(401);
+    const mismatchedData = await api.get(`/v1/resumes/not-the-same-resume/print-data?token=${encodeURIComponent(token)}`);
+    expect(mismatchedData.status()).toBe(401);
+    const printUrl = `/print/resume/${resume.id}?token=${encodeURIComponent(token)}`;
+    await page.goto(printUrl, { waitUntil: "networkidle" });
+    const paper = page.locator(".builder-paper");
+    await expect(paper).toBeVisible();
+      await expect(paper).toHaveScreenshot(`${template.key}-${sample.name}.png`, {
+      animations: "disabled",
+      caret: "hide",
+      scale: "css"
+    });
+    });
+  }
+}
+
+test("margin sliders update PDF margins and the preview guide matches exported page counts", async ({ page }) => {
+  const createResume = async (name: string, kind: "empty" | "dense" | "multi-page") => {
+    const response = await api.post("/v1/resumes", {
+      headers: authHeaders(),
+      data: { name, content: sampleContent(kind, true), layout: { templateKey: "classic" } }
+    });
+    expect(response.ok()).toBeTruthy();
+    const { resume } = await response.json() as { resume: { id: string } };
+    createdResumeIds.push(resume.id);
+    return resume.id;
+  };
+
+  await page.setViewportSize({ width: 1500, height: 1200 });
+  await page.addInitScript((token) => localStorage.setItem("dawn.accessToken", token), accessToken);
+
+  const marginResumeId = await createResume("PDF margin control fixture", "multi-page");
+  await page.goto(`/app/resumes/${marginResumeId}/build/finalize`, { waitUntil: "networkidle" });
+  await page.getByRole("tab", { name: "Layout" }).click();
+
+  const topBottomSlider = page.getByRole("slider", { name: "Top and bottom" });
+  const leftRightSlider = page.getByRole("slider", { name: "Left and right" });
+  const setSliderValue = async (slider: typeof topBottomSlider, target: number) => {
+    const current = Number(await slider.getAttribute("aria-valuenow"));
+    await slider.focus();
+    const key = target < current ? "ArrowLeft" : "ArrowRight";
+    for (let step = 0; step < Math.abs(target - current); step += 1) await slider.press(key);
+    await expect(slider).toHaveAttribute("aria-valuenow", String(target));
+  };
+  const savedMargins = async () => {
+    const response = await api.get(`/v1/resumes/${marginResumeId}`, { headers: authHeaders() });
+    const { resume } = await response.json() as { resume: { layout: { pageMargin: { top: number; bottom: number; left: number; right: number } } } };
+    return resume.layout.pageMargin;
+  };
+  const exportMarginResume = async () => {
+    const response = await api.get(`/v1/resumes/${marginResumeId}/export/pdf`, { headers: authHeaders() });
+    expect(response.ok()).toBeTruthy();
+    return Buffer.from(await response.body());
+  };
+
+  await setSliderValue(topBottomSlider, 12);
+  await setSliderValue(leftRightSlider, 12);
+  await expect.poll(savedMargins).toMatchObject({ top: 12, bottom: 12, left: 12, right: 12 });
+  const twelveMmPdf = await exportMarginResume();
+  const twelveMmPageCount = pdfPageCount(twelveMmPdf);
+  const twelveMmPageTwoTop = await pdfPageTwoTopOffset(twelveMmPdf);
+
+  await setSliderValue(topBottomSlider, 24);
+  await setSliderValue(leftRightSlider, 24);
+  await expect.poll(savedMargins).toMatchObject({ top: 24, bottom: 24, left: 24, right: 24 });
+  const twentyFourMmPdf = await exportMarginResume();
+  const twentyFourMmPageCount = pdfPageCount(twentyFourMmPdf);
+  const twentyFourMmPageTwoTop = await pdfPageTwoTopOffset(twentyFourMmPdf);
+
+  expect(twelveMmPageTwoTop).toBeDefined();
+  expect(twentyFourMmPageTwoTop).toBeDefined();
+  expect(twentyFourMmPageTwoTop! - twelveMmPageTwoTop!).toBeCloseTo(24 * 72 / 25.4 - 12 * 72 / 25.4, 0);
+  expect(twentyFourMmPageCount).toBeGreaterThan(twelveMmPageCount);
+
+  for (const kind of ["empty", "dense", "multi-page"] as const) {
+    const resumeId = await createResume(`PDF guide fixture ${kind}`, kind);
+    await page.goto(`/app/resumes/${resumeId}/build/finalize`, { waitUntil: "networkidle" });
+    const guide = page.locator("#resume-preview [data-preview-page-count]");
+    await expect(guide).toBeVisible();
+    await expect.poll(async () => Number(await guide.getAttribute("data-preview-page-count"))).toBeGreaterThan(0);
+    const previewCount = Number(await guide.getAttribute("data-preview-page-count"));
+    const response = await api.get(`/v1/resumes/${resumeId}/export/pdf`, { headers: authHeaders() });
+    expect(response.ok()).toBeTruthy();
+    expect(previewCount, `${kind} preview guide page count`).toBe(pdfPageCount(Buffer.from(await response.body())));
+  }
+});
+

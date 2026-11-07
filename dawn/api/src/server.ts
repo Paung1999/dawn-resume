@@ -2,8 +2,9 @@ import { app } from "./app";
 import { env } from "./config/env";
 import { prisma } from "./db";
 
-const server = app.listen(env.PORT, () => {
-  console.log("dawn API listening on http://localhost:" + env.PORT);
+const host = "127.0.0.1";
+const server = app.listen(env.PORT, host, () => {
+  console.log("dawn API listening on http://" + host + ":" + env.PORT);
 });
 
 async function shutdown(signal: string) {

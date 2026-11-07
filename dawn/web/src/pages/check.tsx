@@ -11,8 +11,7 @@ import {
   FileText,
   FileUp,
   Loader2,
-  Sparkles,
-  WandSparkles
+  Sparkles
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { ResumeDocumentPreview } from "@/components/resume-document-preview";
@@ -72,12 +71,6 @@ export function CheckPage() {
     onError: (caught) => setError(caught instanceof ApiError ? caught.message : "Could not save this job description.")
   });
 
-  const convert = useMutation({
-    mutationFn: () => api.convertResumeToBuilder(resumeId),
-    onSuccess: (resume) => navigate(`/app/resumes/${resume.id}`),
-    onError: (caught) => setError(caught instanceof ApiError ? caught.message : "Could not convert this resume.")
-  });
-
   const createAnalysis = useMutation({
     mutationFn: () => api.createAnalysis(resumeId, jobId),
     onSuccess: (analysis) => navigate(`/app/analyses/${analysis.id}`),
@@ -125,9 +118,9 @@ export function CheckPage() {
                 <div className="flex items-center gap-3"><div className="rounded-xl bg-white p-2.5 shadow-sm"><FileText className="h-5 w-5 text-teal-700" /></div><div className="min-w-0 flex-1"><p className="font-medium">{upload.isPending ? "Reading your resume..." : "Upload an existing resume"}</p><p className="mt-1 text-xs text-muted-foreground">Maximum 10 MB · PDF, DOCX, TXT</p></div>{upload.isPending ? <Loader2 className="h-5 w-5 animate-spin text-teal-600" /> : <ArrowRight className="h-5 w-5 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-600" />}</div>
               </button>
 
-              <div className="relative flex items-center gap-3 py-1 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border" /><span>or use a saved resume</span><div className="h-px flex-1 bg-border" /></div>
+              <div className="relative flex items-center gap-3 py-1 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border" /><span>or use a saved upload</span><div className="h-px flex-1 bg-border" /></div>
               <div className="space-y-2"><Label htmlFor="check-resume">Saved resumes</Label><select id="check-resume" className="flex h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" value={resumeId} onChange={(event) => { setResumeId(event.target.value); setError(""); }}><option value="">Choose a resume</option>{resumes.data?.map((resume) => <option key={resume.id} value={resume.id}>{resume.name} · {resume.sourceType === "IMPORTED" ? "uploaded" : "builder"}</option>)}</select></div>
-              {selectedResume && <div className="flex items-start gap-3 rounded-xl bg-teal-50 p-3 text-sm text-teal-900"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><div><p className="font-medium">{selectedResume.name} is ready</p><p className="mt-0.5 text-xs text-teal-800/75">{selectedResume.sourceType === "IMPORTED" ? "Original upload preserved" : "Structured builder resume"}</p></div></div>}
+              {selectedResume && <div className="flex items-start gap-3 rounded-xl bg-teal-50 p-3 text-sm text-teal-900"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><div><p className="font-medium">{selectedResume.name} is ready</p><p className="mt-0.5 text-xs text-teal-800/75">Original upload preserved</p></div></div>}
             </CardContent>
           </Card>
 
@@ -143,7 +136,7 @@ export function CheckPage() {
         <Card className="min-h-[620px] overflow-hidden">
           <CardHeader className="border-b bg-white/80"><div className="flex items-start justify-between gap-4"><div><div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-teal-700"><Eye className="h-4 w-4" /> Resume preview</div><CardTitle className="mt-3">{preview.data?.resume.name || "Your resume appears here"}</CardTitle><CardDescription className="mt-1">{preview.data?.file ? `${preview.data.file.format} · ${formatBytes(preview.data.file.sizeBytes)}${preview.data.file.pageCount ? ` · ${preview.data.file.pageCount} pages` : ""}` : "Upload or choose a resume to review its readable content."}</CardDescription></div>{preview.data?.file && <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800">{preview.data.file.extractionStatus.toLowerCase()}</span>}</div></CardHeader>
           <CardContent className="p-0">
-            {!resumeId ? <div className="flex min-h-[500px] flex-col items-center justify-center px-8 text-center"><div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-slate-100"><FileText className="h-7 w-7 text-slate-400" /></div><h2 className="mt-5 text-xl font-semibold">Review before you check</h2><p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">dawn will show the original document when the format supports visual preview, plus the text it can read before sending it through the ATS analysis.</p></div> : preview.isLoading ? <div className="flex min-h-[500px] flex-col items-center justify-center text-center"><Loader2 className="h-8 w-8 animate-spin text-teal-600" /><p className="mt-4 text-sm text-muted-foreground">Preparing your preview...</p></div> : preview.isError || !preview.data ? <div className="flex min-h-[500px] flex-col items-center justify-center px-8 text-center"><AlertTriangle className="h-8 w-8 text-red-500" /><p className="mt-4 font-medium">Preview unavailable</p><p className="mt-1 text-sm text-muted-foreground">Try selecting the resume again or upload a new file.</p></div> : <><ResumeDocumentPreview resumeId={resumeId} data={preview.data} />{selectedResume?.sourceType === "IMPORTED" && <div className="px-5 pb-5 sm:px-7"><Button variant="outline" size="sm" onClick={() => convert.mutate()} disabled={convert.isPending}><WandSparkles className="h-4 w-4" />{convert.isPending ? "Preparing builder..." : "Convert a copy into Resume Builder"}</Button></div>}</>}
+            {!resumeId ? <div className="flex min-h-[500px] flex-col items-center justify-center px-8 text-center"><div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-slate-100"><FileText className="h-7 w-7 text-slate-400" /></div><h2 className="mt-5 text-xl font-semibold">Review before you check</h2><p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">dawn will show the original document when the format supports visual preview, plus the text it can read before sending it through the ATS analysis.</p></div> : preview.isLoading ? <div className="flex min-h-[500px] flex-col items-center justify-center text-center"><Loader2 className="h-8 w-8 animate-spin text-teal-600" /><p className="mt-4 text-sm text-muted-foreground">Preparing your preview...</p></div> : preview.isError || !preview.data ? <div className="flex min-h-[500px] flex-col items-center justify-center px-8 text-center"><AlertTriangle className="h-8 w-8 text-red-500" /><p className="mt-4 font-medium">Preview unavailable</p><p className="mt-1 text-sm text-muted-foreground">Try selecting the resume again or upload a new file.</p></div> : <ResumeDocumentPreview resumeId={resumeId} data={preview.data} />}
           </CardContent>
         </Card>
       </div>

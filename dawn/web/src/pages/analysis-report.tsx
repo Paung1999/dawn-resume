@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Check, CircleDashed, Lightbulb, Radar, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { scoreLabel } from "@/lib/utils";
+import { SCORE_BAR_FILL_CLASS, SCORE_BAR_TRACK_CLASS, scoreBarColor } from "@/lib/score-bars";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -54,7 +55,7 @@ export function AnalysisReportPage() {
                 <div className="mt-12 flex items-center gap-2 text-sm text-slate-300"><Sparkles className="h-4 w-4 text-teal-300" /> Powered by AI + deterministic ATS signals</div>
               </CardContent>
             </Card>
-            <Card><CardHeader><CardTitle>Score breakdown</CardTitle><CardDescription>Five signals that shape the overall score.</CardDescription></CardHeader><CardContent className="space-y-5">{breakdown ? breakdownLabels.map(([key, label]) => { const value = breakdown[key] || 0; return <div key={key}><div className="mb-2 flex justify-between text-sm"><span>{label}</span><span className="font-semibold">{value}</span></div><div className="h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-teal-500 transition-all" style={{ width: value + "%" }} /></div></div>; }) : <p className="text-sm text-muted-foreground">No breakdown available.</p>}</CardContent></Card>
+            <Card><CardHeader><CardTitle>Score breakdown</CardTitle><CardDescription>Five signals that shape the overall score.</CardDescription></CardHeader><CardContent className="space-y-5">{breakdown ? breakdownLabels.map(([key, label]) => { const value = breakdown[key] || 0; return <div key={key}><div className="mb-2 flex justify-between text-sm"><span>{label}</span><span className="font-semibold">{value}</span></div><div className={SCORE_BAR_TRACK_CLASS}><div className={`${SCORE_BAR_FILL_CLASS} ${scoreBarColor(value)} transition-all`} style={{ width: value + "%" }} /></div></div>; }) : <p className="text-sm text-muted-foreground">No breakdown available.</p>}</CardContent></Card>
           </div>
 
           <div className="grid gap-6 xl:grid-cols-2">
@@ -66,8 +67,7 @@ export function AnalysisReportPage() {
         </>
       )}
 
-      <div className="flex flex-wrap gap-3"><Link to={"/app/check?resumeId=" + data.resumeId}><Button><Radar className="h-4 w-4" /> Run another check</Button></Link><Link to={"/app/resumes/" + data.resumeId}><Button variant="outline">Open resume</Button></Link></div>
+      <div className="flex flex-wrap gap-3"><Link to={"/app/check?resumeId=" + data.resumeId}><Button><Radar className="h-4 w-4" /> Run another check</Button></Link></div>
     </div>
   );
 }
-

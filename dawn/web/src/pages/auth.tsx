@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
+import { DawnLogo } from "@/components/dawn-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,9 +38,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-950 px-5 py-12">
       <div className="w-full max-w-md">
-        <Link to="/" className="mb-8 flex items-center justify-center gap-2 text-lg font-semibold text-white">
-          <Sparkles className="h-5 w-5 text-teal-300" />
-          dawn
+        <Link to="/" className="mb-8 flex justify-center" aria-label="dawn home">
+          <DawnLogo className="block w-32" />
         </Link>
         <Card className="border-white/10 bg-white">
           <CardHeader>

@@ -17,7 +17,7 @@ async function getOwnedResumeCheck(userId: string, resumeCheckId: string) {
   const resumeCheck = await prisma.resumeCheck.findFirst({
     where: { id: resumeCheckId, userId },
     include: {
-      resume: { select: { id: true, name: true, sourceType: true, templateKey: true } },
+      resume: { select: { id: true, name: true, sourceType: true } },
       resumeVersion: { select: { id: true, versionNumber: true, createdAt: true } },
       job: true
     }

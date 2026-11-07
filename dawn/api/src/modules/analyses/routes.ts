@@ -26,7 +26,7 @@ async function getOwnedAnalysis(userId: string, analysisId: string) {
 router.post("/", asyncHandler(async (req, res) => {
   const input = createAnalysisSchema.parse(req.body);
   const [resume, job] = await Promise.all([
-    prisma.resume.findFirst({ where: { id: input.resumeId, userId: req.userId!, archivedAt: null } }),
+    prisma.resume.findFirst({ where: { id: input.resumeId, userId: req.userId!, sourceType: "IMPORTED", archivedAt: null } }),
     prisma.jobDescription.findFirst({ where: { id: input.jobDescriptionId, userId: req.userId!, archivedAt: null } })
   ]);
   if (!resume) throw new AppError(404, "RESUME_NOT_FOUND", "The resume was not found.");

@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, FileText, Plus, Radar, Sparkles } from "lucide-react";
+import { ArrowUpRight, FilePenLine, Radar, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatDate, scoreLabel } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const resumes = useQuery({ queryKey: ["resumes"], queryFn: api.listResumes });
+  const [searchParams] = useSearchParams();
   const analyses = useQuery({ queryKey: ["analyses"], queryFn: api.listAnalyses });
 
   const latest = analyses.data?.[0];
@@ -25,15 +25,16 @@ export function DashboardPage() {
           <p className="mt-2 max-w-xl text-muted-foreground">A clearer resume is a small daily advantage. Let’s make the next version count.</p>
         </div>
         <div className="flex gap-2">
-          <Link to="/app/resumes/new"><Button><Plus className="h-4 w-4" /> New resume</Button></Link>
-          <Link to="/app/check"><Button variant="outline"><Radar className="h-4 w-4" /> Run a check</Button></Link>
+          <div className="flex gap-2"><Link to="/app/resumes/new"><Button><FilePenLine className="h-4 w-4" /> Build a resume</Button></Link><Link to="/app/check"><Button variant="outline"><Radar className="h-4 w-4" /> Run a check</Button></Link></div>
         </div>
       </div>
 
+      {searchParams.get("builder") === "complete" && <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950" role="status"><p className="font-semibold">Resume saved successfully.</p><p className="mt-1 text-teal-900/80">Your completed builder draft is saved and ready for your next review.</p></div>}
+
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
-          <CardHeader className="pb-3"><CardDescription>Resume versions</CardDescription><CardTitle className="metric-number">{resumes.data?.length ?? "—"}</CardTitle></CardHeader>
-          <CardContent><p className="text-sm text-muted-foreground">Keep one focused version per target role.</p></CardContent>
+          <CardHeader className="pb-3"><CardDescription>Analyses tracked</CardDescription><CardTitle className="metric-number">{analyses.data?.length ?? "—"}</CardTitle></CardHeader>
+          <CardContent><p className="text-sm text-muted-foreground">Review the latest signals from your resume checks.</p></CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-3"><CardDescription>Checks completed</CardDescription><CardTitle className="metric-number">{analyses.isLoading ? "—" : completed}</CardTitle></CardHeader>
@@ -45,7 +46,7 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+      <div className="grid gap-6">
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div><CardTitle>Recent analysis</CardTitle><CardDescription className="mt-1">Your latest resume-to-job comparisons.</CardDescription></div>
@@ -76,29 +77,13 @@ export function DashboardPage() {
                 <div className="rounded-2xl border border-dashed p-8 text-center">
                   <Sparkles className="mx-auto h-6 w-6 text-teal-600" />
                   <p className="mt-3 font-medium">Your first insight is waiting.</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Create a resume and compare it with a job description.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Upload a resume and compare it with a job description.</p>
                   <Link to="/app/check" className="mt-4 inline-block"><Button size="sm">Start a check</Button></Link>
                 </div>
               )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle>Resume library</CardTitle><CardDescription>Versions you can tailor and check.</CardDescription></CardHeader>
-          <CardContent>
-            {resumes.data?.length ? (
-              <div className="space-y-3">
-                {resumes.data.slice(0, 5).map((resume) => (
-                  <Link key={resume.id} to={"/app/resumes/" + resume.id} className="flex items-center gap-3 rounded-xl border p-3 transition hover:border-teal-300 hover:bg-teal-50/40">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100"><FileText className="h-4 w-4 text-slate-600" /></div>
-                    <div className="min-w-0"><div className="flex items-center gap-2"><p className="truncate text-sm font-medium">{resume.name}</p><span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-teal-700">{resume.sourceType === "IMPORTED" ? "Uploaded" : "Builder"}</span></div><p className="text-xs text-muted-foreground">Updated {formatDate(resume.updatedAt)}</p></div>
-                  </Link>
-                ))}
-              </div>
-            ) : <p className="text-sm text-muted-foreground">No resumes yet.</p>}
-            <Link to="/app/resumes" className="mt-5 block"><Button variant="outline" className="w-full">Open resume library</Button></Link>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );

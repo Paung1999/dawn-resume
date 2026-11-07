@@ -1,0 +1,84 @@
+# dawn project walkthrough
+
+This file tracks the product that is currently implemented and gives a short path through it.
+
+## Run locally
+
+Run the web app and API separately in two terminals. Keep both terminals open while using Dawn.
+
+- Web: <http://localhost:5173>
+- API: <http://localhost:4000>
+- API health endpoint: <http://localhost:4000/health>
+
+Start the frontend in one terminal:
+
+```powershell
+cd web
+npm run dev
+```
+
+```powershell
+cd api
+npm run dev
+```
+
+The frontend is at `http://localhost:5173`; the API is at `http://localhost:4000`. Start PostgreSQL with `docker compose up -d db` from `api` before database-backed API flows. On a fresh database, apply migrations with `npx prisma migrate deploy` and create the demo user with `npm run prisma:seed`. More setup detail is in [api/README.md](api/README.md).
+
+## Walkthrough
+
+1. Open the landing page at `/`. It introduces dawn's resume builder, job matching, ATS-aware scoring, and truth-first recommendations.
+2. Register or sign in at `/register` or `/login`. The workspace routes require an authenticated user.
+3. Start at `/app` for the overview. The app navigation links to Job descriptions, ATS Checker, Resume Checker, Resume Builder, Analysis history, and Settings.
+4. In **Resume Builder**, create a structured resume, move through its guided stages, and review the live paper preview. The editor supports layout and typography choices, versions, spellcheck, and AI skill/summary suggestions. Suggestions require user review before they become resume content.
+5. In **Job descriptions**, save a job description. In **ATS Checker**, choose or upload a resume and pair it with a saved job description to create a job-specific analysis.
+6. In **Resume Checker**, upload or select an existing PDF, DOCX, or TXT resume. Run a standalone resume health check without needing a job description. The report covers document synopsis, identified data, lexical analysis, and semantic analysis.
+7. Open **Analysis history** to revisit job-match results. An analysis includes explainable scoring and recommendations based on resume and job alignment.
+8. Use **Settings** for account preferences, or sign out from the sidebar.
+
+## Implemented areas
+
+| Area | Current behavior |
+| --- | --- |
+| Authentication | Registration, login, refresh, current-user lookup, and protected app routes |
+| Resume Builder | Structured resume content and layouts, saved versions, preview/PDF export, and reviewed AI assistance |
+| Resume uploads | PDF, DOCX, and TXT upload and text extraction |
+| Job matching | Saved job descriptions and asynchronous resume-to-job analyses |
+| Resume Checker | Asynchronous standalone resume health checks, reports, retry, and cancellation APIs |
+| AI | Mock provider for local deterministic behavior; optional OpenAI-compatible provider |
+| API | Express + TypeScript, Prisma/PostgreSQL, JWT auth, Zod validation |
+| Web | React 19 + TypeScript, Vite, React Router, and TanStack Query |
+
+## Main routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Product landing page |
+| `/login`, `/register` | Authentication |
+| `/app` | Workspace overview |
+| `/app/resumes/new` | Create a resume |
+| `/app/resumes/:resumeId/build/:stage` | Guided resume editor |
+| `/app/jobs` | Saved job descriptions |
+| `/app/check` | Resume-to-job ATS analysis setup |
+| `/app/analyses` and `/app/analyses/:analysisId` | Analysis history and report |
+| `/app/checker` and `/app/checker/:resumeCheckId` | Standalone resume check and report |
+| `/app/settings` | Settings |
+
+## API notes
+
+The API is documented in [api/README.md](api/README.md). Most relevant endpoint groups are `/v1/auth`, `/v1/resumes`, `/v1/resume-sources`, `/v1/jobs`, `/v1/analyses`, and `/v1/resume-checks`. Analysis and resume-check creation return `202 Accepted`; clients poll for completion. Local AI defaults to the deterministic mock provider. PostgreSQL must be available and migrations applied for database-backed flows.
+
+## Project map
+
+- `web/src/pages/` — page-level product flows
+- `web/src/components/` — shared shell, previews, and UI components
+- `web/src/lib/` — API client, auth state, types, and registries
+- `api/src/modules/` — auth, resume builder, uploads, jobs, analyses, and resume checks
+- `api/src/services/` — AI providers, extraction, storage, and scoring
+- `api/prisma/` — database schema, migrations, and seed data
+- `docs/features/` — feature-specific design and implementation notes
+
+## Verification snapshot
+
+- Frontend dev server: started; Vite announced `http://localhost:5173/`.
+- API dev server: started; server announced `http://localhost:4000`.
+- HTTP health/browser checks: not confirmed because local socket access was denied by the execution environment.

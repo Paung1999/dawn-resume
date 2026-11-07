@@ -5,3 +5,4 @@ dist/
 coverage/
 .prisma/
 storage/uploads/
+test-results/

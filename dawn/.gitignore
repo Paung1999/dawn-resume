@@ -1,0 +1,3 @@
+# Local development output
+/tmp/
+/web/dev-server*.log

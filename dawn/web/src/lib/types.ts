@@ -10,7 +10,6 @@ export type ResumeSummary = {
   id: string;
   name: string;
   sourceType: "BUILDER" | "IMPORTED";
-  templateKey: string;
   status: "DRAFT" | "ACTIVE" | "ARCHIVED";
   createdAt: string;
   updatedAt: string;
@@ -21,6 +20,228 @@ export type Resume = ResumeSummary & {
   userId: string;
   contentJson: Record<string, unknown>;
   plainText: string;
+};
+
+export type BuilderContact = {
+  name: string;
+  headline?: string;
+  country?: string;
+  city?: string;
+  postcode?: string;
+  location?: string;
+  phone?: string;
+  email?: string;
+  links?: Array<{ label: string; url: string }>;
+};
+
+import type { TemplateKey } from "@/lib/template-registry";
+import type { FontKey } from "@/lib/font-registry";
+
+export type BuilderEducationEntry = {
+  id: string;
+  degree?: string;
+  institution?: string;
+  fieldOfStudy?: string;
+  location?: string;
+  startDate?: string;
+  endDate?: string;
+  inProgress?: boolean;
+  details?: string;
+};
+
+export type BuilderExperienceEntry = {
+  id: string;
+  title?: string;
+  employer?: string;
+  location?: string;
+  employmentType?: string;
+  startDate?: string;
+  endDate?: string;
+  current?: boolean;
+  bullets?: string[];
+};
+
+export type BuilderSkillGroup = {
+  id: string;
+  category: string;
+  items: string[];
+};
+
+export type BuilderProjectEntry = {
+  id: string;
+  name: string;
+  role?: string;
+  url?: string;
+  startDate?: string;
+  endDate?: string;
+  technologies?: string[];
+  bullets: string[];
+  /** Legacy fields remain readable for drafts created before the new editor. */
+  description?: string;
+};
+
+export type BuilderCertificationEntry = {
+  id: string;
+  name: string;
+  issuer: string;
+  issueDate?: string;
+  expiryDate?: string;
+  credentialId?: string;
+  url?: string;
+  /** Legacy field remains readable for previously saved content. */
+  date?: string;
+};
+
+export type BuilderAwardEntry = {
+  id: string;
+  title: string;
+  issuer?: string;
+  date?: string;
+  description?: string;
+  /** Legacy fields remain readable for previously saved content. */
+  name?: string;
+  details?: string;
+};
+
+export type BuilderLanguageEntry = { id: string; language: string; proficiency: "native" | "fluent" | "professional" | "conversational" | "basic" };
+export type BuilderCustomEntry = { id: string; title: string; subtitle?: string; startDate?: string; endDate?: string; bullets: string[] };
+export type BuilderCustomSection = { id: string; title: string; entries: BuilderCustomEntry[] };
+
+export const DEFAULT_PAGE_MARGIN = { top: 18, bottom: 18, left: 16, right: 16 } as const;
+
+export type BuilderContent = {
+  contact: BuilderContact;
+  summary: string;
+  education: BuilderEducationEntry[];
+  experience: BuilderExperienceEntry[];
+  skills: BuilderSkillGroup[];
+  projects: BuilderProjectEntry[];
+  certifications: BuilderCertificationEntry[];
+  awards: BuilderAwardEntry[];
+  languages: BuilderLanguageEntry[];
+  customSections: BuilderCustomSection[];
+};
+
+export type BuilderLayout = {
+  templateKey: TemplateKey;
+  accentColor: "slate" | "teal" | "navy" | "burgundy" | "forest" | string;
+  typographyKey: FontKey;
+  boldBody: boolean;
+  densityKey: "compact" | "comfortable" | "airy";
+  sectionSpacing: number;
+  paragraphSpacing: number;
+  lineSpacing: number;
+  pageMargin: { top: number; bottom: number; left: number; right: number };
+  spellcheckLanguage: "en-US" | "en-GB";
+  ignoredSpellcheckRules: string[];
+  spellcheckDictionaryWords: string[];
+  sectionOrder: string[];
+  atsSafe: boolean;
+};
+
+export type BuilderResume = ResumeSummary & {
+  sourceType: "BUILDER";
+  content: BuilderContent;
+  layout: BuilderLayout;
+  plainText: string;
+};
+
+export type BuilderPreviewSection = {
+  key: string;
+  title: string;
+  items: Array<{
+    id: string;
+    title?: string;
+    subtitle?: string;
+    meta?: string;
+    details?: string;
+    bullets?: string[];
+    technologies?: string[];
+  }>;
+};
+
+export type BuilderPreview = {
+  resume: Pick<BuilderResume, "id" | "name" | "sourceType" | "status" | "createdAt" | "updatedAt">;
+  content: BuilderContent;
+  layout: BuilderLayout;
+  plainText: string;
+  sections: BuilderPreviewSection[];
+};
+
+export type BuilderVersion = {
+  id: string;
+  versionNumber: number;
+  label?: string | null;
+  content: BuilderContent;
+  layout: BuilderLayout;
+  plainText: string;
+  createdAt: string;
+  createdBy?: string | null;
+};
+
+export type BuilderSkillSuggestion = {
+  id: string;
+  name: string;
+  category?: string;
+  rationale: string;
+};
+
+export type BuilderSkillSuggestions = {
+  suggestions: BuilderSkillSuggestion[];
+  summary: string;
+  reviewRequired: true;
+  source: "provider" | "deterministic" | "deterministic-fallback";
+  notice?: string;
+  generatedAt: string;
+};
+
+export type BuilderSummaryDraft = {
+  id: string;
+  title: string;
+  text: string;
+  rationale: string;
+};
+
+export type BuilderSummarySuggestions = {
+  drafts: BuilderSummaryDraft[];
+  reviewRequired: true;
+  source: "provider" | "deterministic" | "deterministic-fallback";
+  notice?: string;
+  generatedAt: string;
+};
+
+export type BuilderExperienceSuggestions = {
+  suggestions: Array<{ text: string; rationale: string }>;
+  summary: string;
+  reviewRequired: true;
+  source: "provider" | "deterministic" | "deterministic-fallback";
+  notice?: string;
+  generatedAt: string;
+};
+
+export type BuilderSpellcheckIssue = {
+  fieldId: string;
+  offset: number;
+  length: number;
+  message: string;
+  ruleId: string;
+  replacements: string[];
+};
+
+export type BuilderResumeIssue = {
+  id: string;
+  severity: "error" | "warning";
+  rule: string;
+  message: string;
+  location: {
+    step: "heading" | "education" | "experience" | "skills" | "additional" | "summary";
+    entryId?: string;
+    field: string;
+  };
+};
+
+export type BuilderSpellcheckResponse = {
+  issues: BuilderSpellcheckIssue[];
 };
 
 export type ResumeFile = {
@@ -161,8 +382,24 @@ export type ResumeCheck = {
   errorCode?: string | null;
   createdAt: string;
   updatedAt: string;
-  resume?: Pick<ResumeSummary, "id" | "name" | "sourceType" | "templateKey"> | Pick<ResumeSummary, "id" | "name" | "sourceType">;
+  resume?: Pick<ResumeSummary, "id" | "name" | "sourceType">;
   resumeVersion?: Pick<ResumeVersion, "id" | "versionNumber" | "createdAt"> | null;
+};
+
+export type BuilderResumeHealth = {
+  overallScore: number;
+  grade: string;
+  documentSynopsis: ResumeCheckSection;
+  dataIdentification: ResumeCheckSection;
+  lexicalAnalysis: ResumeCheckSection;
+  semanticAnalysis: ResumeCheckSection;
+  recommendations: ResumeCheckFinding[];
+  contentHash: string;
+  reviewState: "not-checked" | "stale" | "current" | "unavailable";
+  checkedAt?: string;
+  aiReviewUnavailable: boolean;
+  aiErrorMessage?: string;
+  cached: boolean;
 };
 
 export type ResumeCheckStatusResponse = Pick<ResumeCheck, "id" | "status" | "overallScore" | "grade" | "errorCode" | "completedAt">;

@@ -1,21 +1,24 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { FileText, Gauge, History, LogOut, Radar, Settings, Sparkles, BriefcaseBusiness, FileSearch } from "lucide-react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { FilePenLine, Gauge, History, LogOut, Radar, Settings, BriefcaseBusiness, FileSearch } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
+import { DawnLogo } from "@/components/dawn-logo";
 import { cn } from "@/lib/utils";
 
 const links = [
   { to: "/app", label: "Overview", icon: Gauge, end: true },
-  { to: "/app/resumes", label: "Resumes", icon: FileText },
   { to: "/app/jobs", label: "Job descriptions", icon: BriefcaseBusiness },
   { to: "/app/check", label: "ATS Checker", icon: Radar },
   { to: "/app/checker", label: "Resume Checker", icon: FileSearch },
+  { to: "/app/resumes/new", label: "Resume Builder", icon: FilePenLine },
   { to: "/app/analyses", label: "Analysis history", icon: History }
 ];
 
 export function AppShell() {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
+  const isBuilderRoute = location.pathname === "/app/resumes/new" || /^\/app\/resumes\/[^/]+\/build\//.test(location.pathname);
 
   async function handleLogout() {
     await logout();
@@ -24,16 +27,13 @@ export function AppShell() {
 
   return (
     <div className="app-shell min-h-screen bg-background">
-      <div className="mx-auto flex min-h-screen max-w-[1440px]">
-        <aside className="hidden w-72 shrink-0 border-r border-border/70 bg-white/70 p-5 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto">
-          <div className="flex items-center gap-3 px-3 py-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-lg shadow-slate-950/15">
-              <Sparkles className="h-5 w-5 text-teal-300" />
+      <div className={cn("flex min-h-screen", isBuilderRoute ? "max-w-none" : "mx-auto max-w-[1440px]")}>
+        <aside className={cn("hidden w-72 shrink-0 border-r border-border/70 bg-white/70 p-5 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto", isBuilderRoute && "lg:hidden")}>
+          <div className="flex flex-col items-start gap-2 px-3 py-4">
+            <div className="rounded-2xl bg-slate-950 px-3 py-1.5 shadow-lg shadow-slate-950/15">
+              <DawnLogo className="block w-40" />
             </div>
-            <div>
-              <p className="text-lg font-semibold tracking-tight">dawn</p>
-              <p className="text-xs text-muted-foreground">resume intelligence</p>
-            </div>
+            <p className="pl-1 text-xs text-muted-foreground">resume intelligence</p>
           </div>
 
           <nav className="mt-8 space-y-1">
@@ -81,16 +81,15 @@ export function AppShell() {
         </aside>
 
         <main className="min-w-0 flex-1">
-          <header className="flex items-center justify-between border-b border-border/70 bg-white/65 px-5 py-4 backdrop-blur lg:hidden">
-            <div className="flex items-center gap-2 font-semibold">
-              <Sparkles className="h-5 w-5 text-teal-600" />
-              dawn
+          <header className={cn("flex items-center justify-between border-b border-border/70 bg-white/65 px-5 py-4 backdrop-blur lg:hidden", isBuilderRoute && "hidden")}>
+            <div className="rounded-lg bg-slate-950 px-2 py-1">
+              <DawnLogo className="block w-20" />
             </div>
             <Button variant="ghost" size="sm" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
             </Button>
           </header>
-          <div className="p-5 sm:p-8 lg:p-12">
+          <div className={isBuilderRoute ? "p-0" : "p-5 sm:p-8 lg:p-12"}>
             <Outlet />
           </div>
         </main>
