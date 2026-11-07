@@ -112,14 +112,15 @@ export const builderSummaryDraftSchema = z.object({
 
 export const aiBuilderSummarySuggestionsSchema = z.object({
   // Accept a larger candidate set so backend validation can drop bad drafts before returning up to three.
-  drafts: z.array(builderSummaryDraftSchema).min(1).max(12)
+  // Empty is valid when the supplied resume does not support a grounded draft.
+  drafts: z.array(builderSummaryDraftSchema).max(12)
 }).strict();
 
 export const aiBuilderExperienceSuggestionsSchema = z.object({
   suggestions: z.array(z.object({
     text: z.string().trim().min(20).max(280),
     rationale: z.string().trim().min(1).max(200)
-  }).strict()).min(1).max(5),
+  }).strict()).max(5),
   summary: z.string().trim().max(300)
 }).strict();
 export type BuilderExperienceSuggestionsResult = z.infer<typeof aiBuilderExperienceSuggestionsSchema>;

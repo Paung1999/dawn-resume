@@ -39,16 +39,19 @@ const deterministicBuilderProvider = new MockResumeAiProvider();
 
 type BuilderAssistanceSource = "provider" | "deterministic" | "deterministic-fallback";
 
-async function withBuilderFallback<T>(providerCall: () => Promise<T>, fallbackCall: () => Promise<T>): Promise<{ result: T; source: BuilderAssistanceSource; notice?: string }> {
+async function withBuilderFallback<T>(operation: string, requestId: string, providerCall: () => Promise<T>, fallbackCall: () => Promise<T>): Promise<{ result: T; source: BuilderAssistanceSource; notice?: string }> {
   if (env.AI_PROVIDER === "mock") return { result: await fallbackCall(), source: "deterministic" as const };
   try {
     return { result: await providerCall(), source: "provider" as const };
   } catch (error) {
     if (error instanceof AppError && error.statusCode < 500) throw error;
+    const code = error instanceof AppError ? error.code : "AI_UNKNOWN_ERROR";
+    const reason = error instanceof AppError ? error.message : "The AI provider request failed.";
+    console.warn({ event: "resume_builder_ai_fallback", operation, requestId, code });
     return {
       result: await fallbackCall(),
       source: "deterministic-fallback" as const,
-      notice: "The AI provider is temporarily unavailable. Showing deterministic examples instead; review each one before using it."
+      notice: `${reason} Showing deterministic examples instead; review each one before using it.`
     };
   }
 }
@@ -302,6 +305,8 @@ router.post("/:resumeId/ai/skill-suggestions", asyncHandler(async (req, res) => 
     industry: input.industry
   };
   const response = await withBuilderFallback(
+    "skill-suggestions",
+    req.id,
     async () => normalizeBuilderSkillSuggestions(await aiProvider.suggestBuilderSkills(assistanceInput), assistanceInput),
     async () => normalizeBuilderSkillSuggestions(await deterministicBuilderProvider.suggestBuilderSkills(assistanceInput), assistanceInput)
   );
@@ -324,6 +329,8 @@ router.post("/:resumeId/ai/summary-suggestions", asyncHandler(async (req, res) =
     industry: input.industry
   };
   const response = await withBuilderFallback(
+    "summary-suggestions",
+    req.id,
     async () => normalizeBuilderSummarySuggestions(await aiProvider.generateBuilderSummarySuggestions(assistanceInput), assistanceInput),
     async () => normalizeBuilderSummarySuggestions(await deterministicBuilderProvider.generateBuilderSummarySuggestions(assistanceInput), assistanceInput)
   );
@@ -339,6 +346,8 @@ router.post("/:resumeId/ai/experience-suggestions", asyncHandler(async (req, res
   await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
   const assistanceInput = builderExperienceAssistanceSchema.parse(req.body ?? {});
   const response = await withBuilderFallback(
+    "experience-suggestions",
+    req.id,
     async () => normalizeBuilderExperienceSuggestions(await aiProvider.suggestBuilderExperience(assistanceInput), assistanceInput),
     async () => normalizeBuilderExperienceSuggestions(await deterministicBuilderProvider.suggestBuilderExperience(assistanceInput), assistanceInput)
   );

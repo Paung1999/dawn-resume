@@ -294,7 +294,8 @@ export function Header({
     borderBottom: style === "banner" ? `4px solid ${accent}` : `1px solid ${accent}`,
     borderLeft: accentBar ? `8px solid ${accent}` : undefined,
     padding: 0,
-    marginBottom: style === "plain" || style === "banner" ? 0 : 8
+    // Keep a visible gap between the contact divider and the first resume section.
+    marginBottom: 8
   };
   const headlineStyle: CSSProperties = {
     color: style === "banner" ? "#ffffff" : accent,
