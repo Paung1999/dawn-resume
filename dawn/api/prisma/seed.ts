@@ -2,9 +2,17 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
-const demoPassword = "DemoPass123!";
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("The demo seed script cannot run in production.");
+  }
+
+  const demoPassword = process.env.SEED_DEMO_PASSWORD;
+  if (!demoPassword) {
+    throw new Error("SEED_DEMO_PASSWORD must be set before running the seed script.");
+  }
+
   const passwordHash = await bcrypt.hash(demoPassword, 12);
   const user = await prisma.user.upsert({
     where: { email: "demo@dawn.local" },
