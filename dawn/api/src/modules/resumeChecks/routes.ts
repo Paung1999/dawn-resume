@@ -4,6 +4,7 @@ import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { AppError, asyncHandler } from "../../utils/errors";
 import { processResumeCheck } from "./service";
+import { assertAiDailyQuota, reserveAiWork } from "../aiWork/limits";
 
 const router = Router();
 router.use(authenticate);
@@ -28,6 +29,7 @@ async function getOwnedResumeCheck(userId: string, resumeCheckId: string) {
 
 router.post("/", asyncHandler(async (req, res) => {
   const input = createResumeCheckSchema.parse(req.body);
+  await assertAiDailyQuota(req.userId!);
   const resume = await prisma.resume.findFirst({
     where: { id: input.resumeId, userId: req.userId!, archivedAt: null }
   });
@@ -41,17 +43,23 @@ router.post("/", asyncHandler(async (req, res) => {
     : await prisma.resumeVersion.findFirst({ where: { resumeId: resume.id }, orderBy: { versionNumber: "desc" } });
   if (!version) throw new AppError(400, "RESUME_VERSION_NOT_FOUND", "The resume has no analyzable version.");
 
-  const resumeCheck = await prisma.resumeCheck.create({
-    data: {
-      userId: req.userId!,
-      resumeId: resume.id,
-      resumeVersionId: version.id,
-      job: { create: {} }
-    }
-  });
+  const reservation = reserveAiWork();
+  try {
+    const resumeCheck = await prisma.resumeCheck.create({
+      data: {
+        userId: req.userId!,
+        resumeId: resume.id,
+        resumeVersionId: version.id,
+        job: { create: {} }
+      }
+    });
 
-  void processResumeCheck(resumeCheck.id);
-  res.status(202).json({ resumeCheck });
+    reservation.start(() => processResumeCheck(resumeCheck.id));
+    res.status(202).json({ resumeCheck });
+  } catch (error) {
+    reservation.cancel();
+    throw error;
+  }
 }));
 
 router.get("/", asyncHandler(async (req, res) => {
@@ -88,18 +96,24 @@ router.post("/:resumeCheckId/retry", asyncHandler(async (req, res) => {
   if (resumeCheck.status !== "FAILED") {
     throw new AppError(409, "RESUME_CHECK_NOT_RETRYABLE", "Only failed resume checks can be retried.");
   }
-  await prisma.$transaction([
-    prisma.resumeCheck.update({
-      where: { id: resumeCheck.id },
-      data: { status: "QUEUED", errorCode: null }
-    }),
-    prisma.resumeCheckJob.update({
-      where: { resumeCheckId: resumeCheck.id },
-      data: { status: "QUEUED", lastError: null, availableAt: new Date(), lockedAt: null }
-    })
-  ]);
-  void processResumeCheck(resumeCheck.id);
-  res.status(202).json({ resumeCheckId: resumeCheck.id, status: "QUEUED" });
+  const reservation = reserveAiWork();
+  try {
+    await prisma.$transaction([
+      prisma.resumeCheck.update({
+        where: { id: resumeCheck.id },
+        data: { status: "QUEUED", errorCode: null }
+      }),
+      prisma.resumeCheckJob.update({
+        where: { resumeCheckId: resumeCheck.id },
+        data: { status: "QUEUED", lastError: null, availableAt: new Date(), lockedAt: null }
+      })
+    ]);
+    reservation.start(() => processResumeCheck(resumeCheck.id));
+    res.status(202).json({ resumeCheckId: resumeCheck.id, status: "QUEUED" });
+  } catch (error) {
+    reservation.cancel();
+    throw error;
+  }
 }));
 
 router.post("/:resumeCheckId/cancel", asyncHandler(async (req, res) => {

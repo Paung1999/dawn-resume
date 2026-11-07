@@ -4,6 +4,7 @@ import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { processAnalysis } from "./service";
 import { AppError, asyncHandler } from "../../utils/errors";
+import { assertAiDailyQuota, reserveAiWork } from "../aiWork/limits";
 
 const router = Router();
 router.use(authenticate);
@@ -25,6 +26,7 @@ async function getOwnedAnalysis(userId: string, analysisId: string) {
 
 router.post("/", asyncHandler(async (req, res) => {
   const input = createAnalysisSchema.parse(req.body);
+  await assertAiDailyQuota(req.userId!);
   const [resume, job] = await Promise.all([
     prisma.resume.findFirst({ where: { id: input.resumeId, userId: req.userId!, sourceType: "IMPORTED", archivedAt: null } }),
     prisma.jobDescription.findFirst({ where: { id: input.jobDescriptionId, userId: req.userId!, archivedAt: null } })
@@ -37,18 +39,24 @@ router.post("/", asyncHandler(async (req, res) => {
     : await prisma.resumeVersion.findFirst({ where: { resumeId: resume.id }, orderBy: { versionNumber: "desc" } });
   if (!version) throw new AppError(400, "RESUME_VERSION_NOT_FOUND", "The resume has no analyzable version.");
 
-  const analysis = await prisma.analysis.create({
-    data: {
-      userId: req.userId!,
-      resumeId: resume.id,
-      resumeVersionId: version.id,
-      jobDescriptionId: job.id,
-      job: { create: {} }
-    }
-  });
+  const reservation = reserveAiWork();
+  try {
+    const analysis = await prisma.analysis.create({
+      data: {
+        userId: req.userId!,
+        resumeId: resume.id,
+        resumeVersionId: version.id,
+        jobDescriptionId: job.id,
+        job: { create: {} }
+      }
+    });
 
-  void processAnalysis(analysis.id);
-  res.status(202).json({ analysis });
+    reservation.start(() => processAnalysis(analysis.id));
+    res.status(202).json({ analysis });
+  } catch (error) {
+    reservation.cancel();
+    throw error;
+  }
 }));
 
 router.get("/", asyncHandler(async (req, res) => {
@@ -81,16 +89,22 @@ router.post("/:analysisId/retry", asyncHandler(async (req, res) => {
   if (analysis.status !== "FAILED") {
     throw new AppError(409, "ANALYSIS_NOT_RETRYABLE", "Only failed analyses can be retried.");
   }
-  await prisma.analysis.update({
-    where: { id: analysis.id },
-    data: { status: "QUEUED", errorCode: null }
-  });
-  await prisma.analysisJob.update({
-    where: { analysisId: analysis.id },
-    data: { status: "QUEUED", lastError: null, availableAt: new Date() }
-  });
-  void processAnalysis(analysis.id);
-  res.status(202).json({ analysisId: analysis.id, status: "QUEUED" });
+  const reservation = reserveAiWork();
+  try {
+    await prisma.analysis.update({
+      where: { id: analysis.id },
+      data: { status: "QUEUED", errorCode: null }
+    });
+    await prisma.analysisJob.update({
+      where: { analysisId: analysis.id },
+      data: { status: "QUEUED", lastError: null, availableAt: new Date() }
+    });
+    reservation.start(() => processAnalysis(analysis.id));
+    res.status(202).json({ analysisId: analysis.id, status: "QUEUED" });
+  } catch (error) {
+    reservation.cancel();
+    throw error;
+  }
 }));
 
 router.post("/:analysisId/cancel", asyncHandler(async (req, res) => {

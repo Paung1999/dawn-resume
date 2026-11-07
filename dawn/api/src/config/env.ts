@@ -23,6 +23,9 @@ const envSchema = z.object({
   AI_API_KEY: z.string().optional(),
   AI_MODEL: z.string().optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
+  AI_DAILY_QUOTA: z.coerce.number().int().positive().default(20),
+  AI_WORK_CONCURRENCY: z.coerce.number().int().positive().default(3),
+  AI_WORK_MAX_QUEUE: z.coerce.number().int().positive().default(20),
   LANGUAGETOOL_URL: z.string().url().default("http://localhost:8010"),
   LANGUAGETOOL_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
   SPELLCHECK_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(20)
