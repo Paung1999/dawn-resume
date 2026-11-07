@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
+import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
@@ -73,11 +74,15 @@ function publicUser(user: { id: string; email: string; name: string; role: strin
   };
 }
 
-async function createSession(userId: string, deviceName?: string) {
+async function createSession(
+  userId: string,
+  deviceName?: string,
+  client: Pick<PrismaClient, "refreshToken"> = prisma
+) {
   const accessToken = issueAccessToken(userId);
   const refreshToken = issueRefreshToken(userId);
 
-  await prisma.refreshToken.create({
+  await client.refreshToken.create({
     data: {
       userId,
       tokenHash: hashToken(refreshToken),
@@ -131,17 +136,19 @@ router.post("/refresh", refreshIpRateLimit, asyncHandler(async (req, res) => {
     throw new AppError(401, "INVALID_REFRESH_TOKEN", "The refresh token is invalid.");
   }
 
-  const stored = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(refreshToken) } });
-  if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
-    throw new AppError(401, "INVALID_REFRESH_TOKEN", "The refresh token is invalid or expired.");
-  }
+  const tokenHash = hashToken(refreshToken);
+  const now = new Date();
+  const tokens = await prisma.$transaction(async (tx) => {
+    const revoked = await tx.refreshToken.updateMany({
+      where: { tokenHash, revokedAt: null, expiresAt: { gt: now } },
+      data: { revokedAt: now }
+    });
+    if (revoked.count !== 1) {
+      throw new AppError(401, "INVALID_REFRESH_TOKEN", "The refresh token is invalid or expired.");
+    }
 
-  await prisma.refreshToken.update({
-    where: { id: stored.id },
-    data: { revokedAt: new Date() }
+    return createSession(payload.sub!, undefined, tx);
   });
-
-  const tokens = await createSession(payload.sub);
   res.json(tokens);
 }));
 
