@@ -15,15 +15,20 @@ The API for dawn's guided Resume Builder, AI-powered ATS Checker, and Resume Che
 ## Local setup
 
 1. Copy .env.example to .env.
-2. Start PostgreSQL with Docker Compose:
+2. Set `POSTGRES_PASSWORD` in `.env` and use the same password in `DATABASE_URL`.
+3. Start PostgreSQL with Docker Compose:
 
    docker compose up -d db
 
-3. Install dependencies: npm install.
-4. Generate Prisma client: npm run prisma:generate.
-5. Apply a migration: npm run prisma:migrate -- --name init.
-6. Seed local sample data: npm run prisma:seed.
-7. Start the API: npm run dev.
+Changing `POSTGRES_PASSWORD` does not change the password of a database in an
+existing Docker volume. Update the password inside PostgreSQL separately, or use a
+new volume when you intentionally want a fresh local database.
+
+4. Install dependencies: npm install.
+5. Generate Prisma client: npm run prisma:generate.
+6. Apply a migration: npm run prisma:migrate -- --name init.
+7. Seed local sample data: npm run prisma:seed.
+8. Start the API: npm run dev.
 
 The API runs at http://127.0.0.1:4000.
 
