@@ -1,5 +1,6 @@
 import mammoth from "mammoth";
 import pdfParse from "pdf-parse";
+import pLimit from "p-limit";
 import { AppError } from "../../utils/errors";
 
 export type ResumeUploadFormat = "PDF" | "DOCX" | "TXT";
@@ -10,6 +11,13 @@ export type ExtractedResume = {
   pageCount: number | null;
   warnings: string[];
 };
+
+const MAX_CONCURRENT_RESUME_FILE_OPERATIONS = 2;
+const resumeFileProcessingLimit = pLimit(MAX_CONCURRENT_RESUME_FILE_OPERATIONS);
+
+export function runWithResumeFileProcessing<T>(operation: () => Promise<T>): Promise<T> {
+  return resumeFileProcessingLimit(operation);
+}
 
 function normalizeText(value: string) {
   return value
@@ -28,7 +36,7 @@ export function formatFromFilename(fileName: string): ResumeUploadFormat | null 
   return null;
 }
 
-export async function extractResumeText(
+async function extractResumeTextUnbounded(
   format: ResumeUploadFormat,
   buffer: Buffer,
   maxPages: number
@@ -75,4 +83,12 @@ export async function extractResumeText(
     if (error instanceof AppError) throw error;
     throw new AppError(400, "RESUME_DOCX_INVALID", "The DOCX could not be read.");
   }
+}
+
+export function extractResumeText(
+  format: ResumeUploadFormat,
+  buffer: Buffer,
+  maxPages: number
+): Promise<ExtractedResume> {
+  return runWithResumeFileProcessing(() => extractResumeTextUnbounded(format, buffer, maxPages));
 }

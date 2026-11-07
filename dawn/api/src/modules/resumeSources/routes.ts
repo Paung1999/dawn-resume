@@ -1,20 +1,33 @@
 import { Router, type RequestHandler } from "express";
 import { Prisma } from "@prisma/client";
+import { rateLimit } from "express-rate-limit";
 import mammoth from "mammoth";
 import multer from "multer";
 import { prisma } from "../../db";
 import { env } from "../../config/env";
 import { authenticate } from "../../middleware/auth";
-import { extractResumeText, formatFromFilename } from "../../services/resumeFile/extractor";
+import { extractResumeText, formatFromFilename, runWithResumeFileProcessing } from "../../services/resumeFile/extractor";
 import { readUpload, removeUpload, saveUpload } from "../../services/storage/localStorage";
 import { AppError, asyncHandler } from "../../utils/errors";
 
 const router = Router();
 router.use(authenticate);
 
+const UPLOADS_PER_USER_PER_HOUR = 10;
+const UPLOAD_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+
+const uploadUserRateLimit = rateLimit({
+  windowMs: UPLOAD_RATE_LIMIT_WINDOW_MS,
+  limit: UPLOADS_PER_USER_PER_HOUR,
+  keyGenerator: (req) => `user:${req.userId}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "RESUME_UPLOAD_RATE_LIMITED", "Too many resume uploads. Please try again later."))
+});
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: env.MAX_UPLOAD_BYTES }
+  limits: { fileSize: env.MAX_UPLOAD_BYTES, files: 1 }
 });
 
 const uploadMiddleware: RequestHandler = (req, res, next) => {
@@ -56,7 +69,7 @@ router.get("/", asyncHandler(async (req, res) => {
   res.json({ data: resumes });
 }));
 
-router.post("/uploads", uploadMiddleware, asyncHandler(async (req, res) => {
+router.post("/uploads", uploadUserRateLimit, uploadMiddleware, asyncHandler(async (req, res) => {
   if (!req.file) throw new AppError(400, "RESUME_FILE_REQUIRED", "Attach a resume file using the `file` field.");
 
   const format = formatFromFilename(req.file.originalname);
@@ -178,11 +191,12 @@ router.get("/:resumeId/source-preview", asyncHandler(async (req, res) => {
   if (!file) throw new AppError(404, "RESUME_FILE_NOT_FOUND", "The resume has no uploaded source file.");
   if (file.format !== "DOCX") throw new AppError(409, "RESUME_VISUAL_PREVIEW_UNAVAILABLE", "Visual source preview is only needed for DOCX uploads.");
 
-  const result = await mammoth.convertToHtml({ buffer: await readUpload(file.storageKey) }, {
+  const buffer = await readUpload(file.storageKey);
+  const result = await runWithResumeFileProcessing(() => mammoth.convertToHtml({ buffer }, {
     convertImage: mammoth.images.imgElement(async (image) => ({
       src: `data:${image.contentType};base64,${await image.read("base64")}`
     }))
-  });
+  }));
   res.json({ format: file.format, html: result.value, warnings: result.messages.map((message) => message.message) });
 }));
 
