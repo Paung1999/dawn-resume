@@ -4,11 +4,11 @@ import { z } from "zod";
 dotenv.config();
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NODE_ENV: z.enum(["development", "test", "production"]),
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().default("postgresql://postgres:postgres@localhost:5432/dawn?schema=public"),
-  JWT_ACCESS_SECRET: z.string().min(16).default("dev-access-secret-change-me"),
-  JWT_REFRESH_SECRET: z.string().min(16).default("dev-refresh-secret-change-me"),
+  JWT_ACCESS_SECRET: z.string().min(32, "must be at least 32 characters"),
+  JWT_REFRESH_SECRET: z.string().min(32, "must be at least 32 characters"),
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
@@ -25,9 +25,29 @@ const envSchema = z.object({
   LANGUAGETOOL_URL: z.string().url().default("http://localhost:8010"),
   LANGUAGETOOL_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
   SPELLCHECK_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(20)
+}).superRefine((values, context) => {
+  if (values.JWT_ACCESS_SECRET === values.JWT_REFRESH_SECRET) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["JWT_REFRESH_SECRET"],
+      message: "must differ from JWT_ACCESS_SECRET"
+    });
+  }
 });
 
-export const env = envSchema.parse(process.env);
+export function parseEnvironment(values: Record<string, unknown> = process.env) {
+  const result = envSchema.safeParse(values);
+  if (!result.success) {
+    const issues = result.error.issues.map((issue) => {
+      const field = issue.path.length > 0 ? issue.path.join(".") : "environment";
+      return `- ${field}: ${issue.message}`;
+    });
+    throw new Error(`Invalid environment configuration:\n${issues.join("\n")}`);
+  }
+  return result.data;
+}
+
+export const env = parseEnvironment();
 
 if (env.NODE_ENV === "production") {
   if (env.JWT_ACCESS_SECRET.startsWith("dev-") || env.JWT_REFRESH_SECRET.startsWith("dev-")) {
