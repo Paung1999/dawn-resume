@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
@@ -9,6 +10,49 @@ import { hashToken, issueAccessToken, issueRefreshToken, refreshTokenExpiry } fr
 import { AppError, asyncHandler } from "../../utils/errors";
 
 const router = Router();
+
+const LOGIN_IP_LIMIT = 10;
+const LOGIN_ACCOUNT_LIMIT = 5;
+const REGISTER_IP_LIMIT = 5;
+const REFRESH_IP_LIMIT = 30;
+const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const REGISTER_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+
+const loginIpRateLimit = rateLimit({
+  windowMs: AUTH_RATE_LIMIT_WINDOW_MS,
+  limit: LOGIN_IP_LIMIT,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "LOGIN_RATE_LIMITED", "Too many login attempts. Please try again later."))
+});
+
+const loginAccountRateLimit = rateLimit({
+  windowMs: AUTH_RATE_LIMIT_WINDOW_MS,
+  limit: LOGIN_ACCOUNT_LIMIT,
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    return email ? `account:${email}` : "account:invalid";
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "LOGIN_RATE_LIMITED", "Too many login attempts for this account. Please try again later."))
+});
+
+const registerIpRateLimit = rateLimit({
+  windowMs: REGISTER_RATE_LIMIT_WINDOW_MS,
+  limit: REGISTER_IP_LIMIT,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "REGISTER_RATE_LIMITED", "Too many registration attempts. Please try again later."))
+});
+
+const refreshIpRateLimit = rateLimit({
+  windowMs: AUTH_RATE_LIMIT_WINDOW_MS,
+  limit: REFRESH_IP_LIMIT,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "REFRESH_RATE_LIMITED", "Too many token refresh attempts. Please try again later."))
+});
 
 const credentialsSchema = z.object({
   email: z.string().email().transform((email) => email.toLowerCase().trim()),
@@ -45,7 +89,7 @@ async function createSession(userId: string, deviceName?: string) {
   return { accessToken, refreshToken };
 }
 
-router.post("/register", asyncHandler(async (req, res) => {
+router.post("/register", registerIpRateLimit, asyncHandler(async (req, res) => {
   const input = registerSchema.parse(req.body);
   const existing = await prisma.user.findUnique({ where: { email: input.email } });
   if (existing) throw new AppError(409, "EMAIL_IN_USE", "An account with this email already exists.");
@@ -62,7 +106,7 @@ router.post("/register", asyncHandler(async (req, res) => {
   res.status(201).json({ user: publicUser(user), ...tokens });
 }));
 
-router.post("/login", asyncHandler(async (req, res) => {
+router.post("/login", loginIpRateLimit, loginAccountRateLimit, asyncHandler(async (req, res) => {
   const input = credentialsSchema.parse(req.body);
   const user = await prisma.user.findUnique({ where: { email: input.email } });
   if (!user || user.deletedAt || !(await verifyPassword(input.password, user.passwordHash))) {
@@ -73,7 +117,7 @@ router.post("/login", asyncHandler(async (req, res) => {
   res.json({ user: publicUser(user), ...tokens });
 }));
 
-router.post("/refresh", asyncHandler(async (req, res) => {
+router.post("/refresh", refreshIpRateLimit, asyncHandler(async (req, res) => {
   const refreshToken = z.object({ refreshToken: z.string().min(1) }).parse(req.body).refreshToken;
 
   let payload: jwt.JwtPayload;

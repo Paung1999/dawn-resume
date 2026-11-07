@@ -37,4 +37,9 @@ describe("environment validation", () => {
   it("accepts a valid environment", () => {
     expect(parseEnvironment(validEnvironment)).toMatchObject(validEnvironment);
   });
+
+  it("enables proxy trust only when explicitly configured", () => {
+    expect(parseEnvironment(validEnvironment).TRUST_PROXY).toBe(false);
+    expect(parseEnvironment({ ...validEnvironment, TRUST_PROXY: "true" }).TRUST_PROXY).toBe(true);
+  });
 });
