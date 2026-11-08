@@ -1,9 +1,9 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { env } from "../config/env";
-import { toSafeError } from "../utils/errors";
+import { AppError, toSafeError } from "../utils/errors";
 
 export const notFoundHandler: RequestHandler = (_req, _res, next) => {
-  next(new Error("Route not found"));
+  next(new AppError(404, "NOT_FOUND", "The requested route was not found."));
 };
 
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
