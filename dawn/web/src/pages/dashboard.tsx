@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 export function DashboardPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const analyses = useQuery({ queryKey: ["analyses"], queryFn: api.listAnalyses });
+  const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: api.listAnalyses });
 
   const latest = analyses.data?.[0];
   const completed = analyses.data?.filter((analysis) => analysis.status === "COMPLETED").length || 0;

@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { FilePenLine, Gauge, History, LogOut, Radar, Settings, BriefcaseBusiness, FileSearch } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -16,11 +17,13 @@ const links = [
 
 export function AppShell() {
   const { user, logout } = useAuth();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
   const isBuilderRoute = location.pathname === "/app/resumes/new" || /^\/app\/resumes\/[^/]+\/build\//.test(location.pathname);
 
   async function handleLogout() {
+    queryClient.clear();
     await logout();
     navigate("/login");
   }

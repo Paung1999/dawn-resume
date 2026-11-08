@@ -1,13 +1,15 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Radar } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { formatDate, scoreLabel } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function AnalysesPage() {
-  const analyses = useQuery({ queryKey: ["analyses"], queryFn: api.listAnalyses });
+  const { user } = useAuth();
+  const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: api.listAnalyses });
 
   return (
     <div className="space-y-8">
