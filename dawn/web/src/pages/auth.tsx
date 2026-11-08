@@ -14,8 +14,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [name, setName] = useState("");
-  const [email, setEmail] = useState(isRegister ? "demo@dawn.local" : "");
-  const [password, setPassword] = useState(isRegister ? "DemoPass123!" : "");
+  const [email, setEmail] = useState(isRegister && import.meta.env.DEV ? "demo@dawn.local" : "");
+  const [password, setPassword] = useState(isRegister && import.meta.env.DEV ? "DemoPass123!" : "");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -76,7 +76,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                 {isRegister ? "Sign in" : "Create one"}
               </Link>
             </p>
-            {!isRegister && (
+            {import.meta.env.DEV && !isRegister && (
               <p className="mt-4 text-center text-xs text-muted-foreground">
                 Local demo: demo@dawn.local / DemoPass123!
               </p>
