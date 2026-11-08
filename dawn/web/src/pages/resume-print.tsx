@@ -7,9 +7,17 @@ import type { BuilderContent, BuilderLayout } from "@/lib/types";
 export function ResumePrintPage() {
   const { resumeId } = useParams();
   const [searchParams] = useSearchParams();
-  const token = searchParams.get("token");
+  const [token] = useState(() => searchParams.get("token"));
   const [resume, setResume] = useState<{ content: BuilderContent; layout: BuilderLayout } | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("token")) return;
+
+    url.searchParams.delete("token");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
 
   useEffect(() => {
     let active = true;
