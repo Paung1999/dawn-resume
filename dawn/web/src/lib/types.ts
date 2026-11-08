@@ -407,5 +407,4 @@ export type ResumeCheckStatusResponse = Pick<ResumeCheck, "id" | "status" | "ove
 export type AuthResponse = {
   user: User;
   accessToken: string;
-  refreshToken: string;
 };

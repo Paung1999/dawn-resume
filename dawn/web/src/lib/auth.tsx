@@ -17,8 +17,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.me()
-      .then(setUser)
+    api.restoreSession()
+      .then((restoredUser) => {
+        if (restoredUser) setUser(restoredUser);
+      })
       .catch(() => clearTokens())
       .finally(() => setLoading(false));
   }, []);
@@ -33,8 +35,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(await api.register(name, email, password));
     },
     async logout() {
-      await api.logout();
-      setUser(null);
+      try {
+        await api.logout();
+      } finally {
+        setUser(null);
+      }
     }
   }), [user, loading]);
 

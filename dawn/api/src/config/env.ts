@@ -12,6 +12,8 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32, "must be at least 32 characters"),
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  REFRESH_COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
+  AUTH_LEGACY_REFRESH_COMPAT: z.enum(["true", "false"]).default("true").transform((value) => value === "true"),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   WEB_APP_URL: z.string().url().default("http://localhost:5173"),
   UPLOAD_DIR: z.string().default("storage/uploads"),
@@ -35,6 +37,13 @@ const envSchema = z.object({
       code: z.ZodIssueCode.custom,
       path: ["JWT_REFRESH_SECRET"],
       message: "must differ from JWT_ACCESS_SECRET"
+    });
+  }
+  if (values.REFRESH_COOKIE_SAME_SITE === "none" && values.NODE_ENV !== "production") {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["REFRESH_COOKIE_SAME_SITE"],
+      message: "none requires production HTTPS"
     });
   }
 });

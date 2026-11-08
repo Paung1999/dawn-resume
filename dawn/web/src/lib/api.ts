@@ -22,10 +22,11 @@ import type {
   BuilderResumeHealth
 } from "./types";
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
 const ACCESS_KEY = "dawn.accessToken";
 const REFRESH_KEY = "dawn.refreshToken";
 let refreshPromise: Promise<boolean> | null = null;
+let accessTokenInMemory: string | null = null;
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -34,38 +35,65 @@ export class ApiError extends Error {
 }
 
 function getAccessToken() {
-  return localStorage.getItem(ACCESS_KEY);
+  return accessTokenInMemory;
 }
 
-function setTokens(accessToken: string, refreshToken?: string) {
-  localStorage.setItem(ACCESS_KEY, accessToken);
-  if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
+function setAccessToken(accessToken: string) {
+  accessTokenInMemory = accessToken;
+  localStorage.removeItem(ACCESS_KEY);
+  localStorage.removeItem(REFRESH_KEY);
 }
 
 export function clearTokens() {
+  accessTokenInMemory = null;
   localStorage.removeItem(ACCESS_KEY);
   localStorage.removeItem(REFRESH_KEY);
+}
+
+async function getCsrfToken(): Promise<string> {
+  const response = await fetch(API_URL + "/v1/auth/csrf", { credentials: "include" });
+  const data = await response.json() as { csrfToken?: string; error?: { code?: string; message?: string } };
+  if (!response.ok || !data.csrfToken) {
+    throw new ApiError(
+      response.status,
+      data.error?.code || "CSRF_TOKEN_FAILED",
+      data.error?.message || "A security token could not be obtained."
+    );
+  }
+  return data.csrfToken;
 }
 
 function refreshAccessToken(): Promise<boolean> {
   if (refreshPromise) return refreshPromise;
 
-  const refreshToken = localStorage.getItem(REFRESH_KEY);
-  if (!refreshToken) return Promise.resolve(false);
+  const legacyRefreshToken = localStorage.getItem(REFRESH_KEY);
 
   const inFlight = (async () => {
-    const response = await fetch(API_URL + "/v1/auth/refresh", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ refreshToken })
-    });
+    const sendRefresh = async (refreshToken?: string) => {
+      const csrfToken = await getCsrfToken();
+      return fetch(API_URL + "/v1/auth/refresh", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "content-type": "application/json",
+          "x-auth-transport": "cookie",
+          "x-csrf-token": csrfToken
+        },
+        body: JSON.stringify(refreshToken ? { refreshToken } : {})
+      });
+    };
+
+    let response = await sendRefresh();
+    if (!response.ok && response.status === 401 && legacyRefreshToken) {
+      response = await sendRefresh(legacyRefreshToken);
+    }
     if (!response.ok) {
-      if (localStorage.getItem(REFRESH_KEY) === refreshToken) clearTokens();
+      clearTokens();
       return false;
     }
 
-    const data = await response.json() as { accessToken: string; refreshToken: string };
-    setTokens(data.accessToken, data.refreshToken);
+    const data = await response.json() as { accessToken: string };
+    setAccessToken(data.accessToken);
     return true;
   })();
 
@@ -90,7 +118,7 @@ async function request<T>(
   const token = getAccessToken();
   if (token) headers.set("authorization", "Bearer " + token);
 
-  const response = await fetch(API_URL + path, { ...options, headers });
+  const response = await fetch(API_URL + path, { ...options, credentials: "include", headers });
   if (response.status === 401 && retry && !path.startsWith("/v1/auth/")) {
     if (await refreshAccessToken()) return request<T>(path, options, false);
   }
@@ -113,7 +141,7 @@ async function requestBlob(path: string, options: RequestInit = {}, retry = true
   const token = getAccessToken();
   if (token) headers.set("authorization", "Bearer " + token);
 
-  const response = await fetch(API_URL + path, { ...options, headers });
+  const response = await fetch(API_URL + path, { ...options, credentials: "include", headers });
   if (response.status === 401 && retry && !path.startsWith("/v1/auth/")) {
     if (await refreshAccessToken()) return requestBlob(path, options, false);
   }
@@ -140,33 +168,43 @@ export const api = {
   async login(email: string, password: string) {
     const data = await request<AuthResponse>("/v1/auth/login", {
       method: "POST",
+      headers: { "x-auth-transport": "cookie" },
       body: JSON.stringify({ email, password })
     });
-    setTokens(data.accessToken, data.refreshToken);
+    setAccessToken(data.accessToken);
     return data.user;
   },
 
   async register(name: string, email: string, password: string) {
     const data = await request<AuthResponse>("/v1/auth/register", {
       method: "POST",
+      headers: { "x-auth-transport": "cookie" },
       body: JSON.stringify({ name, email, password })
     });
-    setTokens(data.accessToken, data.refreshToken);
+    setAccessToken(data.accessToken);
     return data.user;
   },
 
   async logout() {
-    const refreshToken = localStorage.getItem(REFRESH_KEY);
     try {
-      if (refreshToken) {
-        await request<void>("/v1/auth/logout", {
-          method: "POST",
-          body: JSON.stringify({ refreshToken })
-        }, false);
-      }
+      const csrfToken = await getCsrfToken();
+      const refreshToken = localStorage.getItem(REFRESH_KEY);
+      await request<void>("/v1/auth/logout", {
+        method: "POST",
+        headers: {
+          "x-auth-transport": "cookie",
+          "x-csrf-token": csrfToken
+        },
+        body: JSON.stringify(refreshToken ? { refreshToken } : {})
+      }, false);
     } finally {
       clearTokens();
     }
+  },
+
+  restoreSession: async () => {
+    if (!(await refreshAccessToken())) return null;
+    return request<{ user: User }>("/v1/auth/me").then((data) => data.user);
   },
 
   me: () => request<{ user: User }>("/v1/auth/me").then((data) => data.user),

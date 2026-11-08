@@ -10,6 +10,7 @@ import { resumeBuilderRouter } from "./modules/resumeBuilder/routes";
 import { jobRouter } from "./modules/jobs/routes";
 import { analysisRouter } from "./modules/analyses/routes";
 import { resumeCheckRouter } from "./modules/resumeChecks/routes";
+import { isAllowedWebOrigin } from "./security/csrf";
 
 export const app = express();
 
@@ -20,27 +21,7 @@ if (env.TRUST_PROXY) {
 app.use(helmet());
 app.use(cors({
   origin(origin, callback) {
-    const configuredOrigins = env.CORS_ORIGIN.split(",").map((value) => value.trim());
-    if (!origin || configuredOrigins.includes(origin)) {
-      callback(null, true);
-      return;
-    }
-
-    if (env.NODE_ENV === "development") {
-      try {
-        const parsedOrigin = new URL(origin);
-        const isLocalWebOrigin = parsedOrigin.protocol === "http:"
-          && (parsedOrigin.hostname === "localhost" || parsedOrigin.hostname === "127.0.0.1");
-        if (isLocalWebOrigin) {
-          callback(null, true);
-          return;
-        }
-      } catch {
-        // Invalid origins fall through to the denied path.
-      }
-    }
-
-    callback(null, false);
+    callback(null, !origin || isAllowedWebOrigin(origin));
   },
   credentials: true,
   exposedHeaders: ["Content-Disposition"]
