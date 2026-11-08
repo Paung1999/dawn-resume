@@ -121,10 +121,23 @@ router.post("/:resumeCheckId/cancel", asyncHandler(async (req, res) => {
   if (resumeCheck.status !== "QUEUED") {
     throw new AppError(409, "RESUME_CHECK_NOT_CANCELLABLE", "Only queued resume checks can be cancelled.");
   }
-  await prisma.$transaction([
-    prisma.resumeCheck.update({ where: { id: resumeCheck.id }, data: { status: "CANCELLED" } }),
-    prisma.resumeCheckJob.update({ where: { resumeCheckId: resumeCheck.id }, data: { status: "CANCELLED" } })
-  ]);
+  await prisma.$transaction(async (tx) => {
+    const cancelled = await tx.resumeCheck.updateMany({
+      where: { id: resumeCheck.id, status: "QUEUED" },
+      data: { status: "CANCELLED" }
+    });
+    if (cancelled.count !== 1) {
+      throw new AppError(409, "RESUME_CHECK_NOT_CANCELLABLE", "Only queued resume checks can be cancelled.");
+    }
+
+    const jobCancelled = await tx.resumeCheckJob.updateMany({
+      where: { resumeCheckId: resumeCheck.id, status: "QUEUED" },
+      data: { status: "CANCELLED" }
+    });
+    if (jobCancelled.count !== 1) {
+      throw new AppError(409, "RESUME_CHECK_NOT_CANCELLABLE", "Only queued resume checks can be cancelled.");
+    }
+  });
   res.json({ resumeCheckId: resumeCheck.id, status: "CANCELLED" });
 }));
 

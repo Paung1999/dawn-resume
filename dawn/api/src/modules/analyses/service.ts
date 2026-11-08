@@ -6,20 +6,23 @@ import { runDeterministicScoring } from "../../services/analysis/scoring";
 import { AppError } from "../../utils/errors";
 
 export async function processAnalysis(analysisId: string) {
+  const claim = await prisma.analysis.updateMany({
+    where: { id: analysisId, status: "QUEUED" },
+    data: { status: "PROCESSING", startedAt: new Date(), errorCode: null }
+  });
+  if (claim.count !== 1) return;
+
+  const jobClaim = await prisma.analysisJob.updateMany({
+    where: { analysisId, status: "QUEUED" },
+    data: { status: "PROCESSING", attempts: { increment: 1 }, lockedAt: new Date() }
+  });
+  if (jobClaim.count !== 1) return;
+
   const analysis = await prisma.analysis.findUnique({
     where: { id: analysisId },
     include: { resumeVersion: true, jobDescription: true, job: true }
   });
-  if (!analysis) return;
-
-  await prisma.analysis.update({
-    where: { id: analysisId },
-    data: { status: "PROCESSING", startedAt: new Date(), errorCode: null }
-  });
-  await prisma.analysisJob.update({
-    where: { analysisId },
-    data: { status: "PROCESSING", attempts: { increment: 1 }, lockedAt: new Date() }
-  });
+  if (!analysis || analysis.status !== "PROCESSING") return;
 
   try {
     const deterministic = runDeterministicScoring(
@@ -48,8 +51,8 @@ export async function processAnalysis(analysisId: string) {
     };
 
     await prisma.$transaction([
-      prisma.analysis.update({
-        where: { id: analysisId },
+      prisma.analysis.updateMany({
+        where: { id: analysisId, status: "PROCESSING" },
         data: {
           status: "COMPLETED",
           overallScore,
@@ -65,20 +68,20 @@ export async function processAnalysis(analysisId: string) {
           completedAt: new Date()
         }
       }),
-      prisma.analysisJob.update({
-        where: { analysisId },
+      prisma.analysisJob.updateMany({
+        where: { analysisId, status: "PROCESSING" },
         data: { status: "COMPLETED", completedAt: new Date(), lockedAt: null }
       })
     ]);
   } catch (error) {
     const code = error instanceof AppError ? error.code : "ANALYSIS_FAILED";
     await prisma.$transaction([
-      prisma.analysis.update({
-        where: { id: analysisId },
+      prisma.analysis.updateMany({
+        where: { id: analysisId, status: "PROCESSING" },
         data: { status: "FAILED", errorCode: code }
       }),
-      prisma.analysisJob.update({
-        where: { analysisId },
+      prisma.analysisJob.updateMany({
+        where: { analysisId, status: "PROCESSING" },
         data: { status: "FAILED", lastError: code, lockedAt: null }
       })
     ]);

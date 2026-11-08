@@ -112,10 +112,23 @@ router.post("/:analysisId/cancel", asyncHandler(async (req, res) => {
   if (analysis.status !== "QUEUED") {
     throw new AppError(409, "ANALYSIS_NOT_CANCELLABLE", "Only queued analyses can be cancelled.");
   }
-  await prisma.$transaction([
-    prisma.analysis.update({ where: { id: analysis.id }, data: { status: "CANCELLED" } }),
-    prisma.analysisJob.update({ where: { analysisId: analysis.id }, data: { status: "CANCELLED" } })
-  ]);
+  await prisma.$transaction(async (tx) => {
+    const cancelled = await tx.analysis.updateMany({
+      where: { id: analysis.id, status: "QUEUED" },
+      data: { status: "CANCELLED" }
+    });
+    if (cancelled.count !== 1) {
+      throw new AppError(409, "ANALYSIS_NOT_CANCELLABLE", "Only queued analyses can be cancelled.");
+    }
+
+    const jobCancelled = await tx.analysisJob.updateMany({
+      where: { analysisId: analysis.id, status: "QUEUED" },
+      data: { status: "CANCELLED" }
+    });
+    if (jobCancelled.count !== 1) {
+      throw new AppError(409, "ANALYSIS_NOT_CANCELLABLE", "Only queued analyses can be cancelled.");
+    }
+  });
   res.json({ analysisId: analysis.id, status: "CANCELLED" });
 }));
 
