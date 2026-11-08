@@ -25,6 +25,7 @@ import type {
 const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:4000").replace(/\/$/, "");
 const ACCESS_KEY = "dawn.accessToken";
 const REFRESH_KEY = "dawn.refreshToken";
+let refreshPromise: Promise<boolean> | null = null;
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -46,23 +47,35 @@ export function clearTokens() {
   localStorage.removeItem(REFRESH_KEY);
 }
 
-async function refreshAccessToken() {
+function refreshAccessToken(): Promise<boolean> {
+  if (refreshPromise) return refreshPromise;
+
   const refreshToken = localStorage.getItem(REFRESH_KEY);
-  if (!refreshToken) return false;
+  if (!refreshToken) return Promise.resolve(false);
 
-  const response = await fetch(API_URL + "/v1/auth/refresh", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ refreshToken })
-  });
-  if (!response.ok) {
-    clearTokens();
-    return false;
-  }
+  const inFlight = (async () => {
+    const response = await fetch(API_URL + "/v1/auth/refresh", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ refreshToken })
+    });
+    if (!response.ok) {
+      if (localStorage.getItem(REFRESH_KEY) === refreshToken) clearTokens();
+      return false;
+    }
 
-  const data = await response.json() as { accessToken: string; refreshToken: string };
-  setTokens(data.accessToken, data.refreshToken);
-  return true;
+    const data = await response.json() as { accessToken: string; refreshToken: string };
+    setTokens(data.accessToken, data.refreshToken);
+    return true;
+  })();
+
+  refreshPromise = inFlight;
+  const resetRefreshPromise = () => {
+    if (refreshPromise === inFlight) refreshPromise = null;
+  };
+  void inFlight.then(resetRefreshPromise, resetRefreshPromise);
+
+  return inFlight;
 }
 
 async function request<T>(
