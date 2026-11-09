@@ -27,6 +27,7 @@ import {
 import { api, ApiError } from "@/lib/api";
 import { BuilderResumePaper, buildBuilderPreviewSections } from "@/components/builder-resume-paper";
 import { BuilderAdditionalSectionsStage } from "@/components/builder-additional-sections-stage";
+import { BuilderFinalizePreview } from "@/components/builder-finalize-preview";
 import { DawnLogo } from "@/components/dawn-logo";
 import { PaperPreview } from "@/components/paper-preview";
 import { getTemplateDef, templateRegistry, type TemplateKey, type TemplateCategory } from "@/lib/template-registry";
@@ -1177,8 +1178,6 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
   const [draggedSection, setDraggedSection] = useState<string | null>(null);
   const [dragOverSection, setDragOverSection] = useState<string | null>(null);
   const [liveLayout, setLiveLayout] = useState<BuilderLayout | null>(null);
-  const [showPageBreaks, setShowPageBreaks] = useState(true);
-  const [previewPageCount, setPreviewPageCount] = useState(1);
   const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
   const [pdfExporting, setPdfExporting] = useState(false);
   const [pdfExportError, setPdfExportError] = useState<string | null>(null);
@@ -1661,23 +1660,14 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
           </Card>
         </div>
 
-        <section className="min-w-0 xl:col-start-2" aria-labelledby="paper-preview-title">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <p id="paper-preview-title" className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Paper preview</p>
-              <label className="flex items-center gap-1.5 text-xs text-slate-600"><input type="checkbox" checked={showPageBreaks} onChange={(event) => setShowPageBreaks(event.target.checked)} aria-label="Show page breaks" />Show page breaks</label>
-              <span className="text-[11px] text-slate-500">Approximate · {previewPageCount} {previewPageCount === 1 ? "page" : "pages"}</span>
-            </div>
-            <span className={cn("rounded-full border px-2.5 py-1 text-[11px] font-medium", validationPending ? "border-slate-200 bg-slate-50 text-slate-600" : issueErrorCount || validationError ? "border-red-200 bg-red-50 text-red-800" : "border-teal-200 bg-teal-50 text-teal-800")}>{validationPending ? "Checking…" : validationError ? "Review unavailable" : issueErrorCount ? `${issueErrorCount} issues to fix` : "Ready to export"}</span>
-          </div>
-          <div className="mx-auto w-full max-w-[1040px]">
-            <div id="resume-preview" className="builder-print-sheet">
-              <PaperPreview pageMargin={pageMargin} showPageBreaks={showPageBreaks} onPageCountChange={setPreviewPageCount}>
-                <BuilderResumePaper content={content} layout={liveLayout ?? layout} />
-              </PaperPreview>
-            </div>
-          </div>
-        </section>
+        <BuilderFinalizePreview
+          content={content}
+          layout={liveLayout ?? layout}
+          pageMargin={pageMargin}
+          validationPending={validationPending}
+          validationError={validationError}
+          issueErrorCount={issueErrorCount}
+        />
 
         <aside className="min-w-0 xl:sticky xl:top-28 xl:col-start-3" aria-label="Resume actions">
           <div className="flex flex-col items-stretch gap-2 xl:items-end">
