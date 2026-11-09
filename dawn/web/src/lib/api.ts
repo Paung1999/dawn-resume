@@ -124,7 +124,12 @@ async function request<T>(
   }
 
   const text = await response.text();
-  const data = text ? JSON.parse(text) as { error?: { code?: string; message?: string } } : undefined;
+  let data: { error?: { code?: string; message?: string } } | undefined;
+  try {
+    data = text ? JSON.parse(text) as { error?: { code?: string; message?: string } } : undefined;
+  } catch {
+    data = undefined;
+  }
   if (!response.ok) {
     throw new ApiError(
       response.status,
