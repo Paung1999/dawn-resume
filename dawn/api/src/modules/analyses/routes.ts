@@ -91,13 +91,22 @@ router.post("/:analysisId/retry", asyncHandler(async (req, res) => {
   }
   const reservation = reserveAiWork();
   try {
-    await prisma.analysis.update({
-      where: { id: analysis.id },
-      data: { status: "QUEUED", errorCode: null }
-    });
-    await prisma.analysisJob.update({
-      where: { analysisId: analysis.id },
-      data: { status: "QUEUED", lastError: null, availableAt: new Date() }
+    await prisma.$transaction(async (tx) => {
+      const analysisRetry = await tx.analysis.updateMany({
+        where: { id: analysis.id, status: "FAILED" },
+        data: { status: "QUEUED", errorCode: null }
+      });
+      if (analysisRetry.count !== 1) {
+        throw new AppError(409, "ANALYSIS_NOT_RETRYABLE", "Only failed analyses can be retried.");
+      }
+
+      const jobRetry = await tx.analysisJob.updateMany({
+        where: { analysisId: analysis.id, status: "FAILED" },
+        data: { status: "QUEUED", lastError: null, availableAt: new Date(), lockedAt: null }
+      });
+      if (jobRetry.count !== 1) {
+        throw new AppError(409, "ANALYSIS_NOT_RETRYABLE", "Only failed analyses can be retried.");
+      }
     });
     reservation.start(() => processAnalysis(analysis.id));
     res.status(202).json({ analysisId: analysis.id, status: "QUEUED" });
