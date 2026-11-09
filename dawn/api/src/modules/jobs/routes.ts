@@ -14,6 +14,10 @@ const jobInputSchema = z.object({
   company: z.string().trim().max(160).optional(),
   sourceText: z.string().trim().min(30).max(100000)
 });
+const jobPatchSchema = jobInputSchema.partial().refine(
+  (input) => Object.keys(input).length > 0,
+  "Provide at least one job change."
+);
 
 async function getOwnedJob(userId: string, jobId: string) {
   const job = await prisma.jobDescription.findFirst({ where: { id: jobId, userId } });
@@ -50,7 +54,7 @@ router.get("/:jobId", asyncHandler(async (req, res) => {
 
 router.patch("/:jobId", asyncHandler(async (req, res) => {
   const job = await getOwnedJob(req.userId!, String(req.params.jobId));
-  const input = jobInputSchema.partial().parse(req.body);
+  const input = jobPatchSchema.parse(req.body);
   const sourceText = input.sourceText ?? job.sourceText;
   const updated = await prisma.jobDescription.update({
     where: { id: job.id },
