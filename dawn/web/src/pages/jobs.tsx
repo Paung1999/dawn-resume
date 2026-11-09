@@ -18,6 +18,7 @@ export function JobsPage() {
   const [company, setCompany] = useState("");
   const [sourceText, setSourceText] = useState("");
   const [error, setError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -34,10 +35,11 @@ export function JobsPage() {
   const remove = useMutation({
     mutationFn: (jobId: string) => api.deleteJob(jobId),
     onSuccess: async (_, jobId) => {
+      setDeleteError("");
       queryClient.setQueryData<typeof jobs.data>(["jobs"], (current) => current?.filter((job) => job.id !== jobId));
       await queryClient.invalidateQueries({ queryKey: ["jobs"] });
     },
-    onError: (caught) => setError(caught instanceof ApiError ? caught.message : "Could not remove this job description."),
+    onError: (caught) => setDeleteError(caught instanceof ApiError ? caught.message : "Could not remove this job description."),
     onSettled: () => {
       setDeletingId(null);
       setPendingDelete(null);
@@ -51,6 +53,7 @@ export function JobsPage() {
   function confirmDelete() {
     if (!pendingDelete) return;
     setError("");
+    setDeleteError("");
     setDeletingId(pendingDelete.id);
     remove.mutate(pendingDelete.id);
   }
@@ -77,6 +80,13 @@ export function JobsPage() {
             </form>
           </CardContent>
         </Card>
+      )}
+
+      {deleteError && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <p>{deleteError}</p>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setDeleteError("")}>Dismiss</Button>
+        </div>
       )}
 
       {jobs.isLoading ? <p className="text-sm text-muted-foreground">Loading job descriptions...</p> :
