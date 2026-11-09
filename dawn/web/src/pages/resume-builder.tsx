@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -13,7 +13,6 @@ import {
   Download,
   Eye,
   FilePlus2,
-  GripVertical,
   Lightbulb,
   Loader2,
   Plus,
@@ -27,13 +26,13 @@ import {
 import { api, ApiError } from "@/lib/api";
 import { BuilderResumePaper, buildBuilderPreviewSections } from "@/components/builder-resume-paper";
 import { BuilderAdditionalSectionsStage } from "@/components/builder-additional-sections-stage";
+import { BuilderFinalizeDesign, accentOptions } from "@/components/builder-finalize-design";
 import { BuilderFinalizeHealth } from "@/components/builder-finalize-health";
 import { issueStepTitles } from "@/components/builder-finalize-helpers";
 import { BuilderFinalizePreview } from "@/components/builder-finalize-preview";
 import { BuilderFinalizeSpellcheck } from "@/components/builder-finalize-spellcheck";
 import { DawnLogo } from "@/components/dawn-logo";
 import { PaperPreview } from "@/components/paper-preview";
-import { getTemplateDef, templateRegistry, type TemplateKey, type TemplateCategory } from "@/lib/template-registry";
 import { FONTS } from "@/lib/font-registry";
 import type {
   BuilderContent,
@@ -51,8 +50,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
@@ -784,197 +781,6 @@ function SummaryStage({ resumeId, content, updateContent, errors, language }: { 
   return <StageIntro eyebrow="Step 6 of 7" title="Tell us about your background" description="Write a concise introduction that connects your strengths to the work you want to do next." tip="Aim for two to four sentences. Specific evidence is more useful than a list of general adjectives." errors={errors}><div className="space-y-5"><Card><CardHeader><CardTitle className="text-base">Your professional summary</CardTitle><CardDescription>This is saved as your resume content. AI drafts remain separate until you explicitly use one.</CardDescription></CardHeader><CardContent><Textarea id="builder-summary" className="min-h-44" value={content.summary} onChange={(event) => updateContent((current) => ({ ...current, summary: event.target.value }))} placeholder="Write a short introduction about your role, strengths, and the value you bring..." spellCheck lang={language} /><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">{content.summary.trim().length} characters</p><Button type="button" variant="outline" disabled={suggestions.isPending} onClick={() => suggestions.mutate()}><Sparkles className="h-4 w-4" />{suggestions.isPending ? "Drafting..." : "Suggest summaries"}</Button></div></CardContent></Card>{suggestions.error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Summary suggestions are unavailable right now. You can write and save your own summary.</div>}{dialogOpen && suggestions.data && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation"><div ref={dialogRef} tabIndex={-1} className="max-h-[min(760px,90vh)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="summary-dialog-title"><div className="flex items-start justify-between gap-4"><div><p className="eyebrow">AI assistance</p><h2 id="summary-dialog-title" className="mt-2 text-xl font-semibold">Drafts based on your saved experience</h2><p className="mt-2 text-sm text-muted-foreground">{assistanceNotice}</p></div><Button type="button" size="icon" variant="ghost" aria-label="Close summary suggestions" onClick={() => setDialogOpen(false)}><X className="h-5 w-5" /></Button></div><div className="mt-6 space-y-3">{suggestions.data.drafts.length === 0 ? <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">No grounded summary draft could be built from the saved details. Add supporting experience or skills, or write your own summary here.</p> : suggestions.data.drafts.map((draft) => { const expanded = expandedId === draft.id; const selectedDraft = selectedId === draft.id; return <div key={draft.id} className={cn("rounded-xl border p-4", selectedDraft ? "border-teal-500 bg-teal-50/60 ring-2 ring-teal-100" : "border-slate-200 bg-white")}><div className="flex items-start gap-3"><button type="button" aria-label={`Select ${draft.title}`} aria-pressed={selectedDraft} onClick={() => setSelectedId(draft.id)} className={cn("mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", selectedDraft ? "border-teal-700 bg-teal-700" : "border-slate-400")}>{selectedDraft && <Check className="h-3 w-3 text-white" />}</button><button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setSelectedId(draft.id); setExpandedId(expanded ? null : draft.id); }}><p className="font-medium">{draft.title}</p><p className={cn("mt-2 text-sm leading-6 text-slate-700", !expanded && "line-clamp-2")}>{draft.text}</p>{expanded && <p className="mt-3 text-xs leading-5 text-muted-foreground">Why this draft: {draft.rationale}</p>}</button><Button type="button" size="icon" variant="ghost" aria-label={`${expanded ? "Collapse" : "Expand"} ${draft.title}`} onClick={() => setExpandedId(expanded ? null : draft.id)}>{expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></div></div>; })}</div><div className="mt-6 flex flex-wrap items-center justify-between gap-3"><Button type="button" variant="ghost" onClick={() => setDialogOpen(false)}>I’ll add my own</Button><Button type="button" disabled={!selected} onClick={() => { if (selected) updateContent((current) => ({ ...current, summary: selected.text })); setDialogOpen(false); }}>Use this version</Button></div></div></div>}</div></StageIntro>;
 }
 
-const templateSampleContent: BuilderContent = {
-  contact: {
-    name: "Jordan Lee",
-    headline: "Product Designer",
-    city: "New York, NY",
-    email: "jordan.lee@example.com"
-  },
-  summary: "Product designer creating clear, accessible experiences for growing teams.",
-  experience: [{
-    id: "thumbnail-experience",
-    title: "Product Designer",
-    employer: "Northstar Labs",
-    location: "New York, NY",
-    startDate: "2021",
-    current: true,
-    bullets: ["Led product discovery and shipped customer-facing workflows.", "Improved task completion through clearer interaction patterns."]
-  }],
-  education: [{
-    id: "thumbnail-education",
-    degree: "B.A. Design",
-    institution: "State University",
-    location: "New York, NY",
-    endDate: "2020"
-  }],
-  skills: [{ id: "thumbnail-skills", category: "Design", items: ["Figma", "Prototyping", "Research"] }],
-  projects: [],
-  certifications: [],
-  awards: [],
-  languages: [],
-  customSections: []
-};
-
-function isResumeMostlyEmpty(content: BuilderContent) {
-  const contactValues = [
-    content.contact.name,
-    content.contact.headline,
-    content.contact.country,
-    content.contact.city,
-    content.contact.phone,
-    content.contact.email
-  ].filter(isPopulated).length + (content.contact.links?.length ?? 0);
-  const sections = buildBuilderPreviewSections(content, []);
-  return sections.length < 2 && contactValues < 3;
-}
-
-const TemplateThumbnail = memo(function TemplateThumbnail({ content, layout, templateKey }: { content: BuilderContent; layout: BuilderLayout; templateKey: TemplateKey }) {
-  return (
-    <div className="pointer-events-none min-w-0 overflow-hidden rounded-lg bg-slate-200">
-      <PaperPreview fixedScale={0.28} ariaHidden>
-        <BuilderResumePaper content={content} layout={{ ...layout, templateKey }} />
-      </PaperPreview>
-    </div>
-  );
-});
-
-type TemplateFilter = "all" | "ats-safe" | TemplateCategory;
-
-const templateFilters: Array<{ key: TemplateFilter; label: string }> = [
-  { key: "all", label: "All" },
-  { key: "ats-safe", label: "ATS-safe" },
-  { key: "classic", label: "Classic" },
-  { key: "modern", label: "Modern" },
-  { key: "minimal", label: "Minimal" }
-];
-
-function TemplateGalleryDialog({ content, layout, onClose, onSelect }: { content: BuilderContent; layout: BuilderLayout; onClose: () => void; onSelect: (templateKey: TemplateKey) => void }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const [filter, setFilter] = useState<TemplateFilter>("all");
-  const thumbnailContent = isResumeMostlyEmpty(content) ? templateSampleContent : content;
-  const templates = templateRegistry.filter((template) => filter === "all" || (filter === "ats-safe" ? template.atsSafe : template.category === filter));
-
-  useEffect(() => {
-    const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusInitial = window.requestAnimationFrame(() => {
-      const firstFocusable = dialogRef.current?.querySelector<HTMLElement>("button, [href], [tabindex]:not([tabindex='-1'])");
-      (firstFocusable ?? dialogRef.current)?.focus();
-    });
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
-    };
-    const trapFocus = (event: KeyboardEvent) => {
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>("button, [href], [tabindex]:not([tabindex='-1'])")).filter((element) => !element.hasAttribute("disabled"));
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    window.addEventListener("keydown", trapFocus);
-    return () => {
-      window.cancelAnimationFrame(focusInitial);
-      window.removeEventListener("keydown", closeOnEscape);
-      window.removeEventListener("keydown", trapFocus);
-      returnFocus?.focus();
-    };
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
-      <div ref={dialogRef} tabIndex={-1} className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="template-gallery-title">
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b px-5 py-4 sm:px-6">
-          <div>
-            <p className="eyebrow">Resume templates</p>
-            <h2 id="template-gallery-title" className="mt-1 text-xl font-semibold">Choose a template</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Templates change presentation only. Your saved content stays the same.</p>
-          </div>
-          <Button type="button" size="icon" variant="ghost" aria-label="Close template gallery" onClick={onClose}><X className="h-5 w-5" /></Button>
-        </div>
-        <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
-          <div className="flex flex-wrap gap-2" aria-label="Filter templates">
-            {templateFilters.map((option) => (
-              <button key={option.key} type="button" aria-pressed={filter === option.key} onClick={() => setFilter(option.key)} className={cn("rounded-full border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500", filter === option.key ? "border-teal-600 bg-teal-50 text-teal-900" : "border-slate-200 text-slate-600 hover:border-slate-400")}>{option.label}</button>
-            ))}
-          </div>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {templates.map((template) => {
-              const selected = layout.templateKey === template.key;
-              return (
-                <button key={template.key} type="button" aria-label={`Use ${template.name} template`} aria-pressed={selected} onClick={() => { onSelect(template.key); onClose(); }} className={cn("min-w-0 rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500", selected ? "border-teal-600 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
-                  <TemplateThumbnail content={thumbnailContent} layout={layout} templateKey={template.key} />
-                  <div className="mt-3 flex items-start justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-900">{template.name}</span>
-                    {template.atsSafe && <Badge className="shrink-0 border-teal-200 bg-teal-50 text-[10px] text-teal-800">ATS-safe</Badge>}
-                  </div>
-                  {!template.atsSafe && <p className="mt-1 text-[11px] text-amber-700">Two-column layout — review ATS compatibility.</p>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const accentOptions: Array<{ key: BuilderLayout["accentColor"]; name: string; swatch: string }> = [
-  { key: "navy", name: "Navy", swatch: "bg-slate-950" },
-  { key: "teal", name: "Teal", swatch: "bg-teal-600" },
-  { key: "slate", name: "Slate", swatch: "bg-slate-500" },
-  { key: "burgundy", name: "Burgundy", swatch: "bg-rose-900" },
-  { key: "forest", name: "Forest", swatch: "bg-emerald-800" }
-];
-
-const sectionTitles: Record<string, string> = {
-  summary: "Summary",
-  experience: "Experience",
-  education: "Education",
-  skills: "Skills",
-  projects: "Projects",
-  certifications: "Certifications",
-  awards: "Awards",
-  languages: "Languages"
-};
-
-const typographyOptions: Array<{ key: BuilderLayout["typographyKey"]; name: string }> = FONTS.map(({ key, label }) => ({ key, name: label }));
-
-const densityOptions: Array<{ key: BuilderLayout["densityKey"]; name: string; glyphClass: string }> = [
-  { key: "compact", name: "Small", glyphClass: "text-base" },
-  { key: "comfortable", name: "Normal", glyphClass: "text-xl" },
-  { key: "airy", name: "Large", glyphClass: "text-2xl" }
-];
-
-type SpacingField = "sectionSpacing" | "paragraphSpacing" | "lineSpacing";
-
-const spacingControls: Record<SpacingField, { label: string; min: number; max: number; step: number; defaultValue: number }> = {
-  sectionSpacing: { label: "Section spacing", min: 8, max: 28, step: 1, defaultValue: 16 },
-  paragraphSpacing: { label: "Paragraph spacing", min: 0, max: 10, step: 0.5, defaultValue: 4 },
-  lineSpacing: { label: "Line spacing", min: 1.1, max: 1.8, step: 0.05, defaultValue: 1.35 }
-};
-
-function formatSpacingValue(key: SpacingField, value: number) {
-  const formatted = Number(value.toFixed(2)).toString();
-  return key === "lineSpacing" ? formatted : `${formatted} pt`;
-}
-
-function SpacingRange({ id, field, value, onValueChange, onValueCommit }: { id: string; field: SpacingField; value: number; onValueChange: (value: number) => void; onValueCommit: (value: number) => void }) {
-  const control = spacingControls[field];
-  const updateValue = (values: number[], callback: (value: number) => void) => callback(values[0] ?? value);
-  return <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label htmlFor={id}>{control.label}</Label><div className="flex items-center gap-2"><span className="whitespace-nowrap text-xs font-medium text-slate-700">{formatSpacingValue(field, value)}</span><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => { onValueChange(control.defaultValue); onValueCommit(control.defaultValue); }}>Reset</Button></div></div><Slider id={id} min={control.min} max={control.max} step={control.step} value={[value]} onValueChange={(values) => updateValue(values, onValueChange)} onValueCommit={(values) => updateValue(values, onValueCommit)} aria-label={control.label} aria-valuetext={formatSpacingValue(field, value)} /><div className="flex justify-between gap-2 text-[11px] text-muted-foreground"><span>{formatSpacingValue(field, control.min)}</span><span>{formatSpacingValue(field, control.max)}</span></div></div>;
-}
-
 function renderBuilderPlainText(content: BuilderContent, layout: BuilderLayout) {
   const lines = [content.contact.name, content.contact.headline, [content.contact.country, content.contact.city, content.contact.postcode].filter(isPopulated).join(", ") || content.contact.location, content.contact.phone, content.contact.email].filter(isPopulated);
   for (const section of buildBuilderPreviewSections(content, layout.sectionOrder)) {
@@ -1008,14 +814,10 @@ function downloadBuilderBlob(blob: Blob, fileName: string) {
 }
 
 function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, setLayout, issues, validationPending, validationError, health, healthStale, healthLoading, onValidateNow, onFocusIssue, onSaveNow, onFinish }: { resumeId: string; resumeName: string; content: BuilderContent; updateContent: (updater: (current: BuilderContent) => BuilderContent) => void; layout: BuilderLayout; setLayout: (layout: BuilderLayout) => void; issues: BuilderResumeIssue[]; validationPending: boolean; validationError: string | null; health?: BuilderResumeHealth; healthStale: boolean; healthLoading: boolean; onValidateNow: (content: BuilderContent) => Promise<BuilderResumeIssue[]>; onFocusIssue: (issue: BuilderResumeIssue) => void; onSaveNow: () => Promise<unknown>; onFinish: () => void }) {
-  const [draggedSection, setDraggedSection] = useState<string | null>(null);
-  const [dragOverSection, setDragOverSection] = useState<string | null>(null);
   const [liveLayout, setLiveLayout] = useState<BuilderLayout | null>(null);
-  const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
   const [pdfExporting, setPdfExporting] = useState(false);
   const [pdfExportError, setPdfExportError] = useState<string | null>(null);
   const [pendingExport, setPendingExport] = useState<"text" | "pdf" | null>(null);
-  const closeTemplateDialog = useCallback(() => setTemplateDialogOpen(false), []);
   const saveVersion = useMutation({
     mutationFn: async () => {
       await onSaveNow();
@@ -1067,66 +869,7 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
     setPendingExport(null);
     if (kind) void performExport(kind);
   };
-  const updateLayout = <K extends keyof BuilderLayout>(key: K, value: BuilderLayout[K]) => { setLiveLayout(null); setLayout({ ...layout, [key]: value }); };
-  const previewSpacing = (key: SpacingField, value: number) => setLiveLayout((current) => ({ ...(current ?? layout), [key]: value }));
-  const commitSpacing = (key: SpacingField, value: number) => { setLiveLayout(null); setLayout({ ...(liveLayout ?? layout), [key]: value }); };
   const pageMargin = (liveLayout ?? layout).pageMargin ?? DEFAULT_PAGE_MARGIN;
-  const previewPageMargin = (axis: "vertical" | "horizontal", value: number) => {
-    const base = (liveLayout ?? layout).pageMargin ?? DEFAULT_PAGE_MARGIN;
-    setLiveLayout({
-      ...(liveLayout ?? layout),
-      pageMargin: axis === "vertical"
-        ? { ...base, top: value, bottom: value }
-        : { ...base, left: value, right: value }
-    });
-  };
-  const commitPageMargin = (axis: "vertical" | "horizontal", value: number) => {
-    const base = (liveLayout ?? layout).pageMargin ?? DEFAULT_PAGE_MARGIN;
-    setLiveLayout(null);
-    setLayout({
-      ...(liveLayout ?? layout),
-      pageMargin: axis === "vertical"
-        ? { ...base, top: value, bottom: value }
-        : { ...base, left: value, right: value }
-    });
-  };
-  const visibleSectionKeys = buildBuilderPreviewSections(content, layout.sectionOrder).map((section) => section.key);
-  const sectionLabel = (key: string) => key.startsWith("custom:")
-    ? content.customSections.find((section) => `custom:${section.id}` === key)?.title || "Custom section"
-    : sectionTitles[key] ?? key;
-  const replaceVisibleSectionOrder = (visibleOrder: string[]) => {
-    const savedOrder = layout.sectionOrder.filter((key) => key !== "customSections");
-    for (const key of visibleSectionKeys) if (key.startsWith("custom:") && !savedOrder.includes(key)) savedOrder.push(key);
-    const visible = new Set(visibleSectionKeys);
-    let index = 0;
-    return savedOrder.map((key) => visible.has(key) ? visibleOrder[index++] ?? key : key);
-  };
-  const moveSection = (key: string, direction: -1 | 1) => {
-    const index = visibleSectionKeys.indexOf(key);
-    const target = index + direction;
-    if (index < 0 || target < 0 || target >= visibleSectionKeys.length) return;
-    const nextVisible = [...visibleSectionKeys];
-    [nextVisible[index], nextVisible[target]] = [nextVisible[target]!, nextVisible[index]!];
-    setLiveLayout(null);
-    setLayout({ ...layout, sectionOrder: replaceVisibleSectionOrder(nextVisible) });
-  };
-  const reorderSection = (fromKey: string, toKey: string) => {
-    if (fromKey === toKey) return;
-    const next = [...visibleSectionKeys];
-    const fromIndex = next.indexOf(fromKey);
-    const toIndex = next.indexOf(toKey);
-    if (fromIndex < 0 || toIndex < 0) return;
-    next.splice(fromIndex, 1);
-    next.splice(toIndex, 0, fromKey);
-    setLiveLayout(null);
-    setLayout({ ...layout, sectionOrder: replaceVisibleSectionOrder(next) });
-  };
-  const currentTemplate = getTemplateDef(layout.templateKey);
-  const thumbnailContent = isResumeMostlyEmpty(content) ? templateSampleContent : content;
-  const selectTemplate = (templateKey: TemplateKey) => {
-    setLiveLayout(null);
-    setLayout({ ...layout, templateKey, atsSafe: getTemplateDef(templateKey).atsSafe });
-  };
   const issueErrorCount = issues.filter((issue) => issue.severity === "error").length;
   const issueGroups = (Object.keys(issueStepTitles) as Array<keyof typeof issueStepTitles>).map((step) => ({
     step,
@@ -1158,122 +901,7 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
       <BuilderFinalizeHealth resumeId={resumeId} content={content} health={health} healthStale={healthStale} healthLoading={healthLoading} onSaveNow={onSaveNow} onFocusIssue={onFocusIssue} />
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(250px,280px)_minmax(0,1fr)_minmax(190px,220px)]">
         <div className="space-y-5">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Design and formatting</CardTitle>
-              <CardDescription>Set the look of your resume.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Tabs defaultValue="template" className="w-full">
-                <TabsList className="grid h-9 w-full grid-cols-3" aria-label="Resume design settings">
-                  <TabsTrigger value="template" className="min-w-0 px-1 text-[11px] sm:px-2 sm:text-xs">Template</TabsTrigger>
-                  <TabsTrigger value="text" className="min-w-0 px-1 text-[11px] sm:px-2 sm:text-xs">Text</TabsTrigger>
-                  <TabsTrigger value="layout" className="min-w-0 px-1 text-[11px] sm:px-2 sm:text-xs">Layout</TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="template" className="space-y-5">
-                  <div className="space-y-3">
-                    <Label>Current template</Label>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-2">
-                      <TemplateThumbnail content={thumbnailContent} layout={layout} templateKey={layout.templateKey} />
-                      <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900">{currentTemplate.name}</p>
-                          <p className="mt-1 text-[11px] text-slate-500">{currentTemplate.atsSafe ? "ATS-safe" : "Review ATS compatibility"}</p>
-                        </div>
-                        <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => setTemplateDialogOpen(true)}>Change template</Button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <Label>Accent color</Label>
-                    <div className="flex flex-wrap gap-2">
-                      {accentOptions.map((option) => (
-                        <button key={option.key} type="button" aria-label={`Use ${option.name} accent`} onClick={() => updateLayout("accentColor", option.key)} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition", layout.accentColor === option.key ? "border-teal-600 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
-                          <span className={cn("h-4 w-4 rounded-full", option.swatch)} />{option.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="text" className="space-y-5">
-                  <div className="space-y-3">
-                    <Label>Font size</Label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {densityOptions.map((option) => (
-                        <button key={option.key} type="button" aria-label={`Use ${option.name.toLowerCase()} font size`} onClick={() => updateLayout("densityKey", option.key)} className={cn("rounded-xl border px-3 py-3 text-center transition", layout.densityKey === option.key ? "border-teal-600 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
-                          <span className={cn("block font-serif font-semibold leading-none", option.glyphClass)}>A</span>
-                          <span className="mt-2 block text-xs font-medium">{option.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="final-typography">Font</Label>
-                    <select id="final-typography" value={layout.typographyKey} onChange={(event) => updateLayout("typographyKey", event.target.value as BuilderLayout["typographyKey"])} className="flex h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring">
-                      {typographyOptions.map((option) => <option key={option.key} value={option.key}>{option.name}</option>)}
-                    </select>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="layout" className="space-y-5">
-                  <div className="space-y-5">
-                    <div className="space-y-2">
-                      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2"><Label htmlFor="final-page-margin-vertical">Top and bottom</Label><div className="flex items-center gap-2"><span className="text-xs font-medium text-slate-700">{pageMargin.top} mm</span><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" aria-label="Reset top and bottom margins" onClick={() => commitPageMargin("vertical", DEFAULT_PAGE_MARGIN.top)}>Reset</Button></div></div>
-                          <Slider id="final-page-margin-vertical" min={10} max={30} step={1} value={[pageMargin.top]} onValueChange={([value]) => previewPageMargin("vertical", value ?? pageMargin.top)} onValueCommit={([value]) => commitPageMargin("vertical", value ?? pageMargin.top)} aria-label="Top and bottom" aria-valuetext={`${pageMargin.top} mm`} />
-                          <div className="flex justify-between text-[11px] text-muted-foreground"><span>10 mm</span><span>30 mm</span></div>
-                        </div>
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2"><Label htmlFor="final-page-margin-horizontal">Left and right</Label><div className="flex items-center gap-2"><span className="text-xs font-medium text-slate-700">{pageMargin.left} mm</span><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" aria-label="Reset left and right margins" onClick={() => commitPageMargin("horizontal", DEFAULT_PAGE_MARGIN.left)}>Reset</Button></div></div>
-                          <Slider id="final-page-margin-horizontal" min={10} max={30} step={1} value={[pageMargin.left]} onValueChange={([value]) => previewPageMargin("horizontal", value ?? pageMargin.left)} onValueCommit={([value]) => commitPageMargin("horizontal", value ?? pageMargin.left)} aria-label="Left and right" aria-valuetext={`${pageMargin.left} mm`} />
-                          <div className="flex justify-between text-[11px] text-muted-foreground"><span>10 mm</span><span>30 mm</span></div>
-                        </div>
-                      </div>
-                    </div>
-                    <SpacingRange id="final-spacing" field="sectionSpacing" value={(liveLayout ?? layout).sectionSpacing} onValueChange={(value) => previewSpacing("sectionSpacing", value)} onValueCommit={(value) => commitSpacing("sectionSpacing", value)} />
-                    <SpacingRange id="final-paragraph-spacing" field="paragraphSpacing" value={(liveLayout ?? layout).paragraphSpacing} onValueChange={(value) => previewSpacing("paragraphSpacing", value)} onValueCommit={(value) => commitSpacing("paragraphSpacing", value)} />
-                    <SpacingRange id="final-line-spacing" field="lineSpacing" value={(liveLayout ?? layout).lineSpacing} onValueChange={(value) => previewSpacing("lineSpacing", value)} onValueCommit={(value) => commitSpacing("lineSpacing", value)} />
-                  </div>
-
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-base">Section order</CardTitle>
-                      <CardDescription>Drag rows to reorder.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-2" role="list" aria-label="Resume section order">
-                      {visibleSectionKeys.map((key, index) => (
-                        <div
-                          key={key}
-                          role="listitem"
-                          draggable
-                          tabIndex={0}
-                          aria-label={`${sectionLabel(key)} section. Drag to reorder.`}
-                          onDragStart={(event) => { setDraggedSection(key); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", key); }}
-                          onDragOver={(event) => { event.preventDefault(); setDragOverSection(key); }}
-                          onDrop={(event) => { event.preventDefault(); reorderSection(draggedSection || event.dataTransfer.getData("text/plain"), key); setDraggedSection(null); setDragOverSection(null); }}
-                          onDragEnd={() => { setDraggedSection(null); setDragOverSection(null); }}
-                          onKeyDown={(event) => { if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return; event.preventDefault(); moveSection(key, event.key === "ArrowUp" ? -1 : 1); }}
-                          className={cn("flex cursor-grab select-none items-center gap-2 rounded-xl border bg-white p-3 outline-none transition duration-200 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-teal-500", dragOverSection === key && draggedSection !== key ? "border-teal-500 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200", draggedSection === key && "opacity-50")}
-                        >
-                          <GripVertical className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
-                          <span className="min-w-0 flex-1 truncate text-sm font-medium" title={sectionLabel(key)}>{sectionLabel(key)}</span>
-                          <div className="flex w-[5.5rem] shrink-0 justify-end gap-1">
-                            <Button type="button" size="icon" variant="ghost" aria-label={`Move ${sectionLabel(key)} up`} onClick={() => moveSection(key, -1)} disabled={index === 0}><ArrowUp className="h-4 w-4" /></Button>
-                            <Button type="button" size="icon" variant="ghost" aria-label={`Move ${sectionLabel(key)} down`} onClick={() => moveSection(key, 1)} disabled={index === visibleSectionKeys.length - 1}><ArrowDown className="h-4 w-4" /></Button>
-                          </div>
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
+          <BuilderFinalizeDesign content={content} layout={layout} setLayout={setLayout} liveLayout={liveLayout} setLiveLayout={setLiveLayout} />
           <BuilderFinalizeSpellcheck
             resumeId={resumeId}
             content={content}
@@ -1307,7 +935,6 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
         </aside>
       </div>
       {pendingExport && <ConfirmDialog open title="Review before exporting?" description={`${issueErrorCount} errors remain. Fix the issues or export this resume anyway.`} cancelLabel="Fix issues" confirmLabel="Export anyway" confirmVariant="default" onCancel={fixFirstIssue} onConfirm={confirmExportAnyway} />}
-      {templateDialogOpen && <TemplateGalleryDialog content={content} layout={layout} onClose={closeTemplateDialog} onSelect={selectTemplate} />}
     </StageIntro>
   );
 }
