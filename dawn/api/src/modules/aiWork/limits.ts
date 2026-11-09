@@ -5,6 +5,60 @@ import { AppError } from "../../utils/errors";
 
 const aiWorkLimit = pLimit(env.AI_WORK_CONCURRENCY);
 const DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const interruptedStatuses: Array<"QUEUED" | "PROCESSING"> = ["QUEUED", "PROCESSING"];
+const interruptedWorkCode = "WORKER_INTERRUPTED";
+
+export async function failInterruptedAiWork() {
+  return prisma.$transaction(async (tx) => {
+    const interruptedAnalyses = await tx.analysis.findMany({
+      where: {
+        status: { in: interruptedStatuses },
+        job: { is: { status: { in: interruptedStatuses } } }
+      },
+      select: { id: true }
+    });
+
+    for (const { id } of interruptedAnalyses) {
+      const analysis = await tx.analysis.updateMany({
+        where: { id, status: { in: interruptedStatuses } },
+        data: { status: "FAILED", errorCode: interruptedWorkCode }
+      });
+      if (analysis.count !== 1) continue;
+
+      const job = await tx.analysisJob.updateMany({
+        where: { analysisId: id, status: { in: interruptedStatuses } },
+        data: { status: "FAILED", lastError: interruptedWorkCode, lockedAt: null }
+      });
+      if (job.count !== 1) {
+        throw new Error("Could not recover the interrupted analysis job consistently.");
+      }
+    }
+
+    const interruptedResumeChecks = await tx.resumeCheck.findMany({
+      where: {
+        status: { in: interruptedStatuses },
+        job: { is: { status: { in: interruptedStatuses } } }
+      },
+      select: { id: true }
+    });
+
+    for (const { id } of interruptedResumeChecks) {
+      const resumeCheck = await tx.resumeCheck.updateMany({
+        where: { id, status: { in: interruptedStatuses } },
+        data: { status: "FAILED", errorCode: interruptedWorkCode }
+      });
+      if (resumeCheck.count !== 1) continue;
+
+      const job = await tx.resumeCheckJob.updateMany({
+        where: { resumeCheckId: id, status: { in: interruptedStatuses } },
+        data: { status: "FAILED", lastError: interruptedWorkCode, lockedAt: null }
+      });
+      if (job.count !== 1) {
+        throw new Error("Could not recover the interrupted resume-check job consistently.");
+      }
+    }
+  });
+}
 
 export async function assertAiDailyQuota(userId: string) {
   const createdAfter = new Date(Date.now() - DAILY_WINDOW_MS);
