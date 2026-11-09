@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { AlertTriangle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -11,6 +11,7 @@ type ConfirmDialogProps = {
   pendingLabel?: string;
   confirmVariant?: "default" | "destructive";
   pending?: boolean;
+  fallbackFocusId?: string;
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -24,29 +25,60 @@ export function ConfirmDialog({
   pendingLabel = "Removing...",
   confirmVariant = "destructive",
   pending = false,
+  fallbackFocusId,
   onCancel,
   onConfirm
 }: ConfirmDialogProps) {
-  useEffect(() => {
-    if (!open) return;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !pending) onCancel();
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onCancel, open, pending]);
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
-  if (!open) return null;
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+
+    const activeElement = document.activeElement;
+    returnFocusRef.current = activeElement instanceof HTMLElement ? activeElement : null;
+    dialog.showModal();
+    const initialFocus = dialog.querySelector<HTMLElement>("[data-dialog-autofocus]")
+      ?? dialog.querySelector<HTMLElement>("button:not(:disabled)");
+    (initialFocus ?? dialog).focus();
+
+    return () => {
+      if (dialog.open) dialog.close();
+
+      const returnFocus = returnFocusRef.current;
+      queueMicrotask(() => {
+        if (dialog.open) return;
+        const target = returnFocus?.isConnected
+          ? returnFocus
+          : fallbackFocusId
+            ? document.getElementById(fallbackFocusId)
+            : null;
+        if (target instanceof HTMLElement) target.focus();
+        if (returnFocusRef.current === returnFocus) returnFocusRef.current = null;
+      });
+    };
+  }, [fallbackFocusId, open]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) onCancel(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-950/20">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"><AlertTriangle className="h-5 w-5" /></div><div><h2 id="confirm-dialog-title" className="font-semibold text-slate-950">{title}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p></div></div>
-          <Button type="button" variant="ghost" size="icon" aria-label="Close dialog" disabled={pending} onClick={onCancel}><X className="h-4 w-4" /></Button>
+    <dialog
+      ref={dialogRef}
+      tabIndex={-1}
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center overflow-hidden border-0 bg-transparent p-0 backdrop:bg-slate-950/45 backdrop:backdrop-blur-sm"
+      onCancel={(event) => { event.preventDefault(); if (!pending) onCancel(); }}
+    >
+      <div className="flex h-full w-full items-center justify-center p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) onCancel(); }}>
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-950/20">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600"><AlertTriangle className="h-5 w-5" /></div><div><h2 id={titleId} className="font-semibold text-slate-950">{title}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p></div></div>
+            <Button type="button" variant="ghost" size="icon" aria-label="Close dialog" disabled={pending} onClick={onCancel}><X className="h-4 w-4" /></Button>
+          </div>
+          <div className="mt-6 flex justify-end gap-2"><Button type="button" variant="ghost" data-dialog-autofocus onClick={onCancel} disabled={pending}>{cancelLabel}</Button><Button type="button" variant={confirmVariant} onClick={onConfirm} disabled={pending}>{pending ? pendingLabel : confirmLabel}</Button></div>
         </div>
-        <div className="mt-6 flex justify-end gap-2"><Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>{cancelLabel}</Button><Button type="button" variant={confirmVariant} onClick={onConfirm} disabled={pending}>{pending ? pendingLabel : confirmLabel}</Button></div>
       </div>
-    </div>
+    </dialog>
   );
 }

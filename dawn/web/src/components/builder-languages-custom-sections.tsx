@@ -108,9 +108,9 @@ export function BuilderLanguagesCustomSections({
             <Button type="button" size="sm" variant="outline" onClick={() => addCustomEntry(section)}><Plus className="h-4 w-4" /> Add entry</Button>
           </CardContent>}
         </Card>)}
-        {content.customSections.length < 3 && <Button type="button" variant="outline" onClick={addCustomSection}><Plus className="h-4 w-4" /> Add custom section</Button>}
+        {content.customSections.length < 3 && <Button id="add-custom-section-button" type="button" variant="outline" onClick={addCustomSection}><Plus className="h-4 w-4" /> Add custom section</Button>}
       </CardContent>
     </Card>
-    <ConfirmDialog open={pendingDeleteCustom !== null} title="Remove custom section?" description="This removes the section and all of its entries from the resume." confirmLabel="Remove section" onCancel={() => setPendingDeleteCustom(null)} onConfirm={() => pendingDeleteCustom && deleteCustomSection(pendingDeleteCustom)} />
+    <ConfirmDialog open={pendingDeleteCustom !== null} fallbackFocusId="add-custom-section-button" title="Remove custom section?" description="This removes the section and all of its entries from the resume." confirmLabel="Remove section" onCancel={() => setPendingDeleteCustom(null)} onConfirm={() => pendingDeleteCustom && deleteCustomSection(pendingDeleteCustom)} />
   </div>;
 }

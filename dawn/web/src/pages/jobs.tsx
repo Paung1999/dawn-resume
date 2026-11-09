@@ -62,7 +62,7 @@ export function JobsPage() {
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div><p className="eyebrow">Target roles</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Job descriptions</h1><p className="mt-2 text-muted-foreground">Save the roles you care about, then compare your resume against the real language.</p></div>
-        <Button onClick={() => setShowCreate((value) => !value)}><Plus className="h-4 w-4" /> Add job description</Button>
+        <Button id="add-job-description-button" onClick={() => setShowCreate((value) => !value)}><Plus className="h-4 w-4" /> Add job description</Button>
       </div>
 
       {showCreate && (
@@ -107,7 +107,7 @@ export function JobsPage() {
             ))}
           </div>
         ) : <Card><CardContent className="py-16 text-center"><BriefcaseBusiness className="mx-auto h-8 w-8 text-slate-400" /><p className="mt-4 font-medium">No job descriptions yet</p><p className="mt-1 text-sm text-muted-foreground">Save one to run a tailored ATS check.</p><Button className="mt-5" onClick={() => setShowCreate(true)}>Add a job description</Button></CardContent></Card>}
-      <ConfirmDialog open={Boolean(pendingDelete)} title="Remove this job description?" description={pendingDelete ? `“${pendingDelete.title}” and analyses that used this job description will be permanently removed.` : ""} confirmLabel="Remove job" pending={remove.isPending} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />
+      <ConfirmDialog open={Boolean(pendingDelete)} fallbackFocusId="add-job-description-button" title="Remove this job description?" description={pendingDelete ? `“${pendingDelete.title}” and analyses that used this job description will be permanently removed.` : ""} confirmLabel="Remove job" pending={remove.isPending} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />
     </div>
   );
 }

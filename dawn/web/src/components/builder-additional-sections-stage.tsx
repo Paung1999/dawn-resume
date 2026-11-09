@@ -153,7 +153,7 @@ export function BuilderAdditionalSectionsStage({
           const countLabel = `${section.count} ${section.count === 1 ? "entry" : "entries"}`;
           return <Card key={section.key} className="border-slate-200">
             <CardHeader className="flex-row items-center justify-between gap-4 pb-4">
-              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpenSection(isOpen ? null : section.key)} aria-expanded={isOpen}>
+              <button id={`additional-section-toggle-${section.key}`} type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpenSection(isOpen ? null : section.key)} aria-expanded={isOpen}>
                 <CardTitle className="flex items-center gap-2 text-base">{section.title}<Badge className="border-slate-200 bg-slate-50 text-slate-600">{countLabel}</Badge></CardTitle>
                 <CardDescription className="mt-1">{section.description}</CardDescription>
               </button>
@@ -198,7 +198,7 @@ export function BuilderAdditionalSectionsStage({
         })}
       </div>
       <BuilderLanguagesCustomSections content={content} updateContent={updateContent} layout={layout} setLayout={setLayout} focusRequest={focusRequest} />
-      <ConfirmDialog open={pendingRemoval !== null} title={`Remove ${sections.find((section) => section.key === pendingRemoval)?.title ?? "section"}?`} description="This removes every saved entry in this section from your resume." confirmLabel="Remove section" onCancel={() => setPendingRemoval(null)} onConfirm={() => { if (pendingRemoval) clearSection(pendingRemoval); }} />
+      <ConfirmDialog open={pendingRemoval !== null} fallbackFocusId={pendingRemoval ? `additional-section-toggle-${pendingRemoval}` : undefined} title={`Remove ${sections.find((section) => section.key === pendingRemoval)?.title ?? "section"}?`} description="This removes every saved entry in this section from your resume." confirmLabel="Remove section" onCancel={() => setPendingRemoval(null)} onConfirm={() => { if (pendingRemoval) clearSection(pendingRemoval); }} />
     </div>
   );
 }
