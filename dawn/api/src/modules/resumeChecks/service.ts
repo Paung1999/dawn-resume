@@ -7,33 +7,33 @@ import { combineResumeHealthScoring } from "../../services/resumeChecker/analysi
 import { AppError } from "../../utils/errors";
 
 export async function processResumeCheck(resumeCheckId: string) {
-  const claim = await prisma.resumeCheck.updateMany({
-    where: { id: resumeCheckId, status: "QUEUED" },
-    data: { status: "PROCESSING", startedAt: new Date(), errorCode: null }
-  });
-  if (claim.count !== 1) return;
-
-  const jobClaim = await prisma.resumeCheckJob.updateMany({
-    where: { resumeCheckId, status: "QUEUED" },
-    data: { status: "PROCESSING", attempts: { increment: 1 }, lockedAt: new Date() }
-  });
-  if (jobClaim.count !== 1) return;
-
-  const check = await prisma.resumeCheck.findUnique({
-    where: { id: resumeCheckId },
-    include: {
-      resumeVersion: true,
-      resume: {
-        include: {
-          files: { orderBy: { createdAt: "desc" }, take: 1 }
-        }
-      },
-      job: true
-    }
-  });
-  if (!check || check.status !== "PROCESSING") return;
-
   try {
+    const claim = await prisma.resumeCheck.updateMany({
+      where: { id: resumeCheckId, status: "QUEUED" },
+      data: { status: "PROCESSING", startedAt: new Date(), errorCode: null }
+    });
+    if (claim.count !== 1) return;
+
+    const jobClaim = await prisma.resumeCheckJob.updateMany({
+      where: { resumeCheckId, status: "QUEUED" },
+      data: { status: "PROCESSING", attempts: { increment: 1 }, lockedAt: new Date() }
+    });
+    if (jobClaim.count !== 1) return;
+
+    const check = await prisma.resumeCheck.findUnique({
+      where: { id: resumeCheckId },
+      include: {
+        resumeVersion: true,
+        resume: {
+          include: {
+            files: { orderBy: { createdAt: "desc" }, take: 1 }
+          }
+        },
+        job: true
+      }
+    });
+    if (!check || check.status !== "PROCESSING") return;
+
     const file = check.resume.files[0];
     const deterministic = runResumeCheckerScoring(check.resumeVersion.plainText, {
       sourceType: check.resume.sourceType,
@@ -86,15 +86,19 @@ export async function processResumeCheck(resumeCheckId: string) {
     ]);
   } catch (error) {
     const code = error instanceof AppError ? error.code : "RESUME_CHECK_FAILED";
-    await prisma.$transaction([
-      prisma.resumeCheck.updateMany({
-        where: { id: resumeCheckId, status: "PROCESSING" },
-        data: { status: "FAILED", errorCode: code }
-      }),
-      prisma.resumeCheckJob.updateMany({
-        where: { resumeCheckId, status: "PROCESSING" },
-        data: { status: "FAILED", lastError: code, lockedAt: null }
-      })
-    ]);
+    try {
+      await prisma.$transaction([
+        prisma.resumeCheck.updateMany({
+          where: { id: resumeCheckId, status: { in: ["QUEUED", "PROCESSING"] } },
+          data: { status: "FAILED", errorCode: code }
+        }),
+        prisma.resumeCheckJob.updateMany({
+          where: { resumeCheckId, status: { in: ["QUEUED", "PROCESSING"] } },
+          data: { status: "FAILED", lastError: code, lockedAt: null }
+        })
+      ]);
+    } catch (markFailedError) {
+      console.error("Failed to mark resume check as failed", { resumeCheckId, error: markFailedError });
+    }
   }
 }

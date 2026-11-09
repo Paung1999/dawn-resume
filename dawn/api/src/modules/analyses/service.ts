@@ -6,25 +6,25 @@ import { runDeterministicScoring } from "../../services/analysis/scoring";
 import { AppError } from "../../utils/errors";
 
 export async function processAnalysis(analysisId: string) {
-  const claim = await prisma.analysis.updateMany({
-    where: { id: analysisId, status: "QUEUED" },
-    data: { status: "PROCESSING", startedAt: new Date(), errorCode: null }
-  });
-  if (claim.count !== 1) return;
-
-  const jobClaim = await prisma.analysisJob.updateMany({
-    where: { analysisId, status: "QUEUED" },
-    data: { status: "PROCESSING", attempts: { increment: 1 }, lockedAt: new Date() }
-  });
-  if (jobClaim.count !== 1) return;
-
-  const analysis = await prisma.analysis.findUnique({
-    where: { id: analysisId },
-    include: { resumeVersion: true, jobDescription: true, job: true }
-  });
-  if (!analysis || analysis.status !== "PROCESSING") return;
-
   try {
+    const claim = await prisma.analysis.updateMany({
+      where: { id: analysisId, status: "QUEUED" },
+      data: { status: "PROCESSING", startedAt: new Date(), errorCode: null }
+    });
+    if (claim.count !== 1) return;
+
+    const jobClaim = await prisma.analysisJob.updateMany({
+      where: { analysisId, status: "QUEUED" },
+      data: { status: "PROCESSING", attempts: { increment: 1 }, lockedAt: new Date() }
+    });
+    if (jobClaim.count !== 1) return;
+
+    const analysis = await prisma.analysis.findUnique({
+      where: { id: analysisId },
+      include: { resumeVersion: true, jobDescription: true, job: true }
+    });
+    if (!analysis || analysis.status !== "PROCESSING") return;
+
     const deterministic = runDeterministicScoring(
       analysis.resumeVersion.plainText,
       analysis.jobDescription.normalizedText
@@ -75,16 +75,20 @@ export async function processAnalysis(analysisId: string) {
     ]);
   } catch (error) {
     const code = error instanceof AppError ? error.code : "ANALYSIS_FAILED";
-    await prisma.$transaction([
-      prisma.analysis.updateMany({
-        where: { id: analysisId, status: "PROCESSING" },
-        data: { status: "FAILED", errorCode: code }
-      }),
-      prisma.analysisJob.updateMany({
-        where: { analysisId, status: "PROCESSING" },
-        data: { status: "FAILED", lastError: code, lockedAt: null }
-      })
-    ]);
+    try {
+      await prisma.$transaction([
+        prisma.analysis.updateMany({
+          where: { id: analysisId, status: { in: ["QUEUED", "PROCESSING"] } },
+          data: { status: "FAILED", errorCode: code }
+        }),
+        prisma.analysisJob.updateMany({
+          where: { analysisId, status: { in: ["QUEUED", "PROCESSING"] } },
+          data: { status: "FAILED", lastError: code, lockedAt: null }
+        })
+      ]);
+    } catch (markFailedError) {
+      console.error("Failed to mark analysis as failed", { analysisId, error: markFailedError });
+    }
   }
 }
 
