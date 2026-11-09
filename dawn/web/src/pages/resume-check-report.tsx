@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -327,6 +328,7 @@ function WhatResumeCommunicates({ data, semantic, recommendations }: { data: Res
 export function ResumeCheckReportPage() {
   const { resumeCheckId } = useParams();
   const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState("");
   const check = useQuery({
     queryKey: ["resume-check", resumeCheckId],
     queryFn: () => api.getResumeCheck(resumeCheckId!),
@@ -339,12 +341,22 @@ export function ResumeCheckReportPage() {
 
   const retry = useMutation({
     mutationFn: () => api.retryResumeCheck(resumeCheckId!),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["resume-check", resumeCheckId] })
+    onMutate: () => setActionError(""),
+    onSuccess: () => {
+      setActionError("");
+      return queryClient.invalidateQueries({ queryKey: ["resume-check", resumeCheckId] });
+    },
+    onError: () => setActionError("Could not retry this resume check. Please try again.")
   });
 
   const cancel = useMutation({
     mutationFn: () => api.cancelResumeCheck(resumeCheckId!),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["resume-check", resumeCheckId] })
+    onMutate: () => setActionError(""),
+    onSuccess: () => {
+      setActionError("");
+      return queryClient.invalidateQueries({ queryKey: ["resume-check", resumeCheckId] });
+    },
+    onError: () => setActionError("Could not cancel this resume check. Please try again.")
   });
 
   if (check.isLoading) return <div className="py-20 text-center text-sm text-muted-foreground">Loading your resume report...</div>;
@@ -370,6 +382,8 @@ export function ResumeCheckReportPage() {
         </div>
         <Badge className={data.status === "COMPLETED" ? "w-fit border-teal-200 bg-teal-50 px-3 py-1.5 text-teal-700" : data.status === "FAILED" ? "w-fit border-red-200 bg-red-50 px-3 py-1.5 text-red-700" : "w-fit border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-600"}>{data.status.toLowerCase()}</Badge>
       </div>
+
+      {actionError && <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{actionError}</div>}
 
       {isRunning ? <Card className="border-teal-200 bg-teal-50/50"><CardContent className="flex flex-col items-center justify-center py-24 text-center"><CircleDashed className="h-10 w-10 animate-spin text-teal-600" /><h2 className="mt-5 text-xl font-semibold">Reading the details</h2><p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">dawn is checking document structure, data identification, language, achievements, and skills. This page updates automatically.</p><Button className="mt-6" variant="outline" onClick={() => cancel.mutate()} disabled={data.status !== "QUEUED" || cancel.isPending}>{cancel.isPending ? "Cancelling..." : "Cancel check"}</Button></CardContent></Card> : data.status === "FAILED" ? <Card className="border-red-200 bg-red-50"><CardContent className="py-12 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-red-500" /><h2 className="mt-4 text-xl font-semibold text-red-950">The analysis did not finish</h2><p className="mt-2 text-sm text-red-800/80">Error code: {data.errorCode || "RESUME_CHECK_FAILED"}. You can retry after checking your AI provider configuration.</p><Button className="mt-5" variant="outline" onClick={() => retry.mutate()} disabled={retry.isPending}><RefreshCw className="h-4 w-4" />{retry.isPending ? "Retrying..." : "Retry check"}</Button></CardContent></Card> : data.status === "CANCELLED" ? <Card><CardContent className="py-12 text-center"><p className="font-medium">This check was cancelled.</p><Link to="/app/checker" className="mt-5 inline-block"><Button variant="outline">Start another check</Button></Link></CardContent></Card> : (() => {
         const sections = sectionMeta.map((meta) => ({ meta, section: data[meta.key] })).filter((item): item is { meta: SectionMeta; section: ResumeCheckSection } => Boolean(item.section));
