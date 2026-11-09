@@ -88,7 +88,7 @@ export function AppShell() {
             <div className="rounded-lg bg-slate-950 px-2 py-1">
               <DawnLogo className="block w-20" />
             </div>
-            <Button variant="ghost" size="sm" onClick={handleLogout}>
+            <Button aria-label="Sign out" variant="ghost" size="sm" onClick={handleLogout}>
               <LogOut className="h-4 w-4" />
             </Button>
           </header>
