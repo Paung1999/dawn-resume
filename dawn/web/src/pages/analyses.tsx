@@ -4,6 +4,7 @@ import { ArrowUpRight, Radar } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { formatDate, scoreLabel } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -18,7 +19,14 @@ export function AnalysesPage() {
         <CardHeader><CardTitle>All checks</CardTitle><CardDescription>Every result is tied to a specific resume version and job description.</CardDescription></CardHeader>
         <CardContent>
           {analyses.isLoading ? <p className="text-sm text-muted-foreground">Loading analysis history...</p> :
-            analyses.data?.length ? (
+            analyses.isError ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center" role="alert">
+                <p className="text-sm text-red-700">Could not load analysis history.</p>
+                <Button type="button" variant="outline" size="sm" disabled={analyses.isFetching} onClick={() => void analyses.refetch()}>
+                  {analyses.isFetching ? "Retrying..." : "Retry"}
+                </Button>
+              </div>
+            ) : analyses.data?.length ? (
               <div className="divide-y">
                 {analyses.data.map((analysis) => (
                   <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex flex-col gap-4 py-5 transition first:pt-0 last:pb-0 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between">

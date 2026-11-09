@@ -13,7 +13,7 @@ export function DashboardPage() {
   const [searchParams] = useSearchParams();
   const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: api.listAnalyses });
 
-  const latest = analyses.data?.[0];
+  const latest = analyses.isError ? undefined : analyses.data?.[0];
   const completed = analyses.data?.filter((analysis) => analysis.status === "COMPLETED").length || 0;
 
   return (
@@ -33,16 +33,16 @@ export function DashboardPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
-          <CardHeader className="pb-3"><CardDescription>Analyses tracked</CardDescription><CardTitle className="metric-number">{analyses.data?.length ?? "—"}</CardTitle></CardHeader>
+          <CardHeader className="pb-3"><CardDescription>Analyses tracked</CardDescription><CardTitle className="metric-number">{analyses.isError ? "—" : analyses.data?.length ?? "—"}</CardTitle></CardHeader>
           <CardContent><p className="text-sm text-muted-foreground">Review the latest signals from your resume checks.</p></CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-3"><CardDescription>Checks completed</CardDescription><CardTitle className="metric-number">{analyses.isLoading ? "—" : completed}</CardTitle></CardHeader>
+          <CardHeader className="pb-3"><CardDescription>Checks completed</CardDescription><CardTitle className="metric-number">{analyses.isLoading || analyses.isError ? "—" : completed}</CardTitle></CardHeader>
           <CardContent><p className="text-sm text-muted-foreground">Each check combines ATS signals with AI review.</p></CardContent>
         </Card>
         <Card className="border-teal-200 bg-teal-50/60">
           <CardHeader className="pb-3"><CardDescription>Latest score</CardDescription><CardTitle className="metric-number text-teal-950">{latest?.overallScore ?? "—"}</CardTitle></CardHeader>
-          <CardContent><p className="text-sm text-teal-900/70">{latest ? scoreLabel(latest.overallScore) : "Run your first check to see a score."}</p></CardContent>
+          <CardContent><p className="text-sm text-teal-900/70">{analyses.isError ? "Could not load your latest score." : latest ? scoreLabel(latest.overallScore) : "Run your first check to see a score."}</p></CardContent>
         </Card>
       </div>
 
@@ -54,7 +54,14 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent>
             {analyses.isLoading ? <p className="text-sm text-muted-foreground">Loading analysis history...</p> :
-              analyses.data?.length ? (
+              analyses.isError ? (
+                <div className="flex flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center" role="alert">
+                  <p className="text-sm text-red-700">Could not load recent analysis.</p>
+                  <Button type="button" variant="outline" size="sm" disabled={analyses.isFetching} onClick={() => void analyses.refetch()}>
+                    {analyses.isFetching ? "Retrying..." : "Retry"}
+                  </Button>
+                </div>
+              ) : analyses.data?.length ? (
                 <div className="divide-y">
                   {analyses.data.slice(0, 4).map((analysis) => (
                     <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0 hover:bg-slate-50">

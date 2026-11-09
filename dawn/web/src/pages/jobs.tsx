@@ -80,7 +80,14 @@ export function JobsPage() {
       )}
 
       {jobs.isLoading ? <p className="text-sm text-muted-foreground">Loading job descriptions...</p> :
-        jobs.data?.length ? (
+        jobs.isError ? (
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center" role="alert">
+            <p className="text-sm text-red-700">Could not load job descriptions.</p>
+            <Button type="button" variant="outline" size="sm" disabled={jobs.isFetching} onClick={() => void jobs.refetch()}>
+              {jobs.isFetching ? "Retrying..." : "Retry"}
+            </Button>
+          </div>
+        ) : jobs.data?.length ? (
           <div className="grid gap-4 md:grid-cols-2">
             {jobs.data.map((job) => (
               <Card key={job.id}>
