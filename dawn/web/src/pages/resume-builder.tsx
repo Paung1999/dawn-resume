@@ -10,13 +10,11 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Download,
   Eye,
   FilePlus2,
   Lightbulb,
   Loader2,
   Plus,
-  Printer,
   RefreshCw,
   Save,
   Sparkles,
@@ -24,8 +22,9 @@ import {
   X
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { BuilderResumePaper, buildBuilderPreviewSections } from "@/components/builder-resume-paper";
+import { BuilderResumePaper } from "@/components/builder-resume-paper";
 import { BuilderAdditionalSectionsStage } from "@/components/builder-additional-sections-stage";
+import { BuilderFinalizeActions } from "@/components/builder-finalize-actions";
 import { BuilderFinalizeDesign, accentOptions } from "@/components/builder-finalize-design";
 import { BuilderFinalizeHealth } from "@/components/builder-finalize-health";
 import { issueStepTitles } from "@/components/builder-finalize-helpers";
@@ -51,7 +50,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 type StageKey = "heading" | "education" | "experience" | "skills" | "additional" | "summary" | "finalize";
 type FoundationStage = "heading" | "education" | "experience";
@@ -781,94 +779,8 @@ function SummaryStage({ resumeId, content, updateContent, errors, language }: { 
   return <StageIntro eyebrow="Step 6 of 7" title="Tell us about your background" description="Write a concise introduction that connects your strengths to the work you want to do next." tip="Aim for two to four sentences. Specific evidence is more useful than a list of general adjectives." errors={errors}><div className="space-y-5"><Card><CardHeader><CardTitle className="text-base">Your professional summary</CardTitle><CardDescription>This is saved as your resume content. AI drafts remain separate until you explicitly use one.</CardDescription></CardHeader><CardContent><Textarea id="builder-summary" className="min-h-44" value={content.summary} onChange={(event) => updateContent((current) => ({ ...current, summary: event.target.value }))} placeholder="Write a short introduction about your role, strengths, and the value you bring..." spellCheck lang={language} /><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">{content.summary.trim().length} characters</p><Button type="button" variant="outline" disabled={suggestions.isPending} onClick={() => suggestions.mutate()}><Sparkles className="h-4 w-4" />{suggestions.isPending ? "Drafting..." : "Suggest summaries"}</Button></div></CardContent></Card>{suggestions.error && <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">Summary suggestions are unavailable right now. You can write and save your own summary.</div>}{dialogOpen && suggestions.data && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation"><div ref={dialogRef} tabIndex={-1} className="max-h-[min(760px,90vh)] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="summary-dialog-title"><div className="flex items-start justify-between gap-4"><div><p className="eyebrow">AI assistance</p><h2 id="summary-dialog-title" className="mt-2 text-xl font-semibold">Drafts based on your saved experience</h2><p className="mt-2 text-sm text-muted-foreground">{assistanceNotice}</p></div><Button type="button" size="icon" variant="ghost" aria-label="Close summary suggestions" onClick={() => setDialogOpen(false)}><X className="h-5 w-5" /></Button></div><div className="mt-6 space-y-3">{suggestions.data.drafts.length === 0 ? <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">No grounded summary draft could be built from the saved details. Add supporting experience or skills, or write your own summary here.</p> : suggestions.data.drafts.map((draft) => { const expanded = expandedId === draft.id; const selectedDraft = selectedId === draft.id; return <div key={draft.id} className={cn("rounded-xl border p-4", selectedDraft ? "border-teal-500 bg-teal-50/60 ring-2 ring-teal-100" : "border-slate-200 bg-white")}><div className="flex items-start gap-3"><button type="button" aria-label={`Select ${draft.title}`} aria-pressed={selectedDraft} onClick={() => setSelectedId(draft.id)} className={cn("mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", selectedDraft ? "border-teal-700 bg-teal-700" : "border-slate-400")}>{selectedDraft && <Check className="h-3 w-3 text-white" />}</button><button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setSelectedId(draft.id); setExpandedId(expanded ? null : draft.id); }}><p className="font-medium">{draft.title}</p><p className={cn("mt-2 text-sm leading-6 text-slate-700", !expanded && "line-clamp-2")}>{draft.text}</p>{expanded && <p className="mt-3 text-xs leading-5 text-muted-foreground">Why this draft: {draft.rationale}</p>}</button><Button type="button" size="icon" variant="ghost" aria-label={`${expanded ? "Collapse" : "Expand"} ${draft.title}`} onClick={() => setExpandedId(expanded ? null : draft.id)}>{expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</Button></div></div>; })}</div><div className="mt-6 flex flex-wrap items-center justify-between gap-3"><Button type="button" variant="ghost" onClick={() => setDialogOpen(false)}>I’ll add my own</Button><Button type="button" disabled={!selected} onClick={() => { if (selected) updateContent((current) => ({ ...current, summary: selected.text })); setDialogOpen(false); }}>Use this version</Button></div></div></div>}</div></StageIntro>;
 }
 
-function renderBuilderPlainText(content: BuilderContent, layout: BuilderLayout) {
-  const lines = [content.contact.name, content.contact.headline, [content.contact.country, content.contact.city, content.contact.postcode].filter(isPopulated).join(", ") || content.contact.location, content.contact.phone, content.contact.email].filter(isPopulated);
-  for (const section of buildBuilderPreviewSections(content, layout.sectionOrder)) {
-    lines.push("", section.title);
-    for (const item of section.items) {
-      if (item.title) lines.push(item.title);
-      if (item.subtitle) lines.push(item.subtitle);
-      if (item.meta) lines.push(item.meta);
-      if (item.details) lines.push(item.details);
-      if (item.technologies?.length) lines.push(`Technologies: ${item.technologies.join(", ")}`);
-      for (const bullet of item.bullets ?? []) lines.push(`• ${bullet}`);
-    }
-  }
-  return lines.join("\n").trim();
-}
-
-function downloadBuilderText(content: BuilderContent, layout: BuilderLayout, fileName: string) {
-  const blob = new Blob([renderBuilderPlainText(content, layout)], { type: "text/plain;charset=utf-8" });
-  downloadBuilderBlob(blob, `${fileName.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "resume"}.txt`);
-}
-
-function downloadBuilderBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, setLayout, issues, validationPending, validationError, health, healthStale, healthLoading, onValidateNow, onFocusIssue, onSaveNow, onFinish }: { resumeId: string; resumeName: string; content: BuilderContent; updateContent: (updater: (current: BuilderContent) => BuilderContent) => void; layout: BuilderLayout; setLayout: (layout: BuilderLayout) => void; issues: BuilderResumeIssue[]; validationPending: boolean; validationError: string | null; health?: BuilderResumeHealth; healthStale: boolean; healthLoading: boolean; onValidateNow: (content: BuilderContent) => Promise<BuilderResumeIssue[]>; onFocusIssue: (issue: BuilderResumeIssue) => void; onSaveNow: () => Promise<unknown>; onFinish: () => void }) {
   const [liveLayout, setLiveLayout] = useState<BuilderLayout | null>(null);
-  const [pdfExporting, setPdfExporting] = useState(false);
-  const [pdfExportError, setPdfExportError] = useState<string | null>(null);
-  const [pendingExport, setPendingExport] = useState<"text" | "pdf" | null>(null);
-  const saveVersion = useMutation({
-    mutationFn: async () => {
-      await onSaveNow();
-      return api.createBuilderVersion(resumeId);
-    }
-  });
-  const performPdfExport = async () => {
-    if (pdfExporting) return;
-    setPdfExportError(null);
-    setPdfExporting(true);
-    try {
-      await onSaveNow();
-      const blob = await api.exportBuilderPdf(resumeId);
-      const fileName = `${resumeName.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "resume"}.pdf`;
-      downloadBuilderBlob(blob, fileName);
-    } catch (error) {
-      setPdfExportError(error instanceof ApiError ? error.message : "Could not export this resume as a PDF.");
-    } finally {
-      setPdfExporting(false);
-    }
-  };
-  const performExport = async (kind: "text" | "pdf") => {
-    if (kind === "text") {
-      downloadBuilderText(content, layout, resumeName);
-      return;
-    }
-    await performPdfExport();
-  };
-  const requestExport = async (kind: "text" | "pdf") => {
-    setPdfExportError(null);
-    try {
-      const latestIssues = await onValidateNow(content);
-      if (latestIssues.some((issue) => issue.severity === "error")) {
-        setPendingExport(kind);
-        return;
-      }
-      await performExport(kind);
-    } catch {
-      // The validation panel reports the request error and the export remains available to retry.
-    }
-  };
-  const fixFirstIssue = () => {
-    const firstError = issues.find((issue) => issue.severity === "error");
-    setPendingExport(null);
-    if (firstError) onFocusIssue(firstError);
-  };
-  const confirmExportAnyway = () => {
-    const kind = pendingExport;
-    setPendingExport(null);
-    if (kind) void performExport(kind);
-  };
   const pageMargin = (liveLayout ?? layout).pageMargin ?? DEFAULT_PAGE_MARGIN;
   const issueErrorCount = issues.filter((issue) => issue.severity === "error").length;
   const issueGroups = (Object.keys(issueStepTitles) as Array<keyof typeof issueStepTitles>).map((step) => ({
@@ -920,21 +832,19 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
           issueErrorCount={issueErrorCount}
         />
 
-        <aside className="min-w-0 xl:sticky xl:top-28 xl:col-start-3" aria-label="Resume actions">
-          <div className="flex flex-col items-stretch gap-2 xl:items-end">
-            <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={validationPending} onClick={() => void requestExport("text")}><Download className="h-4 w-4" /> Download text</Button>
-            <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={pdfExporting || validationPending} onClick={() => void requestExport("pdf")}>{pdfExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print / save PDF</Button>
-            <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={saveVersion.isPending} onClick={() => saveVersion.mutate()}>{saveVersion.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save version</Button>
-            <div className="mt-2 w-full border-t border-slate-200 pt-3">
-              <Button className="w-full justify-end rounded-full bg-teal-600 text-white shadow-sm hover:bg-teal-700 hover:text-white" type="button" variant="default" onClick={onFinish}>Finish resume <ArrowRight className="h-4 w-4" /></Button>
-            </div>
-            {saveVersion.isSuccess && <p className="w-full text-right text-xs text-teal-700">Version saved.</p>}
-            {saveVersion.error && <p className="w-full text-right text-xs text-red-700">{saveVersion.error instanceof ApiError ? saveVersion.error.message : "Could not save this version."}</p>}
-            {pdfExportError && <p className="w-full text-right text-xs text-red-700" role="alert">{pdfExportError}</p>}
-          </div>
-        </aside>
+        <BuilderFinalizeActions
+          resumeId={resumeId}
+          resumeName={resumeName}
+          content={content}
+          layout={layout}
+          issues={issues}
+          validationPending={validationPending}
+          onValidateNow={onValidateNow}
+          onFocusIssue={onFocusIssue}
+          onSaveNow={onSaveNow}
+          onFinish={onFinish}
+        />
       </div>
-      {pendingExport && <ConfirmDialog open title="Review before exporting?" description={`${issueErrorCount} errors remain. Fix the issues or export this resume anyway.`} cancelLabel="Fix issues" confirmLabel="Export anyway" confirmVariant="default" onCancel={fixFirstIssue} onConfirm={confirmExportAnyway} />}
     </StageIntro>
   );
 }
