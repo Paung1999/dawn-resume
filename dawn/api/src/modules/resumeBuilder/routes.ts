@@ -438,8 +438,8 @@ router.patch("/:resumeId", asyncHandler(async (req, res) => {
   const plainText = renderResumePlainText(content);
   const resumeHealthCache = prepareBuilderResumeHealthCache(content, resume.resumeHealthCacheJson);
 
-  const updated = await prisma.resume.update({
-    where: { id: resume.id },
+  const [updated] = await prisma.resume.updateManyAndReturn({
+    where: { id: resume.id, userId: req.userId!, updatedAt: resume.updatedAt },
     data: {
       ...(input.name ? { name: input.name } : {}),
       contentJson: jsonValue(content),
@@ -448,6 +448,9 @@ router.patch("/:resumeId", asyncHandler(async (req, res) => {
       plainText
     }
   });
+  if (!updated) {
+    throw new AppError(409, "RESUME_EDIT_CONFLICT", "The resume changed elsewhere. Reload it before saving these edits.");
+  }
 
   res.json({ resume: toResumeResponse(updated) });
 }));
