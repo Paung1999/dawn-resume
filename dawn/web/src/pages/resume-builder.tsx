@@ -27,6 +27,8 @@ import {
 import { api, ApiError } from "@/lib/api";
 import { BuilderResumePaper, buildBuilderPreviewSections } from "@/components/builder-resume-paper";
 import { BuilderAdditionalSectionsStage } from "@/components/builder-additional-sections-stage";
+import { BuilderFinalizeHealth } from "@/components/builder-finalize-health";
+import { issueStepTitles } from "@/components/builder-finalize-helpers";
 import { BuilderFinalizePreview } from "@/components/builder-finalize-preview";
 import { DawnLogo } from "@/components/dawn-logo";
 import { PaperPreview } from "@/components/paper-preview";
@@ -39,7 +41,6 @@ import type {
   BuilderLayout,
   BuilderResumeHealth,
   BuilderResumeIssue,
-  ResumeCheckFinding,
   BuilderSkillGroup,
   BuilderSpellcheckIssue
 } from "@/lib/types";
@@ -217,36 +218,6 @@ function fallbackIssueTarget(issue: BuilderResumeIssue) {
   if (issue.location.step === "additional") return document.querySelector<HTMLElement>("#additional-sections-stage button");
   if (issue.location.step === "summary") return document.getElementById("builder-summary");
   return document.getElementById("builder-headline");
-}
-
-function resumeHealthRecommendationIssue(finding: ResumeCheckFinding, content: BuilderContent): BuilderResumeIssue {
-  const text = `${finding.section} ${finding.title} ${finding.suggestedAction}`.toLowerCase();
-  if (text.includes("summary")) {
-    return { id: `health-${finding.id}`, severity: "warning", rule: "resume-health-recommendation", message: finding.suggestedAction, location: { step: "summary", field: "summary" } };
-  }
-  if (/contact|email|phone/.test(text)) {
-    const title = finding.title.toLowerCase();
-    const field = title.includes("phone") ? "contact.phone" : "contact.email";
-    return { id: `health-${finding.id}`, severity: "warning", rule: "resume-health-recommendation", message: finding.suggestedAction, location: { step: "heading", field } };
-  }
-  if (text.includes("skill")) {
-    const group = content.skills[0];
-    return { id: `health-${finding.id}`, severity: "warning", rule: "resume-health-recommendation", message: finding.suggestedAction, location: { step: "skills", ...(group ? { entryId: group.id } : {}), field: "items[0]" } };
-  }
-  if (/project|certification|award/.test(text)) {
-    if (text.includes("certification")) {
-      const entry = content.certifications[0];
-      return { id: `health-${finding.id}`, severity: "warning", rule: "resume-health-recommendation", message: finding.suggestedAction, location: { step: "additional", ...(entry ? { entryId: entry.id } : {}), field: "name" } };
-    }
-    if (text.includes("award")) {
-      const entry = content.awards[0];
-      return { id: `health-${finding.id}`, severity: "warning", rule: "resume-health-recommendation", message: finding.suggestedAction, location: { step: "additional", ...(entry ? { entryId: entry.id } : {}), field: "title" } };
-    }
-    const entry = content.projects[0];
-    return { id: `health-${finding.id}`, severity: "warning", rule: "resume-health-recommendation", message: finding.suggestedAction, location: { step: "additional", ...(entry ? { entryId: entry.id } : {}), field: "bullets[0]" } };
-  }
-  const entry = content.experience[0];
-  return { id: `health-${finding.id}`, severity: "warning", rule: "resume-health-recommendation", message: finding.suggestedAction, location: { step: "experience", ...(entry ? { entryId: entry.id } : {}), field: "bullets[0]" } };
 }
 
 export function ResumeBuilderStartPage() {
@@ -1174,7 +1145,6 @@ function SpellcheckIssueCard({ issue, field, currentText, onApply, onIgnore, onA
 }
 
 function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, setLayout, issues, validationPending, validationError, health, healthStale, healthLoading, onValidateNow, onFocusIssue, onSaveNow, onFinish }: { resumeId: string; resumeName: string; content: BuilderContent; updateContent: (updater: (current: BuilderContent) => BuilderContent) => void; layout: BuilderLayout; setLayout: (layout: BuilderLayout) => void; issues: BuilderResumeIssue[]; validationPending: boolean; validationError: string | null; health?: BuilderResumeHealth; healthStale: boolean; healthLoading: boolean; onValidateNow: (content: BuilderContent) => Promise<BuilderResumeIssue[]>; onFocusIssue: (issue: BuilderResumeIssue) => void; onSaveNow: () => Promise<unknown>; onFinish: () => void }) {
-  const queryClient = useQueryClient();
   const [draggedSection, setDraggedSection] = useState<string | null>(null);
   const [dragOverSection, setDragOverSection] = useState<string | null>(null);
   const [liveLayout, setLiveLayout] = useState<BuilderLayout | null>(null);
@@ -1182,8 +1152,6 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
   const [pdfExporting, setPdfExporting] = useState(false);
   const [pdfExportError, setPdfExportError] = useState<string | null>(null);
   const [pendingExport, setPendingExport] = useState<"text" | "pdf" | null>(null);
-  const [healthReviewLoading, setHealthReviewLoading] = useState(false);
-  const [healthReviewError, setHealthReviewError] = useState<string | null>(null);
   const [spellcheckState, setSpellcheckState] = useState<"idle" | "loading" | "success" | "unavailable" | "error">("idle");
   const [spellcheckIssues, setSpellcheckIssues] = useState<BuilderSpellcheckIssue[]>([]);
   const [spellcheckSnapshots, setSpellcheckSnapshots] = useState<Record<string, string>>({});
@@ -1219,21 +1187,6 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
       return;
     }
     await performPdfExport();
-  };
-  const runHealthReview = async () => {
-    if (healthReviewLoading) return;
-    setHealthReviewError(null);
-    setHealthReviewLoading(true);
-    try {
-      await onSaveNow();
-      await queryClient.cancelQueries({ queryKey: ["builder-resume-health", resumeId] });
-      const result = await api.checkBuilderResumeHealth(resumeId);
-      queryClient.setQueryData(["builder-resume-health", resumeId], result);
-    } catch (error) {
-      setHealthReviewError(error instanceof ApiError ? error.message : "Could not check resume health. Try again.");
-    } finally {
-      setHealthReviewLoading(false);
-    }
   };
   const requestExport = async (kind: "text" | "pdf") => {
     setPdfExportError(null);
@@ -1429,31 +1382,12 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
     section,
     issues: spellcheckIssueEntries.filter((entry) => entry.field.section === section)
   })).filter((group) => group.issues.length > 0);
-  const issueStepTitles: Record<BuilderResumeIssue["location"]["step"], string> = {
-    heading: "Heading",
-    education: "Education",
-    experience: "Experience",
-    skills: "Skills",
-    additional: "Additional sections",
-    summary: "Summary"
-  };
   const issueErrorCount = issues.filter((issue) => issue.severity === "error").length;
   const issueGroups = (Object.keys(issueStepTitles) as Array<keyof typeof issueStepTitles>).map((step) => ({
     step,
     title: issueStepTitles[step],
     issues: issues.filter((issue) => issue.location.step === step)
   })).filter((group) => group.issues.length > 0);
-  const healthLenses = [
-    { key: "documentSynopsis", label: "ATS Compatibility", section: health?.documentSynopsis },
-    { key: "dataIdentification", label: "Resume Completeness", section: health?.dataIdentification },
-    { key: "lexicalAnalysis", label: "Writing Quality", section: health?.lexicalAnalysis },
-    { key: "semanticAnalysis", label: "Career Impact", section: health?.semanticAnalysis }
-  ];
-  const recommendationOrder = { high: 0, medium: 1, low: 2 };
-  const topHealthRecommendations = [...(health?.recommendations ?? [])]
-    .sort((left, right) => recommendationOrder[left.severity] - recommendationOrder[right.severity])
-    .slice(0, 3);
-
   return (
     <StageIntro
       eyebrow="Step 7 of 7"
@@ -1476,40 +1410,7 @@ function FinalizeStage({ resumeId, resumeName, content, updateContent, layout, s
           </section>)}
         </CardContent>}
       </Card>
-      <Card className="mb-6 border-teal-200 bg-gradient-to-br from-teal-50/70 to-white">
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div><CardTitle className="text-base">Resume health</CardTitle><CardDescription className="mt-1">Advisory score from the same Resume Checker signals. It never blocks export.</CardDescription></div>
-            <div className="flex items-center gap-3">
-              <div className="text-right"><p className="text-2xl font-semibold tracking-tight text-slate-950">{health?.overallScore ?? "—"}<span className="ml-1 text-xs font-normal text-slate-500">/ 100</span></p><Badge className="border-teal-200 bg-teal-50 text-teal-900">Grade {health?.grade ?? "—"}</Badge></div>
-              <Button type="button" onClick={() => void runHealthReview()} disabled={healthReviewLoading || healthLoading}>
-                {healthReviewLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                {healthReviewLoading ? "Reviewing..." : healthReviewError || health?.reviewState === "unavailable" ? "Retry AI review" : "Check my resume"}
-              </Button>
-            </div>
-          </div>
-          <p className={cn("text-xs", healthStale ? "text-amber-800" : health?.reviewState === "current" ? "text-teal-800" : "text-slate-500")} role="status">
-            {healthStale ? "Stale · resume content changed since the last AI review." : health?.reviewState === "current" ? "AI review is current for this resume." : health?.reviewState === "unavailable" ? "AI review unavailable. The deterministic score is shown; retry when ready." : healthLoading ? "Loading deterministic resume signals…" : "Not checked yet · the score below uses deterministic resume signals."}
-          </p>
-          {healthReviewError && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{healthReviewError}</p>}
-          {health?.aiReviewUnavailable && health.aiErrorMessage && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">{health.aiErrorMessage}</p>}
-        </CardHeader>
-        {health && <CardContent className="grid gap-6 pt-0 lg:grid-cols-[0.9fr_1.1fr]">
-          <div className="space-y-3" aria-label="Resume health lens scores">
-            {healthLenses.map(({ key, label, section }) => {
-              const score = section?.score ?? 0;
-              return <div key={key}><div className="mb-1.5 flex justify-between gap-3 text-sm"><span className="text-slate-700">{label}</span><span className="font-semibold text-slate-900">{score}</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-teal-600 transition-[width]" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} /></div></div>;
-            })}
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900">Top recommendations</h3>
-            {topHealthRecommendations.length ? <ul className="mt-2 space-y-2">{topHealthRecommendations.map((finding) => {
-              const issue = resumeHealthRecommendationIssue(finding, content);
-              return <li key={finding.id}><button type="button" onClick={() => onFocusIssue(issue)} className="w-full rounded-lg border border-slate-200 bg-white p-3 text-left hover:border-teal-400 hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"><span className="block text-sm font-medium text-slate-900">{finding.title}</span><span className="mt-1 block text-xs leading-5 text-slate-600">{finding.suggestedAction}</span><span className="mt-1.5 block text-xs font-medium text-teal-800">Go to {issueStepTitles[issue.location.step].toLowerCase()} field</span></button></li>;
-            })}</ul> : <p className="mt-2 text-sm text-slate-600">No recommendations returned yet. Run the review after adding your resume details.</p>}
-          </div>
-        </CardContent>}
-      </Card>
+      <BuilderFinalizeHealth resumeId={resumeId} content={content} health={health} healthStale={healthStale} healthLoading={healthLoading} onSaveNow={onSaveNow} onFocusIssue={onFocusIssue} />
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(250px,280px)_minmax(0,1fr)_minmax(190px,220px)]">
         <div className="space-y-5">
           <Card>
