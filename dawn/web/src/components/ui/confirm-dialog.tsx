@@ -67,7 +67,9 @@ export function ConfirmDialog({
       tabIndex={-1}
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center overflow-hidden border-0 bg-transparent p-0 backdrop:bg-slate-950/45 backdrop:backdrop-blur-sm"
+      className={open
+        ? "fixed inset-0 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center overflow-hidden border-0 bg-transparent p-0 backdrop:bg-slate-950/45 backdrop:backdrop-blur-sm"
+        : "hidden"}
       onCancel={(event) => { event.preventDefault(); if (!pending) onCancel(); }}
     >
       <div className="flex h-full w-full items-center justify-center p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) onCancel(); }}>
