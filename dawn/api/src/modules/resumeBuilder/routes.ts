@@ -243,7 +243,7 @@ router.post("/:resumeId/print-token", asyncHandler(async (req, res) => {
   res.set("Cache-Control", "no-store").json({ token: issueResumePrintToken(req.userId!, String(req.params.resumeId)) });
 }));
 
-router.get("/:resumeId/export/pdf", asyncHandler(async (req, res) => {
+router.post("/:resumeId/export/pdf", asyncHandler(async (req, res) => {
   const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
   const token = issueResumePrintToken(req.userId!, resume.id);
   const printUrl = new URL(`/print/resume/${encodeURIComponent(resume.id)}`, env.WEB_APP_URL);
@@ -255,11 +255,8 @@ router.get("/:resumeId/export/pdf", asyncHandler(async (req, res) => {
     console.error({ requestId: req.id, resumeId: resume.id, operation: "resume-pdf-export", error });
     throw new AppError(503, "PDF_EXPORT_FAILED", "PDF export failed. Try again, or download the resume as text.");
   }
-  const safeName = resume.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "resume";
-
   res.set({
     "Content-Type": "application/pdf",
-    "Content-Disposition": `attachment; filename="${safeName}.pdf"`,
     "Content-Length": String(pdf.length),
     "Cache-Control": "no-store"
   });

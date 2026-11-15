@@ -64,7 +64,7 @@ The final score combines deterministic ATS signals with the AI result. AI output
 - GET /v1/resumes/:resumeId/preview
 - POST /v1/resumes/:resumeId/print-token (short-lived, resume-scoped print token)
 - GET /v1/resumes/:resumeId/print-data (requires the print token; no user session)
-- GET /v1/resumes/:resumeId/export/pdf
+- POST /v1/resumes/:resumeId/export/pdf
 - GET/POST /v1/resumes/:resumeId/versions
 - POST /v1/resumes/:resumeId/ai/skill-suggestions
 - POST /v1/resumes/:resumeId/ai/summary-suggestions

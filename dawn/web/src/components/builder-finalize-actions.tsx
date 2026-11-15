@@ -71,12 +71,31 @@ export function BuilderFinalizeActions({ resumeId, resumeName, content, layout, 
     setPdfExportError(null);
     setPdfExporting(true);
     try {
-      await onSaveNow();
-      const blob = await api.exportBuilderPdf(resumeId);
-      const fileName = `${resumeName.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "resume"}.pdf`;
-      downloadBuilderBlob(blob, fileName);
-    } catch (error) {
-      setPdfExportError(error instanceof ApiError ? error.message : "Could not export this resume as a PDF.");
+      try {
+        await onSaveNow();
+      } catch (error) {
+        setPdfExportError(error instanceof ApiError
+          ? `Could not save this resume: ${error.message}`
+          : "Could not save the latest resume changes. Check your connection and retry.");
+        return;
+      }
+
+      let blob: Blob;
+      try {
+        blob = await api.exportBuilderPdf(resumeId);
+      } catch (error) {
+        setPdfExportError(error instanceof ApiError
+          ? error.message
+          : "Could not reach the server-side PDF exporter. Check the API connection and retry.");
+        return;
+      }
+
+      try {
+        const fileName = `${resumeName.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "resume"}.pdf`;
+        downloadBuilderBlob(blob, fileName);
+      } catch {
+        setPdfExportError("The PDF was generated, but the browser could not start the download. Check browser download settings and retry.");
+      }
     } finally {
       setPdfExporting(false);
     }

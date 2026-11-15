@@ -34,7 +34,7 @@ export async function renderBuilderResumePdf(printUrl: string) {
   try {
     const page = await browser.newPage();
     await page.emulateMediaType("print");
-    await page.goto(printUrl, { waitUntil: "networkidle0" });
+    await page.goto(printUrl, { waitUntil: "domcontentloaded" });
     await page.waitForSelector('[data-resume-print-ready="true"]', { timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
     return await page.pdf({

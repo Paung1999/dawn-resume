@@ -243,7 +243,7 @@ export const api = {
     request<BuilderPreview>("/v1/resumes/" + id + "/preview"),
 
   exportBuilderPdf: (id: string) =>
-    requestBlob("/v1/resumes/" + id + "/export/pdf"),
+    requestBlob("/v1/resumes/" + id + "/export/pdf", { method: "POST" }),
 
   getBuilderPrintData: async (id: string, token: string) => {
     const response = await fetch(`${API_URL}/v1/resumes/${encodeURIComponent(id)}/print-data?token=${encodeURIComponent(token)}`, {

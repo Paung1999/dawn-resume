@@ -121,7 +121,7 @@ for (const template of templateCases) {
     const { resume } = await create.json() as { resume: { id: string } };
     createdResumeIds.push(resume.id);
 
-    const exported = await api.get(`/v1/resumes/${resume.id}/export/pdf`, { headers: authHeaders() });
+    const exported = await api.post(`/v1/resumes/${resume.id}/export/pdf`, { headers: authHeaders() });
     expect(exported.ok()).toBeTruthy();
     expect(exported.headers()["content-type"]).toContain("application/pdf");
     const pdfBuffer = Buffer.from(await exported.body());
@@ -182,7 +182,7 @@ test("margin sliders update PDF margins and the preview guide matches exported p
     return resume.layout.pageMargin;
   };
   const exportMarginResume = async () => {
-    const response = await api.get(`/v1/resumes/${marginResumeId}/export/pdf`, { headers: authHeaders() });
+    const response = await api.post(`/v1/resumes/${marginResumeId}/export/pdf`, { headers: authHeaders() });
     expect(response.ok()).toBeTruthy();
     return Buffer.from(await response.body());
   };
@@ -213,7 +213,7 @@ test("margin sliders update PDF margins and the preview guide matches exported p
     await expect(guide).toBeVisible();
     await expect.poll(async () => Number(await guide.getAttribute("data-preview-page-count"))).toBeGreaterThan(0);
     const previewCount = Number(await guide.getAttribute("data-preview-page-count"));
-    const response = await api.get(`/v1/resumes/${resumeId}/export/pdf`, { headers: authHeaders() });
+    const response = await api.post(`/v1/resumes/${resumeId}/export/pdf`, { headers: authHeaders() });
     expect(response.ok()).toBeTruthy();
     expect(previewCount, `${kind} preview guide page count`).toBe(pdfPageCount(Buffer.from(await response.body())));
   }
