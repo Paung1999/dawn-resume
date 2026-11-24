@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { env } from "../../config/env";
@@ -13,6 +14,7 @@ import { aiProvider } from "../../services/ai";
 import { MockResumeAiProvider } from "../../services/ai/mockProvider";
 import { assertSpellcheckRateLimit } from "./spellcheckRateLimit";
 import { assertResumeHealthRateLimit } from "./healthRateLimit";
+import { runMeteredAiCall } from "../aiWork/limits";
 import { checkLanguageTool, spellcheckRequestSchema } from "./spellcheck";
 import {
   blankResumeContent,
@@ -36,6 +38,18 @@ import {
 
 const router = Router();
 const deterministicBuilderProvider = new MockResumeAiProvider();
+
+const PDF_EXPORTS_PER_USER_PER_WINDOW = 10;
+const PDF_EXPORT_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+
+const pdfExportUserRateLimit = rateLimit({
+  windowMs: PDF_EXPORT_RATE_LIMIT_WINDOW_MS,
+  limit: PDF_EXPORTS_PER_USER_PER_WINDOW,
+  keyGenerator: (req) => `user:${req.userId}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "PDF_EXPORT_RATE_LIMITED", "Too many PDF exports. Please try again in a few minutes."))
+});
 
 type BuilderAssistanceSource = "provider" | "deterministic" | "deterministic-fallback";
 
@@ -243,7 +257,7 @@ router.post("/:resumeId/print-token", asyncHandler(async (req, res) => {
   res.set("Cache-Control", "no-store").json({ token: issueResumePrintToken(req.userId!, String(req.params.resumeId)) });
 }));
 
-router.post("/:resumeId/export/pdf", asyncHandler(async (req, res) => {
+router.post("/:resumeId/export/pdf", pdfExportUserRateLimit, asyncHandler(async (req, res) => {
   const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
   const token = issueResumePrintToken(req.userId!, resume.id);
   const printUrl = new URL(`/print/resume/${encodeURIComponent(resume.id)}`, env.WEB_APP_URL);
@@ -252,6 +266,7 @@ router.post("/:resumeId/export/pdf", asyncHandler(async (req, res) => {
   try {
     pdf = await renderBuilderResumePdf(printUrl.toString());
   } catch (error) {
+    if (error instanceof AppError && error.code === "PDF_EXPORT_BUSY") throw error;
     console.error({ requestId: req.id, resumeId: resume.id, operation: "resume-pdf-export", error });
     throw new AppError(503, "PDF_EXPORT_FAILED", "PDF export failed. Try again, or download the resume as text.");
   }
@@ -304,7 +319,11 @@ router.post("/:resumeId/ai/skill-suggestions", asyncHandler(async (req, res) => 
   const response = await withBuilderFallback(
     "skill-suggestions",
     req.id,
-    async () => normalizeBuilderSkillSuggestions(await aiProvider.suggestBuilderSkills(assistanceInput), assistanceInput),
+    async () => normalizeBuilderSkillSuggestions(await runMeteredAiCall(
+      req.userId!,
+      { operation: "builder.skill-suggestions", entityType: "Resume", entityId: resume.id },
+      () => aiProvider.suggestBuilderSkills(assistanceInput)
+    ), assistanceInput),
     async () => normalizeBuilderSkillSuggestions(await deterministicBuilderProvider.suggestBuilderSkills(assistanceInput), assistanceInput)
   );
   res.json({
@@ -328,7 +347,11 @@ router.post("/:resumeId/ai/summary-suggestions", asyncHandler(async (req, res) =
   const response = await withBuilderFallback(
     "summary-suggestions",
     req.id,
-    async () => normalizeBuilderSummarySuggestions(await aiProvider.generateBuilderSummarySuggestions(assistanceInput), assistanceInput),
+    async () => normalizeBuilderSummarySuggestions(await runMeteredAiCall(
+      req.userId!,
+      { operation: "builder.summary-suggestions", entityType: "Resume", entityId: resume.id },
+      () => aiProvider.generateBuilderSummarySuggestions(assistanceInput)
+    ), assistanceInput),
     async () => normalizeBuilderSummarySuggestions(await deterministicBuilderProvider.generateBuilderSummarySuggestions(assistanceInput), assistanceInput)
   );
   res.json({
@@ -340,12 +363,16 @@ router.post("/:resumeId/ai/summary-suggestions", asyncHandler(async (req, res) =
 }));
 
 router.post("/:resumeId/ai/experience-suggestions", asyncHandler(async (req, res) => {
-  await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
   const assistanceInput = builderExperienceAssistanceSchema.parse(req.body ?? {});
   const response = await withBuilderFallback(
     "experience-suggestions",
     req.id,
-    async () => normalizeBuilderExperienceSuggestions(await aiProvider.suggestBuilderExperience(assistanceInput), assistanceInput),
+    async () => normalizeBuilderExperienceSuggestions(await runMeteredAiCall(
+      req.userId!,
+      { operation: "builder.experience-suggestions", entityType: "Resume", entityId: resume.id },
+      () => aiProvider.suggestBuilderExperience(assistanceInput)
+    ), assistanceInput),
     async () => normalizeBuilderExperienceSuggestions(await deterministicBuilderProvider.suggestBuilderExperience(assistanceInput), assistanceInput)
   );
   res.json({ ...response.result, source: response.source, ...(response.notice ? { notice: response.notice } : {}), generatedAt: new Date().toISOString() });
@@ -405,7 +432,11 @@ router.post("/:resumeId/health/review", asyncHandler(async (req, res) => {
     content,
     existingCache,
     env.AI_PROVIDER,
-    (input) => aiProvider.analyzeResumeHealth(input)
+    (input) => runMeteredAiCall(
+      req.userId!,
+      { operation: "builder.health-review", entityType: "Resume", entityId: resume.id },
+      () => aiProvider.analyzeResumeHealth(input)
+    )
   );
   if (JSON.stringify(cache) !== JSON.stringify(resume.resumeHealthCacheJson)) {
     const saved = await prisma.resume.updateMany({

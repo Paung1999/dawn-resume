@@ -4,7 +4,7 @@ import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { processAnalysis } from "./service";
 import { AppError, asyncHandler } from "../../utils/errors";
-import { assertAiDailyQuota, reserveAiWork } from "../aiWork/limits";
+import { assertAiDailyQuota, MAX_AI_WORK_ATTEMPTS, recordAiUsage, reserveAiWork } from "../aiWork/limits";
 
 const router = Router();
 router.use(authenticate);
@@ -89,6 +89,7 @@ router.post("/:analysisId/retry", asyncHandler(async (req, res) => {
   if (analysis.status !== "FAILED") {
     throw new AppError(409, "ANALYSIS_NOT_RETRYABLE", "Only failed analyses can be retried.");
   }
+  await assertAiDailyQuota(req.userId!);
   const reservation = reserveAiWork();
   try {
     await prisma.$transaction(async (tx) => {
@@ -101,12 +102,14 @@ router.post("/:analysisId/retry", asyncHandler(async (req, res) => {
       }
 
       const jobRetry = await tx.analysisJob.updateMany({
-        where: { analysisId: analysis.id, status: "FAILED" },
+        where: { analysisId: analysis.id, status: "FAILED", attempts: { lt: MAX_AI_WORK_ATTEMPTS } },
         data: { status: "QUEUED", lastError: null, availableAt: new Date(), lockedAt: null }
       });
       if (jobRetry.count !== 1) {
-        throw new AppError(409, "ANALYSIS_NOT_RETRYABLE", "Only failed analyses can be retried.");
+        throw new AppError(409, "ANALYSIS_NOT_RETRYABLE", "This analysis can no longer be retried. Start a new analysis instead.");
       }
+
+      await recordAiUsage(req.userId!, { operation: "analysis.retry", entityType: "Analysis", entityId: analysis.id }, tx);
     });
     reservation.start(() => processAnalysis(analysis.id));
     res.status(202).json({ analysisId: analysis.id, status: "QUEUED" });

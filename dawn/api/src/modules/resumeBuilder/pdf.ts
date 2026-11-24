@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import pLimit from "p-limit";
 import puppeteer from "puppeteer";
 import { env } from "../../config/env";
 import { AppError } from "../../utils/errors";
@@ -24,7 +25,19 @@ function resolveBrowserExecutable() {
   return executablePath;
 }
 
-export async function renderBuilderResumePdf(printUrl: string) {
+/** Each export launches a full Chromium process, so only a few may run at once across all users. */
+export const PDF_EXPORT_CONCURRENCY = 2;
+export const PDF_EXPORT_MAX_QUEUE = 8;
+const pdfExportLimit = pLimit(PDF_EXPORT_CONCURRENCY);
+
+export function renderBuilderResumePdf(printUrl: string): Promise<Uint8Array> {
+  if (pdfExportLimit.activeCount >= PDF_EXPORT_CONCURRENCY && pdfExportLimit.pendingCount >= PDF_EXPORT_MAX_QUEUE) {
+    return Promise.reject(new AppError(503, "PDF_EXPORT_BUSY", "PDF export is busy right now. Try again in a minute."));
+  }
+  return pdfExportLimit(() => renderPdfWithBrowser(printUrl));
+}
+
+async function renderPdfWithBrowser(printUrl: string) {
   const browser = await puppeteer.launch({
     headless: true,
     executablePath: resolveBrowserExecutable(),

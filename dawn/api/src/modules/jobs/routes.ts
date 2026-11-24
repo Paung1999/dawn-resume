@@ -5,6 +5,7 @@ import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { aiProvider } from "../../services/ai";
 import { AppError, asyncHandler } from "../../utils/errors";
+import { runMeteredAiCall } from "../aiWork/limits";
 
 const router = Router();
 router.use(authenticate);
@@ -70,7 +71,11 @@ router.patch("/:jobId", asyncHandler(async (req, res) => {
 
 router.post("/:jobId/extract", asyncHandler(async (req, res) => {
   const job = await getOwnedJob(req.userId!, String(req.params.jobId));
-  const metadata = await aiProvider.extractJobDescription(job.sourceText);
+  const metadata = await runMeteredAiCall(
+    req.userId!,
+    { operation: "job.extract", entityType: "JobDescription", entityId: job.id },
+    () => aiProvider.extractJobDescription(job.sourceText)
+  );
   const updated = await prisma.jobDescription.update({
     where: { id: job.id },
     data: { metadataJson: metadata as Prisma.InputJsonValue }

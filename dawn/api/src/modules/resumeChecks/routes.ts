@@ -4,7 +4,7 @@ import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { AppError, asyncHandler } from "../../utils/errors";
 import { processResumeCheck } from "./service";
-import { assertAiDailyQuota, reserveAiWork } from "../aiWork/limits";
+import { assertAiDailyQuota, MAX_AI_WORK_ATTEMPTS, recordAiUsage, reserveAiWork } from "../aiWork/limits";
 
 const router = Router();
 router.use(authenticate);
@@ -96,18 +96,28 @@ router.post("/:resumeCheckId/retry", asyncHandler(async (req, res) => {
   if (resumeCheck.status !== "FAILED") {
     throw new AppError(409, "RESUME_CHECK_NOT_RETRYABLE", "Only failed resume checks can be retried.");
   }
+  await assertAiDailyQuota(req.userId!);
   const reservation = reserveAiWork();
   try {
-    await prisma.$transaction([
-      prisma.resumeCheck.update({
-        where: { id: resumeCheck.id },
+    await prisma.$transaction(async (tx) => {
+      const checkRetry = await tx.resumeCheck.updateMany({
+        where: { id: resumeCheck.id, status: "FAILED" },
         data: { status: "QUEUED", errorCode: null }
-      }),
-      prisma.resumeCheckJob.update({
-        where: { resumeCheckId: resumeCheck.id },
+      });
+      if (checkRetry.count !== 1) {
+        throw new AppError(409, "RESUME_CHECK_NOT_RETRYABLE", "Only failed resume checks can be retried.");
+      }
+
+      const jobRetry = await tx.resumeCheckJob.updateMany({
+        where: { resumeCheckId: resumeCheck.id, status: "FAILED", attempts: { lt: MAX_AI_WORK_ATTEMPTS } },
         data: { status: "QUEUED", lastError: null, availableAt: new Date(), lockedAt: null }
-      })
-    ]);
+      });
+      if (jobRetry.count !== 1) {
+        throw new AppError(409, "RESUME_CHECK_NOT_RETRYABLE", "This resume check can no longer be retried. Start a new check instead.");
+      }
+
+      await recordAiUsage(req.userId!, { operation: "resume-check.retry", entityType: "ResumeCheck", entityId: resumeCheck.id }, tx);
+    });
     reservation.start(() => processResumeCheck(resumeCheck.id));
     res.status(202).json({ resumeCheckId: resumeCheck.id, status: "QUEUED" });
   } catch (error) {

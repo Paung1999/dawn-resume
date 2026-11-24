@@ -48,7 +48,8 @@ const mockDb = vi.hoisted(() => {
     transaction,
     reservation: { start: vi.fn(), cancel: vi.fn() },
     reserveAiWork: vi.fn(() => ({ start: vi.fn(), cancel: vi.fn() })),
-    assertAiDailyQuota: vi.fn()
+    assertAiDailyQuota: vi.fn(),
+    recordAiUsage: vi.fn()
   };
 });
 
@@ -69,7 +70,9 @@ vi.mock("../src/middleware/auth", () => ({
 
 vi.mock("../src/modules/aiWork/limits", () => ({
   assertAiDailyQuota: mockDb.assertAiDailyQuota,
-  reserveAiWork: mockDb.reserveAiWork
+  reserveAiWork: mockDb.reserveAiWork,
+  recordAiUsage: mockDb.recordAiUsage,
+  MAX_AI_WORK_ATTEMPTS: 3
 }));
 
 vi.mock("../src/modules/analyses/service", () => ({
@@ -132,7 +135,7 @@ describe("analysis retry atomicity", () => {
       data: { status: "QUEUED", errorCode: null }
     });
     expect(mockDb.analysisJob.updateMany).toHaveBeenCalledWith({
-      where: { analysisId: "analysis-1", status: "FAILED" },
+      where: { analysisId: "analysis-1", status: "FAILED", attempts: { lt: 3 } },
       data: {
         status: "QUEUED",
         lastError: null,
@@ -164,6 +167,35 @@ describe("analysis retry atomicity", () => {
     expect(mockDb.reservation.start).not.toHaveBeenCalled();
   });
 
+  it("refuses a retry when the user's daily AI quota is exhausted", async () => {
+    const { AppError } = await import("../src/utils/errors");
+    mockDb.assertAiDailyQuota.mockRejectedValueOnce(new AppError(429, "AI_DAILY_QUOTA_EXCEEDED", "limit"));
+    const baseUrl = await startAnalysisServer();
+
+    const response = await fetch(`${baseUrl}/analysis-1/retry`, { method: "POST" });
+    const body = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(body.error.code).toBe("AI_DAILY_QUOTA_EXCEEDED");
+    expect(mockDb.assertAiDailyQuota).toHaveBeenCalledWith("user-1");
+    expect(mockDb.transaction).not.toHaveBeenCalled();
+    expect(mockDb.reserveAiWork).not.toHaveBeenCalled();
+  });
+
+  it("refuses a retry once the job has used all of its attempts", async () => {
+    mockDb.analysisJob.updateMany.mockResolvedValueOnce({ count: 0 });
+    const baseUrl = await startAnalysisServer();
+
+    const response = await fetch(`${baseUrl}/analysis-1/retry`, { method: "POST" });
+    const body = await response.json();
+
+    expect(response.status).toBe(409);
+    expect(body.error.code).toBe("ANALYSIS_NOT_RETRYABLE");
+    expect(mockDb.state.analysisStatus).toBe("FAILED");
+    expect(mockDb.recordAiUsage).not.toHaveBeenCalled();
+    expect(mockDb.reservation.start).not.toHaveBeenCalled();
+  });
+
   it("starts the reserved work only after the retry transaction succeeds", async () => {
     const baseUrl = await startAnalysisServer();
 
@@ -173,6 +205,12 @@ describe("analysis retry atomicity", () => {
     expect(response.status).toBe(202);
     expect(body).toEqual({ analysisId: "analysis-1", status: "QUEUED" });
     expect(mockDb.state).toMatchObject({ analysisStatus: "QUEUED", jobStatus: "QUEUED" });
+    expect(mockDb.assertAiDailyQuota).toHaveBeenCalledWith("user-1");
+    expect(mockDb.recordAiUsage).toHaveBeenCalledWith(
+      "user-1",
+      { operation: "analysis.retry", entityType: "Analysis", entityId: "analysis-1" },
+      expect.anything()
+    );
     expect(mockDb.reservation.start).toHaveBeenCalledTimes(1);
     expect(mockDb.reservation.cancel).not.toHaveBeenCalled();
   });

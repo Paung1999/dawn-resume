@@ -2,6 +2,7 @@ import mammoth from "mammoth";
 import pdfParse from "pdf-parse";
 import pLimit from "p-limit";
 import { AppError } from "../../utils/errors";
+import { assertDocxWithinLimits, DocxLimitError } from "./docxLimits";
 
 export type ResumeUploadFormat = "PDF" | "DOCX" | "TXT";
 
@@ -70,6 +71,7 @@ async function extractResumeTextUnbounded(
   }
 
   try {
+    assertDocxWithinLimits(buffer);
     const result = await mammoth.extractRawText({ buffer });
     const text = normalizeText(result.value);
     if (!text) throw new AppError(400, "RESUME_TEXT_EMPTY", "The DOCX does not contain extractable text.");
@@ -81,6 +83,9 @@ async function extractResumeTextUnbounded(
     };
   } catch (error) {
     if (error instanceof AppError) throw error;
+    if (error instanceof DocxLimitError && error.violation === "too-large") {
+      throw new AppError(400, "RESUME_DOCX_TOO_LARGE", "The DOCX expands to more content than a resume can contain.");
+    }
     throw new AppError(400, "RESUME_DOCX_INVALID", "The DOCX could not be read.");
   }
 }

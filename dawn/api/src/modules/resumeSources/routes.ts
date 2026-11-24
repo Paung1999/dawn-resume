@@ -7,6 +7,7 @@ import { prisma } from "../../db";
 import { env } from "../../config/env";
 import { authenticate } from "../../middleware/auth";
 import { extractResumeText, formatFromFilename, runWithResumeFileProcessing } from "../../services/resumeFile/extractor";
+import { assertDocxWithinLimits } from "../../services/resumeFile/docxLimits";
 import { readUpload, removeUpload, saveUpload } from "../../services/storage/localStorage";
 import { AppError, asyncHandler } from "../../utils/errors";
 
@@ -23,6 +24,19 @@ const uploadUserRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   handler: (_req, _res, next) => next(new AppError(429, "RESUME_UPLOAD_RATE_LIMITED", "Too many resume uploads. Please try again later."))
+});
+
+const SOURCE_PREVIEWS_PER_USER_PER_WINDOW = 60;
+const SOURCE_PREVIEW_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const MAX_PREVIEW_IMAGE_BYTES = 15 * 1024 * 1024;
+
+const sourcePreviewUserRateLimit = rateLimit({
+  windowMs: SOURCE_PREVIEW_RATE_LIMIT_WINDOW_MS,
+  limit: SOURCE_PREVIEWS_PER_USER_PER_WINDOW,
+  keyGenerator: (req) => `user:${req.userId}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "RESUME_PREVIEW_RATE_LIMITED", "Too many document previews. Please try again later."))
 });
 
 const upload = multer({
@@ -185,19 +199,45 @@ router.get("/:resumeId/source-file", asyncHandler(async (req, res) => {
   res.send(await readUpload(file.storageKey));
 }));
 
-router.get("/:resumeId/source-preview", asyncHandler(async (req, res) => {
+router.get("/:resumeId/source-preview", sourcePreviewUserRateLimit, asyncHandler(async (req, res) => {
   const resume = await getOwnedResume(req.userId!, String(req.params.resumeId));
   const file = await prisma.resumeFile.findFirst({ where: { resumeId: resume.id }, orderBy: { createdAt: "desc" } });
   if (!file) throw new AppError(404, "RESUME_FILE_NOT_FOUND", "The resume has no uploaded source file.");
   if (file.format !== "DOCX") throw new AppError(409, "RESUME_VISUAL_PREVIEW_UNAVAILABLE", "Visual source preview is only needed for DOCX uploads.");
 
   const buffer = await readUpload(file.storageKey);
-  const result = await runWithResumeFileProcessing(() => mammoth.convertToHtml({ buffer }, {
-    convertImage: mammoth.images.imgElement(async (image) => ({
-      src: `data:${image.contentType};base64,${await image.read("base64")}`
-    }))
-  }));
-  res.json({ format: file.format, html: result.value, warnings: result.messages.map((message) => message.message) });
+  const result = await runWithResumeFileProcessing(async () => {
+    try {
+      assertDocxWithinLimits(buffer);
+    } catch {
+      throw new AppError(409, "RESUME_VISUAL_PREVIEW_UNAVAILABLE", "A visual preview is not available for this DOCX. The ATS-readable text is still available.");
+    }
+
+    // A single image part can be referenced many times, so cap the total image data embedded in the preview.
+    let embeddedImageBytes = 0;
+    let omittedImages = 0;
+    const converted = await mammoth.convertToHtml({ buffer }, {
+      convertImage: mammoth.images.imgElement(async (image) => {
+        if (embeddedImageBytes >= MAX_PREVIEW_IMAGE_BYTES) {
+          omittedImages += 1;
+          return { src: "" };
+        }
+        const data = await image.read("base64");
+        embeddedImageBytes += data.length;
+        if (embeddedImageBytes > MAX_PREVIEW_IMAGE_BYTES) {
+          omittedImages += 1;
+          return { src: "" };
+        }
+        return { src: `data:${image.contentType};base64,${data}` };
+      })
+    });
+    return { converted, omittedImages };
+  });
+  const warnings = result.converted.messages.map((message) => message.message);
+  if (result.omittedImages > 0) {
+    warnings.push(`${result.omittedImages} image(s) were left out of the preview because the document's images are too large.`);
+  }
+  res.json({ format: file.format, html: result.converted.value, warnings });
 }));
 
 export { router as resumeSourceRouter };
