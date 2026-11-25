@@ -36,13 +36,14 @@ The frontend is at `http://localhost:5173`; the API is at `http://localhost:4000
    - Check the copy with **Check against <job>** from the Builder banner. The report's **Your checks for this job** card charts every check against that job and shows what changed since the previous one.
 6. In **Resume Checker**, upload or select an existing PDF, DOCX, or TXT resume. Run a standalone resume health check without needing a job description. The report covers document synopsis, identified data, lexical analysis, and semantic analysis.
 7. Open **Analysis history** to revisit job-match results. An analysis includes explainable scoring and recommendations based on resume and job alignment.
-8. Use **Settings** for account preferences, or sign out from the sidebar.
+8. Use **Settings** to choose a light or dark theme, change your name, set career preferences (target role, experience level, industry), change your password, or sign out. The Builder's AI suggestions use the career preferences when your resume doesn't say. Changing your password signs out your other devices. **Delete account** asks for your password and the word DELETE, then permanently removes the account, every resume and version, uploaded files, saved jobs, and check reports.
 
 ## Implemented areas
 
 | Area | Current behavior |
 | --- | --- |
 | Authentication | Registration, login, refresh, current-user lookup, and protected app routes |
+| Account | Profile name, career preferences, password change that signs out other sessions, and permanent account deletion including uploaded files |
 | Resume Builder | Structured resume content and layouts, saved versions, preview/PDF export, and reviewed AI assistance |
 | Resume uploads | PDF, DOCX, and TXT upload and text extraction |
 | Import to Builder | Rule-based reading of an upload into Builder sections, optional grounded AI structuring, and a review page before a new Builder resume is created |
