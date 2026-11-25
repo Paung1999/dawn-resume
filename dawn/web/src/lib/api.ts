@@ -333,7 +333,10 @@ export const api = {
   extractJob: (id: string) =>
     request<{ job: JobDescription }>("/v1/jobs/" + id + "/extract", { method: "POST" }).then((data) => data.job),
 
-  listAnalyses: () => request<{ data: Analysis[] }>("/v1/analyses").then((data) => data.data),
+  listAnalyses: (filters: { jobDescriptionId?: string; resumeId?: string } = {}) => {
+    const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+    return request<{ data: Analysis[] }>("/v1/analyses" + (query.size ? `?${query}` : "")).then((data) => data.data);
+  },
 
   getAnalysis: (id: string) =>
     request<{ analysis: Analysis }>("/v1/analyses/" + id).then((data) => data.analysis),

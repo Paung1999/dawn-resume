@@ -14,7 +14,7 @@ export function DashboardPage() {
   usePageTitle("Overview");
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: api.listAnalyses });
+  const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: () => api.listAnalyses() });
 
   const latest = analyses.isError ? undefined : analyses.data?.[0];
   const completed = analyses.data?.filter((analysis) => analysis.status === "COMPLETED").length || 0;

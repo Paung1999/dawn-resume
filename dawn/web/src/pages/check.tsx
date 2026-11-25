@@ -45,6 +45,7 @@ export function CheckPage() {
   const [error, setError] = useState("");
 
   const resumes = useQuery({ queryKey: ["resumes"], queryFn: api.listResumes });
+  const builderResumes = useQuery({ queryKey: ["builder-resumes"], queryFn: api.listBuilderResumes });
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: api.listJobs });
   const preview = useQuery({
     queryKey: ["resume-preview", resumeId],
@@ -80,7 +81,7 @@ export function CheckPage() {
     onError: (caught) => setError(caught instanceof ApiError ? caught.message : "Could not start the analysis.")
   });
 
-  const selectedResume = resumes.data?.find((resume) => resume.id === resumeId);
+  const selectedResume = [...(resumes.data ?? []), ...(builderResumes.data ?? [])].find((resume) => resume.id === resumeId);
   const selectedJob = jobs.data?.find((job) => job.id === jobId);
   const canAnalyze = Boolean(resumeId && jobId && preview.data?.preview.text && !createAnalysis.isPending);
 
@@ -122,8 +123,8 @@ export function CheckPage() {
               </button>
 
               <div className="relative flex items-center gap-3 py-1 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border" /><span>or use a saved upload</span><div className="h-px flex-1 bg-border" /></div>
-              <div className="space-y-2"><Label htmlFor="check-resume">Saved resumes</Label><select id="check-resume" className="flex h-11 w-full rounded-xl border border-input bg-field px-3 text-sm outline-none focus:ring-2 focus:ring-ring" value={resumeId} onChange={(event) => { setResumeId(event.target.value); setError(""); }}><option value="">Choose a resume</option>{resumes.data?.map((resume) => <option key={resume.id} value={resume.id}>{resume.name} · {resume.sourceType === "IMPORTED" ? "uploaded" : "builder"}</option>)}</select></div>
-              {selectedResume && <div className="flex items-start gap-3 rounded-xl bg-accent p-3 text-sm text-accent-foreground"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" /><div><p className="font-medium">{selectedResume.name} is ready</p><p className="mt-0.5 text-xs text-accent-foreground/75">Original upload preserved</p></div></div>}
+              <div className="space-y-2"><Label htmlFor="check-resume">Saved resumes</Label><select id="check-resume" className="flex h-11 w-full rounded-xl border border-input bg-field px-3 text-sm outline-none focus:ring-2 focus:ring-ring" value={resumeId} onChange={(event) => { setResumeId(event.target.value); setError(""); }}><option value="">Choose a resume</option>{resumes.data?.length ? <optgroup label="Uploaded">{resumes.data.map((resume) => <option key={resume.id} value={resume.id}>{resume.name}</option>)}</optgroup> : null}{builderResumes.data?.length ? <optgroup label="Built in dawn">{builderResumes.data.map((resume) => <option key={resume.id} value={resume.id}>{resume.name}</option>)}</optgroup> : null}</select></div>
+              {selectedResume && <div className="flex items-start gap-3 rounded-xl bg-accent p-3 text-sm text-accent-foreground"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" /><div><p className="font-medium">{selectedResume.name} is ready</p><p className="mt-0.5 text-xs text-accent-foreground/75">{selectedResume.sourceType === "BUILDER" ? "dawn saves a version of this resume as it is checked" : "Original upload preserved"}</p></div></div>}
             </CardContent>
           </Card>
 

@@ -354,6 +354,10 @@ export type Analysis = {
   errorCode?: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Included by the list and single-analysis endpoints. */
+  resume?: { name: string; sourceType: "BUILDER" | "IMPORTED" };
+  resumeVersion?: { versionNumber: number; label?: string | null; contentJson?: unknown; layoutJson?: unknown };
+  jobDescription?: { title: string; company?: string | null };
 };
 
 export type ResumeCheckStatus = "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED" | "CANCELLED";

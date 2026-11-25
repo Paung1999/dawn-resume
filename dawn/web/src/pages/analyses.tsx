@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export function AnalysesPage() {
   usePageTitle("Analysis history");
   const { user } = useAuth();
-  const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: api.listAnalyses });
+  const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: () => api.listAnalyses() });
 
   return (
     <div className="space-y-8">
