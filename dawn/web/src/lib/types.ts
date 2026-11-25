@@ -1,9 +1,17 @@
+export type UserPreferences = {
+  targetRole: string | null;
+  experienceLevel: string | null;
+  industry: string | null;
+};
+
 export type User = {
   id: string;
   email: string;
   name: string;
   role: string;
   createdAt: string;
+  /** Career preferences from Settings; included by /v1/auth/me. */
+  preferences?: UserPreferences;
 };
 
 export type ResumeSummary = {

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, FileText, Radar, Sparkles } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -8,6 +9,12 @@ import { cn } from "@/lib/utils";
 
 export function LandingPage() {
   usePageTitle();
+  // Set by Settings after an account is deleted. The flag is removed from the address straight away
+  // so a reload doesn't show the notice again.
+  const [accountDeleted] = useState(() => new URLSearchParams(window.location.search).has("account-deleted"));
+  useEffect(() => {
+    if (accountDeleted) window.history.replaceState(null, "", "/");
+  }, [accountDeleted]);
   return (
     <div className="min-h-screen bg-slate-950 text-white">
       <div className="absolute inset-0 overflow-hidden">
@@ -26,6 +33,12 @@ export function LandingPage() {
             </Link>
           </div>
         </nav>
+
+        {accountDeleted && (
+          <p role="status" className="mt-8 rounded-xl border border-teal-300/30 bg-teal-300/10 px-4 py-3 text-sm text-teal-100">
+            Your dawn account and everything in it have been deleted.
+          </p>
+        )}
 
         <section className="grid gap-16 pb-24 pt-28 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-36">
           <div>

@@ -1,4 +1,5 @@
 import type {
+  UserPreferences,
   BuilderImportPreview,
   TailorSuggestions,
   Analysis,
@@ -108,6 +109,8 @@ function refreshAccessToken(): Promise<boolean> {
   return inFlight;
 }
 
+const SESSION_ENDPOINT = /^\/v1\/auth\/(login|register|refresh|logout|csrf)\b/;
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -121,7 +124,8 @@ async function request<T>(
   if (token) headers.set("authorization", "Bearer " + token);
 
   const response = await fetch(API_URL + path, { ...options, credentials: "include", headers });
-  if (response.status === 401 && retry && !path.startsWith("/v1/auth/")) {
+  // Refresh an expired session and retry once, except for the sign-in and session endpoints themselves.
+  if (response.status === 401 && retry && !SESSION_ENDPOINT.test(path)) {
     if (await refreshAccessToken()) return request<T>(path, options, false);
   }
 
@@ -149,7 +153,8 @@ async function requestBlob(path: string, options: RequestInit = {}, retry = true
   if (token) headers.set("authorization", "Bearer " + token);
 
   const response = await fetch(API_URL + path, { ...options, credentials: "include", headers });
-  if (response.status === 401 && retry && !path.startsWith("/v1/auth/")) {
+  // Refresh an expired session and retry once, except for the sign-in and session endpoints themselves.
+  if (response.status === 401 && retry && !SESSION_ENDPOINT.test(path)) {
     if (await refreshAccessToken()) return requestBlob(path, options, false);
   }
 
@@ -215,6 +220,17 @@ export const api = {
   },
 
   me: () => request<{ user: User }>("/v1/auth/me").then((data) => data.user),
+
+  updateAccount: (input: { name?: string; preferences?: Partial<Record<keyof UserPreferences, string>> }) =>
+    request<{ user: User }>("/v1/auth/me", { method: "PATCH", body: JSON.stringify(input) }).then((data) => data.user),
+
+  changePassword: (input: { currentPassword: string; newPassword: string }) =>
+    request<void>("/v1/auth/password", { method: "POST", body: JSON.stringify(input) }),
+
+  deleteAccount: async (input: { password: string; confirmation: string }) => {
+    await request<void>("/v1/auth/me", { method: "DELETE", body: JSON.stringify(input) });
+    clearTokens();
+  },
 
   listResumes: () => request<{ data: ResumeSummary[] }>("/v1/resume-sources").then((data) => data.data),
 

@@ -8,6 +8,8 @@ type AuthContextValue = {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Replaces the signed-in user after a profile change so the new name shows everywhere. */
+  updateUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -40,6 +42,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } finally {
         setUser(null);
       }
+    },
+    updateUser(nextUser) {
+      setUser(nextUser);
     }
   }), [user, loading]);
 
