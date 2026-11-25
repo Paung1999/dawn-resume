@@ -3,23 +3,39 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * Surface levels, from back to front: background (the page) → card (white panels) → surface-muted (insets inside cards).
+   * The page is a cool slate with a hint of teal so white cards lift off it instead of white sitting on white.
+   * Text pairs are checked for WCAG AA: muted-foreground is ≥5:1 on every surface listed here.
+   */
   :root {
-    --background: 210 40% 98%;
+    --background: 200 24% 95%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
+    --surface-muted: 205 33% 97%;
+    --field: 0 0% 100%;
+    --sidebar: 175 30% 96%;
+    --sidebar-foreground: 215 25% 27%;
+    --sidebar-border: 180 18% 86%;
     --primary: 222 47% 11%;
     --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96%;
+    --secondary: 205 30% 93%;
     --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 205 30% 93%;
+    --muted-foreground: 215 18% 42%;
     --accent: 168 76% 94%;
     --accent-foreground: 172 66% 24%;
+    --success: 175 84% 26%;
+    --success-soft: 166 76% 95%;
+    --warning: 28 74% 30%;
+    --warning-soft: 48 100% 95%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
+    --danger: 0 74% 42%;
+    --danger-soft: 0 86% 97%;
+    --border: 210 24% 87%;
+    --input: 212 24% 84%;
     --ring: 172 66% 38%;
     --radius: 0.85rem;
   }

@@ -70,7 +70,7 @@ export function DashboardPage() {
               ) : analyses.data?.length ? (
                 <div className="divide-y">
                   {analyses.data.slice(0, 4).map((analysis) => (
-                    <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0 hover:bg-slate-50">
+                    <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0 hover:bg-surface-muted">
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100"><Radar className="h-4 w-4 text-slate-600" /></div>
                         <div className="min-w-0">

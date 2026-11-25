@@ -285,7 +285,7 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
 
               <div className="space-y-2">
                 <Label htmlFor="final-typography">Font</Label>
-                <select id="final-typography" value={layout.typographyKey} onChange={(event) => updateLayout("typographyKey", event.target.value as BuilderLayout["typographyKey"])} className="flex h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring">
+                <select id="final-typography" value={layout.typographyKey} onChange={(event) => updateLayout("typographyKey", event.target.value as BuilderLayout["typographyKey"])} className="flex h-11 w-full rounded-xl border border-input bg-field px-3 text-sm outline-none focus:ring-2 focus:ring-ring">
                   {fontGroups.map((group) => (
                     <optgroup key={group} label={group}>
                       {FONTS.filter((font) => font.group === group).map((font: FontDef) => <option key={font.key} value={font.key}>{font.note ? `${font.label} (${font.note})` : font.label}</option>)}

@@ -291,7 +291,7 @@ export function BuilderFinalizeSpellcheck({ resumeId, content, updateContent, la
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="spellcheck-language">Language</Label>
-          <select id="spellcheck-language" value={layout.spellcheckLanguage} onChange={(event) => { updateLayout("spellcheckLanguage", event.target.value as BuilderLayout["spellcheckLanguage"]); setSpellcheckState("idle"); setSpellcheckIssues([]); setSpellcheckError(null); setSpellcheckNotice(null); }} className="flex h-10 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring">
+          <select id="spellcheck-language" value={layout.spellcheckLanguage} onChange={(event) => { updateLayout("spellcheckLanguage", event.target.value as BuilderLayout["spellcheckLanguage"]); setSpellcheckState("idle"); setSpellcheckIssues([]); setSpellcheckError(null); setSpellcheckNotice(null); }} className="flex h-10 w-full rounded-xl border border-input bg-field px-3 text-sm outline-none focus:ring-2 focus:ring-ring">
             <option value="en-US">English (US)</option>
             <option value="en-GB">English (UK)</option>
           </select>

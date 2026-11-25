@@ -80,7 +80,7 @@ export function DashboardResumes() {
                   const detail = resumeDetail(resume);
                   return (
                     <li key={resume.id} className="flex items-center gap-2">
-                      <Link to={`/app/resumes/${resume.id}/build/heading`} className="flex min-w-0 flex-1 items-center justify-between gap-4 rounded-xl px-2 py-3 hover:bg-slate-50">
+                      <Link to={`/app/resumes/${resume.id}/build/heading`} className="flex min-w-0 flex-1 items-center justify-between gap-4 rounded-xl px-2 py-3 hover:bg-surface-muted">
                         <div className="flex min-w-0 items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100"><FileText className="h-4 w-4 text-slate-600" aria-hidden="true" /></div>
                           <div className="min-w-0">

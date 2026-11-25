@@ -31,7 +31,7 @@ export function AnalysesPage() {
             ) : analyses.data?.length ? (
               <div className="divide-y">
                 {analyses.data.map((analysis) => (
-                  <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex flex-col gap-4 py-5 transition first:pt-0 last:pb-0 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between">
+                  <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex flex-col gap-4 py-5 transition first:pt-0 last:pb-0 hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100"><Radar className="h-4 w-4 text-slate-600" /></div>
                       <div><p className="font-medium">Resume {analysis.resumeId.slice(0, 8)} · Job {analysis.jobDescriptionId.slice(0, 8)}</p><p className="text-sm text-muted-foreground">{formatDate(analysis.createdAt)} · {scoreLabel(analysis.overallScore)}</p></div>

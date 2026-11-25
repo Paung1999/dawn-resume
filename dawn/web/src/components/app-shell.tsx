@@ -31,7 +31,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
               "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition",
               isActive
                 ? "bg-slate-950 text-white shadow-sm"
-                : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                : "text-sidebar-foreground hover:bg-white hover:text-slate-950"
             )}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
@@ -50,7 +50,7 @@ function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={({ isActive }) => cn(
         "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium",
-        isActive ? "bg-slate-100 text-slate-950" : "text-slate-600 hover:bg-slate-100"
+        isActive ? "bg-white text-slate-950 shadow-sm" : "text-sidebar-foreground hover:bg-white hover:text-slate-950"
       )}
     >
       <Settings className="h-4 w-4" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function AppShell() {
         Skip to main content
       </a>
       <div className={cn("flex min-h-screen", isBuilderRoute ? "max-w-none" : "mx-auto max-w-[1440px]")}>
-        <aside className={cn("hidden w-72 shrink-0 border-r border-border/70 bg-white/70 p-5 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto", isBuilderRoute && "lg:hidden")}>
+        <aside className={cn("hidden w-72 shrink-0 border-r border-sidebar-border bg-sidebar p-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto", isBuilderRoute && "lg:hidden")}>
           <div className="flex flex-col items-start gap-2 px-3 py-4">
             <div className="rounded-2xl bg-slate-950 px-3 py-1.5 shadow-lg shadow-slate-950/15">
               <DawnLogo className="block w-40" />
@@ -116,7 +116,7 @@ export function AppShell() {
 
           <div className="mt-auto space-y-2">
             <SettingsLink />
-            <div className="rounded-2xl bg-slate-100 p-3">
+            <div className="rounded-2xl border border-sidebar-border bg-white/70 p-3">
               <p className="truncate text-sm font-medium">{user?.name}</p>
               <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
               <Button className="mt-3 w-full" variant="ghost" size="sm" onClick={handleLogout}>
@@ -128,7 +128,7 @@ export function AppShell() {
         </aside>
 
         <main id="main-content" ref={mainRef} tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
-          <header className={cn("sticky top-0 z-30 border-b border-border/70 bg-white/90 backdrop-blur lg:hidden", isBuilderRoute && "hidden")}>
+          <header className={cn("sticky top-0 z-30 border-b border-sidebar-border bg-sidebar/95 backdrop-blur lg:hidden", isBuilderRoute && "hidden")}>
             <div className="flex items-center justify-between px-5 py-3">
               <div className="rounded-lg bg-slate-950 px-2 py-1">
                 <DawnLogo className="block w-20" />
@@ -146,9 +146,9 @@ export function AppShell() {
               </Button>
             </div>
             {menuOpen && (
-              <nav id="mobile-nav" aria-label="Main" className="max-h-[calc(100dvh-4rem)] space-y-1 overflow-y-auto border-t border-border/70 px-3 pb-4 pt-3">
+              <nav id="mobile-nav" aria-label="Main" className="max-h-[calc(100dvh-4rem)] space-y-1 overflow-y-auto border-t border-sidebar-border px-3 pb-4 pt-3">
                 <NavItems onNavigate={() => setMenuOpen(false)} />
-                <div className="mt-2 space-y-1 border-t border-border/70 pt-2">
+                <div className="mt-2 space-y-1 border-t border-sidebar-border pt-2">
                   <SettingsLink onNavigate={() => setMenuOpen(false)} />
                   <div className="flex items-center justify-between gap-3 rounded-xl px-3 py-2">
                     <div className="min-w-0">
