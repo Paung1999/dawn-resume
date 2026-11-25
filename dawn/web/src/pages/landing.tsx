@@ -76,7 +76,7 @@ export function LandingPage() {
                       <span className="text-slate-500">{label}</span>
                       <span className="font-semibold">{score}</span>
                     </div>
-                    <div className={`mt-3 ${SCORE_BAR_TRACK_CLASS}`}>
+                    <div className={cn("mt-3", SCORE_BAR_TRACK_CLASS, "bg-slate-200")}>
                       <div className={`${SCORE_BAR_FILL_CLASS} ${scoreBarColor(Number(score))}`} style={{ width: score + "%" }} />
                     </div>
                   </div>

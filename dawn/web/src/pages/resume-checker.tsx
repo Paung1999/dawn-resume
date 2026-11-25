@@ -116,7 +116,7 @@ export function ResumeCheckerPage() {
 
       {error && <div className="flex items-start gap-3 rounded-2xl border border-danger-border bg-danger-soft p-4 text-sm text-danger"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><p>{error}</p></div>}
 
-      <Card className="border-slate-950 bg-slate-950 text-white"><CardContent className="flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-7"><div><p className="text-sm font-medium text-teal-300">2. Run the resume check</p><p className="mt-1 text-sm text-slate-300">You’ll receive one overall grade plus four detailed analysis sections.</p></div><Button size="lg" className="shrink-0 bg-teal-300 text-slate-950 hover:bg-teal-200" disabled={!canStart} onClick={() => { setError(""); createCheck.mutate(); }}>{createCheck.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Starting check...</> : <>Analyze my resume <ArrowRight className="h-4 w-4" /></>}</Button></CardContent></Card>
+      <Card className="border-slate-950 bg-slate-950 text-white dark:border-brand-border"><CardContent className="flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-7"><div><p className="text-sm font-medium text-teal-300">2. Run the resume check</p><p className="mt-1 text-sm text-slate-300">You’ll receive one overall grade plus four detailed analysis sections.</p></div><Button size="lg" className="shrink-0 bg-teal-300 text-slate-950 hover:bg-teal-200" disabled={!canStart} onClick={() => { setError(""); createCheck.mutate(); }}>{createCheck.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Starting check...</> : <>Analyze my resume <ArrowRight className="h-4 w-4" /></>}</Button></CardContent></Card>
     </div>
   );
 }

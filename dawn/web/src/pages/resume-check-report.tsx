@@ -395,7 +395,7 @@ export function ResumeCheckReportPage() {
 
         return <>
           <section className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
-            <Card className="overflow-hidden border-slate-950 bg-slate-950 text-white shadow-sm">
+            <Card className="overflow-hidden border-slate-950 bg-slate-950 text-white dark:border-brand-border shadow-sm">
               <CardContent className="flex h-full flex-col justify-between p-6 sm:p-8">
                 <div>
                   <p className="eyebrow text-teal-300">Resume health</p>

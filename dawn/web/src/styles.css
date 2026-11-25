@@ -46,6 +46,50 @@
     --input: 212 24% 84%;
     --ring: 172 66% 38%;
     --radius: 0.85rem;
+    color-scheme: light;
+  }
+
+  /*
+   * Dark theme: the navy of the landing page extended to the whole app, with teal lifted to teal-300 so it stays
+   * legible. Every text pair is ≥5.7:1; input borders are ≥3:1. Resume paper is never themed: it stays white.
+   */
+  .dark {
+    --background: 222 47% 7%;
+    --foreground: 210 40% 96%;
+    --card: 222 36% 13%;
+    --card-foreground: 210 40% 96%;
+    --surface-muted: 222 35% 14%;
+    --field: 222 45% 8%;
+    --sidebar: 222 47% 9%;
+    --sidebar-foreground: 215 20% 78%;
+    --sidebar-border: 217 33% 18%;
+    --primary: 210 40% 96%;
+    --primary-foreground: 222 47% 11%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+    --subtle-foreground: 215 20% 80%;
+    --canvas: 222 30% 16%;
+    --accent: 175 50% 14%;
+    --accent-foreground: 170 70% 80%;
+    --brand: 171 77% 64%;
+    --brand-foreground: 222 47% 11%;
+    --brand-border: 174 50% 30%;
+    --success: 171 77% 64%;
+    --success-soft: 175 50% 14%;
+    --warning: 43 96% 65%;
+    --warning-soft: 35 60% 14%;
+    --warning-border: 35 60% 30%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 40% 98%;
+    --danger: 0 90% 75%;
+    --danger-soft: 0 50% 15%;
+    --danger-border: 0 50% 32%;
+    --border: 217 28% 24%;
+    --input: 215 20% 45%;
+    --ring: 171 77% 50%;
+    color-scheme: dark;
   }
 
   * {

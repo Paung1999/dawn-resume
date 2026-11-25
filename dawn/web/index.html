@@ -7,6 +7,18 @@
     <meta name="theme-color" content="#0f172a" />
     <meta name="description" content="dawn — build resumes that get noticed." />
     <title>dawn — AI resume intelligence</title>
+    <script>
+      // Apply the saved theme before first paint so dark-mode users don't see a white flash.
+      // Keep in sync with src/lib/theme.tsx. Print pages (PDF export) always stay light.
+      (function () {
+        try {
+          if (location.pathname.indexOf("/print/") === 0) return;
+          var stored = localStorage.getItem("dawn:theme");
+          var dark = stored === "dark" || (stored !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (error) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

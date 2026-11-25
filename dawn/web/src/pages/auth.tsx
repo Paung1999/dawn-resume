@@ -45,7 +45,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
         <Link to="/" className="mb-8 flex justify-center" aria-label="dawn home">
           <DawnLogo className="block w-32" />
         </Link>
-        <Card className="border-white/10 bg-white">
+        <Card className="border-white/10">
           <CardHeader>
             <p className="eyebrow">{isRegister ? "Start fresh" : "Welcome back"}</p>
             <CardTitle className="mt-2 text-2xl">{isRegister ? "Create your dawn account" : "Sign in to your workspace"}</CardTitle>
@@ -75,20 +75,20 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     aria-pressed={showPassword}
                     aria-controls="password"
-                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
-              {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
+              {error && <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p>}
               <Button className="w-full" size="lg" disabled={submitting}>
                 {submitting ? "Working..." : isRegister ? "Create account" : "Sign in"}
               </Button>
             </form>
             <p className="mt-6 text-center text-sm text-muted-foreground">
               {isRegister ? "Already have an account? " : "New to dawn? "}
-              <Link className="font-medium text-teal-700 hover:underline" to={isRegister ? "/login" : "/register"}>
+              <Link className="font-medium text-brand hover:underline" to={isRegister ? "/login" : "/register"}>
                 {isRegister ? "Sign in" : "Create one"}
               </Link>
             </p>

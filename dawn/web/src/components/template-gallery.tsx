@@ -5,12 +5,15 @@ import { templateSamples } from "@/lib/template-samples";
 import type { BuilderContent, BuilderLayout } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+// A faint outline keeps dark swatches (navy) visible on dark cards.
+const SWATCH_OUTLINE = "border border-black/10 dark:border-white/30";
+
 export const accentOptions: Array<{ key: BuilderLayout["accentColor"]; name: string; swatch: string }> = [
-  { key: "navy", name: "Navy", swatch: "bg-slate-950" },
-  { key: "teal", name: "Teal", swatch: "bg-teal-600" },
-  { key: "slate", name: "Slate", swatch: "bg-slate-500" },
-  { key: "burgundy", name: "Burgundy", swatch: "bg-rose-900" },
-  { key: "forest", name: "Forest", swatch: "bg-emerald-800" }
+  { key: "navy", name: "Navy", swatch: `bg-slate-950 ${SWATCH_OUTLINE}` },
+  { key: "teal", name: "Teal", swatch: `bg-teal-600 ${SWATCH_OUTLINE}` },
+  { key: "slate", name: "Slate", swatch: `bg-slate-500 ${SWATCH_OUTLINE}` },
+  { key: "burgundy", name: "Burgundy", swatch: `bg-rose-900 ${SWATCH_OUTLINE}` },
+  { key: "forest", name: "Forest", swatch: `bg-emerald-800 ${SWATCH_OUTLINE}` }
 ];
 
 const A4_WIDTH_PX = 794;

@@ -51,7 +51,7 @@ export function AnalysisReportPage() {
       ) : (
         <>
           <div className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
-            <Card className="overflow-hidden border-slate-950 bg-slate-950 text-white">
+            <Card className="overflow-hidden border-slate-950 bg-slate-950 text-white dark:border-brand-border">
               <CardContent className="flex h-full flex-col justify-between p-7">
                 <div><p className="text-sm text-slate-400">Overall match score</p><div className="mt-5 flex items-end gap-3"><span className="text-7xl font-semibold tracking-tight">{data.overallScore ?? "—"}</span><span className="pb-2 text-slate-400">/ 100</span></div><p className="mt-3 text-teal-300">{scoreLabel(data.overallScore)}</p></div>
                 <div className="mt-12 flex items-center gap-2 text-sm text-slate-300"><Sparkles className="h-4 w-4 text-teal-300" /> Powered by AI + deterministic ATS signals</div>
