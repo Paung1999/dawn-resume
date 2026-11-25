@@ -7,6 +7,15 @@ import {
   TERM_ALIASES,
   WEAK_OPENINGS
 } from "./vocabulary";
+import {
+  headingKey,
+  looksLikeTitleLine,
+  parseResume,
+  splitAtColon,
+  splitLines,
+  type ResumeLine,
+  type ResumeSection
+} from "../resumeFile/sections";
 
 /**
  * Job-match scoring v2.
@@ -128,30 +137,6 @@ function stemKey(text: string) {
 function isContentWord(token: string) {
   if (STOP_WORDS.has(token) || !/^[a-z]/.test(token)) return false;
   return token.length >= 3 || SHORT_TERMS.has(token);
-}
-
-/** Splits text into lines, also breaking on bullet characters. */
-function splitLines(text: string) {
-  return text
-    .split(/\r?\n/)
-    .flatMap((line) => line.split(/[•▪●◦■□►‣∙·]|\s[*–—-]\s/))
-    .map((line) => line.replace(/^[\s*>–—-]+/, "").trim())
-    .filter(Boolean);
-}
-
-/** Returns a cleaned-up version of a short line so it can be compared against heading patterns. */
-function headingKey(line: string) {
-  if (line.length > 60) return null;
-  const key = line.toLowerCase().replace(/[’']/g, "").replace(/[^a-z& ]+/g, " ").replace(/\s+/g, " ").trim();
-  if (!key || key.split(" ").length > 7) return null;
-  return key;
-}
-
-/** Splits "Heading: rest of line" into its parts; returns null when the line has no colon. */
-function splitAtColon(line: string) {
-  const colon = line.indexOf(":");
-  if (colon <= 0) return null;
-  return { head: line.slice(0, colon), rest: line.slice(colon + 1).trim() };
 }
 
 // ---------------------------------------------------------------------------
@@ -319,44 +304,6 @@ export function extractJobKeywords(jobDescriptionText: string): JobKeyword[] {
 // Resume parsing
 // ---------------------------------------------------------------------------
 
-type ResumeSection = "summary" | "experience" | "projects" | "skills" | "education" | "certifications";
-
-const RESUME_HEADINGS: Array<[ResumeSection, RegExp]> = [
-  ["summary", /^((professional|career|executive) )?(summary|profile|objective)$|^about me$/],
-  ["experience", /^((professional|work|relevant|employment|career) )?(experience|history)$|^employment( history)?$/],
-  ["projects", /^((key|selected|personal|academic) )?projects$/],
-  ["skills", /^((technical|core|key|professional) )?(skills|competencies|technologies|expertise)$|^skills (and|&) (tools|technologies|competencies|expertise)$|^tools$/],
-  ["education", /^education( (and|&) (training|certifications?|qualifications))?$|^academic (background|qualifications)$/],
-  ["certifications", /^(certifications?|licenses?|licenses? (and|&) certifications?|certifications? (and|&) licenses?)$/]
-];
-
-function classifyResumeHeading(text: string): ResumeSection | null {
-  const key = headingKey(text);
-  if (!key) return null;
-  return RESUME_HEADINGS.find(([, pattern]) => pattern.test(key))?.[0] ?? null;
-}
-
-type ResumeLine = { text: string; section: ResumeSection | null };
-
-function parseResume(resumeText: string) {
-  const lines: ResumeLine[] = [];
-  const headings = new Set<ResumeSection>();
-  let section: ResumeSection | null = null;
-
-  for (const rawLine of splitLines(resumeText)) {
-    const colonParts = splitAtColon(rawLine);
-    const heading = classifyResumeHeading(colonParts?.head ?? rawLine);
-    if (heading) {
-      section = heading;
-      headings.add(heading);
-      if (colonParts?.rest) lines.push({ text: colonParts.rest, section });
-      continue;
-    }
-    lines.push({ text: rawLine, section });
-  }
-  return { lines, headings };
-}
-
 type TextIndex = { joined: string; lineStems: Array<Set<string>>; stems: Set<string> };
 
 function buildIndex(lines: string[]): TextIndex {
@@ -407,15 +354,6 @@ function scoreSkillsEvidence(
     }
   }
   return percent(earned, possible);
-}
-
-/** Short lines where most words are capitalized are usually job titles, not achievements. */
-function looksLikeTitleLine(text: string) {
-  const words = text.match(/[A-Za-z][A-Za-z'&.-]*/g) ?? [];
-  if (!words.length) return true;
-  if (words.length > 10) return false;
-  const capitalized = words.filter((word) => /^[A-Z]/.test(word)).length;
-  return capitalized / words.length >= 0.6;
 }
 
 function scoreAchievements(lines: ResumeLine[], hasExperienceSection: boolean) {
