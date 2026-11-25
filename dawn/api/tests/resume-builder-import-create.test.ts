@@ -4,10 +4,11 @@ import express from "express";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mockDb = vi.hoisted(() => ({
-  resume: { findFirst: vi.fn(), create: vi.fn() }
+  resume: { findFirst: vi.fn(), create: vi.fn() },
+  analysis: { findFirst: vi.fn() }
 }));
 
-vi.mock("../src/db", () => ({ prisma: { resume: mockDb.resume } }));
+vi.mock("../src/db", () => ({ prisma: { resume: mockDb.resume, analysis: mockDb.analysis } }));
 vi.mock("../src/middleware/auth", () => ({
   authenticate: (req: { userId?: string }, _res: object, next: () => void) => {
     req.userId = "user-1";
@@ -88,6 +89,31 @@ describe("creating a Builder resume from an uploaded resume", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({ error: { code: "IMPORT_SOURCE_NOT_FOUND" } });
+    expect(mockDb.resume.create).not.toHaveBeenCalled();
+  });
+
+  it("labels a tailored copy with the resume and job it came from", async () => {
+    mockDb.analysis.findFirst.mockResolvedValue({ resume: { name: "Mya resume" }, jobDescription: { title: "Senior Accountant" } });
+    echoCreatedResume();
+
+    const response = await createResume({ name: "Mya resume — Senior Accountant", tailoredFromAnalysisId: "analysis-1" });
+
+    expect(response.status).toBe(201);
+    expect(mockDb.analysis.findFirst).toHaveBeenCalledWith({
+      where: { id: "analysis-1", userId: "user-1", resume: { sourceType: "BUILDER" } },
+      select: { resume: { select: { name: true } }, jobDescription: { select: { title: true } } }
+    });
+    expect(mockDb.resume.create.mock.calls[0][0].data.versions.create.label).toBe("Tailored from Mya resume for Senior Accountant");
+  });
+
+  it("rejects a job check the user does not own, and imports that are also tailored", async () => {
+    mockDb.analysis.findFirst.mockResolvedValue(null);
+    const notOwned = await createResume({ name: "Copy", tailoredFromAnalysisId: "someone-elses-check" });
+    expect(notOwned.status).toBe(404);
+    expect(await notOwned.json()).toMatchObject({ error: { code: "TAILOR_SOURCE_NOT_FOUND" } });
+
+    const both = await createResume({ name: "Copy", tailoredFromAnalysisId: "analysis-1", importedFromResumeId: "upload-1" });
+    expect(both.status).toBe(400);
     expect(mockDb.resume.create).not.toHaveBeenCalled();
   });
 

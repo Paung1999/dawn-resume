@@ -64,8 +64,13 @@ const createResumeSchema = z.object({
   content: resumeContentPatchSchema.optional(),
   layout: resumeLayoutPatchSchema.optional(),
   // The uploaded resume this draft was imported from. The upload itself is not changed.
-  importedFromResumeId: z.string().trim().min(1).max(80).optional()
-}).strict();
+  importedFromResumeId: z.string().trim().min(1).max(80).optional(),
+  // The job check this draft was tailored from. The checked resume itself is not changed.
+  tailoredFromAnalysisId: z.string().trim().min(1).max(80).optional()
+}).strict().refine(
+  (value) => !(value.importedFromResumeId && value.tailoredFromAnalysisId),
+  "A resume can be imported or tailored, not both."
+);
 
 const updateResumeSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
@@ -208,6 +213,20 @@ router.post("/", asyncHandler(async (req, res) => {
   if (input.importedFromResumeId && !importSource) {
     throw new AppError(404, "IMPORT_SOURCE_NOT_FOUND", "The uploaded resume to import from was not found.");
   }
+  const tailorSource = input.tailoredFromAnalysisId
+    ? await prisma.analysis.findFirst({
+        where: { id: input.tailoredFromAnalysisId, userId: req.userId!, resume: { sourceType: "BUILDER" } },
+        select: { resume: { select: { name: true } }, jobDescription: { select: { title: true } } }
+      })
+    : null;
+  if (input.tailoredFromAnalysisId && !tailorSource) {
+    throw new AppError(404, "TAILOR_SOURCE_NOT_FOUND", "The job check to tailor from was not found.");
+  }
+  const firstVersionLabel = importSource
+    ? `Imported from ${importSource.name}`
+    : tailorSource
+      ? `Tailored from ${tailorSource.resume.name} for ${tailorSource.jobDescription.title}`
+      : "Initial draft";
   const content = mergeResumeContent(
     normalizeResumeContent(blankResumeContent),
     (input.content ?? {}) as ResumeContentPatch
@@ -229,7 +248,7 @@ router.post("/", asyncHandler(async (req, res) => {
       versions: {
         create: {
           versionNumber: 1,
-          label: importSource ? `Imported from ${importSource.name}`.slice(0, 120) : "Initial draft",
+          label: firstVersionLabel.slice(0, 120),
           contentJson: jsonValue(content),
           layoutJson: jsonValue(layout),
           plainText,
