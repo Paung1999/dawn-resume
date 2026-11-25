@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useRef, useState, type ChangeEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileUp, Loader2 } from "lucide-react";
 import { usePageTitle } from "@/lib/use-page-title";
 import {
   accentOptions, filterTemplates, layoutForTemplate, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
@@ -52,6 +52,58 @@ function TemplateCard({ template, selected, accent, onSelect, onAccentChange }: 
   );
 }
 
+/** Lets people who already have a resume upload it (or pick an earlier upload) and import it instead of starting blank. */
+function ImportExistingResume() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const resumes = useQuery({ queryKey: ["resumes"], queryFn: api.listResumes });
+  const uploads = resumes.data?.filter((resume) => resume.sourceType === "IMPORTED") ?? [];
+  const [selectedUpload, setSelectedUpload] = useState("");
+  const upload = useMutation({
+    mutationFn: (file: File) => api.uploadResume(file),
+    onSuccess: async (result) => {
+      await queryClient.invalidateQueries({ queryKey: ["resumes"] });
+      navigate(`/app/resumes/import/${encodeURIComponent(result.resume.id)}`);
+    }
+  });
+
+  function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) upload.mutate(file);
+  }
+
+  return (
+    <section aria-labelledby="import-existing-heading" className="mt-8 flex flex-col gap-4 rounded-2xl border border-brand-border bg-accent/50 p-4 sm:p-5 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className="rounded-xl bg-card p-2.5 shadow-sm"><FileUp className="h-5 w-5 text-brand" aria-hidden="true" /></div>
+        <div className="min-w-0">
+          <h2 id="import-existing-heading" className="font-semibold text-foreground">Already have a resume?</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Upload it and dawn fills in the Builder for you to check. Your file stays unchanged.</p>
+          {upload.error && <p className="mt-1 text-sm text-danger">{upload.error instanceof ApiError ? upload.error.message : "The upload failed. Please try again."}</p>}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input ref={fileInputRef} className="hidden" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={handleFile} />
+        <Button type="button" variant="outline" disabled={upload.isPending} onClick={() => fileInputRef.current?.click()}>
+          {upload.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading file...</> : <><FileUp className="h-4 w-4" /> Upload PDF, DOCX, or TXT</>}
+        </Button>
+        {uploads.length > 0 && (
+          <div className="flex items-center gap-2">
+            <label htmlFor="import-existing-upload" className="sr-only">Use an earlier upload</label>
+            <select id="import-existing-upload" className="h-10 min-w-0 flex-1 rounded-xl border border-input bg-field px-3 text-sm outline-none focus:ring-2 focus:ring-ring sm:w-48" value={selectedUpload} onChange={(event) => setSelectedUpload(event.target.value)}>
+              <option value="">or use an upload...</option>
+              {uploads.map((resume) => <option key={resume.id} value={resume.id}>{resume.name}</option>)}
+            </select>
+            <Button type="button" disabled={!selectedUpload} onClick={() => navigate(`/app/resumes/import/${encodeURIComponent(selectedUpload)}`)}>Import</Button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function ResumeBuilderStartPage() {
   usePageTitle("Choose a template");
   const navigate = useNavigate();
@@ -89,6 +141,8 @@ export function ResumeBuilderStartPage() {
         <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Choose a template to start.</h1>
         <p className="mt-4 text-base leading-7 text-muted-foreground">Pick a look and a color, then dawn will guide you through your details. You can switch templates at any time and your content carries over.</p>
       </div>
+
+      <ImportExistingResume />
 
       <div className="mt-8">
         <TemplateFilterChips value={filter} onChange={setFilter} />

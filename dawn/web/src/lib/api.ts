@@ -1,4 +1,5 @@
 import type {
+  BuilderImportPreview,
   Analysis,
   AuthResponse,
   JobDescription,
@@ -218,7 +219,7 @@ export const api = {
 
   listBuilderResumes: () => request<{ data: ResumeSummary[] }>("/v1/resumes").then((data) => data.data),
 
-  createBuilderResume: (input: { name: string; content?: Partial<BuilderContent>; layout?: Partial<BuilderLayout> }) =>
+  createBuilderResume: (input: { name: string; content?: Partial<BuilderContent>; layout?: Partial<BuilderLayout>; importedFromResumeId?: string }) =>
     request<{ resume: BuilderResume }>("/v1/resumes", {
       method: "POST",
       body: JSON.stringify(input)
@@ -305,6 +306,9 @@ export const api = {
 
   getResumePreview: (id: string) =>
     request<ResumePreview>("/v1/resume-sources/" + id + "/preview"),
+
+  previewBuilderImport: (id: string) =>
+    request<BuilderImportPreview>("/v1/resume-sources/" + id + "/builder-import/preview", { method: "POST" }),
 
   getResumeSourceFile: (id: string) =>
     requestBlob("/v1/resume-sources/" + id + "/source-file"),

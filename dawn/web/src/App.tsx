@@ -14,6 +14,7 @@ import { ResumeCheckReportPage } from "@/pages/resume-check-report";
 import { SettingsPage } from "@/pages/settings";
 import { ResumeBuilderPage } from "@/pages/resume-builder";
 import { ResumeBuilderStartPage } from "@/pages/resume-builder-start";
+import { ResumeImportPage } from "@/pages/resume-import";
 import { ResumePrintPage } from "@/pages/resume-print";
 
 function ProtectedRoute() {
@@ -38,6 +39,7 @@ export function App() {
         <Route element={<AppShell />}>
           <Route path="/app" element={<DashboardPage />} />
           <Route path="/app/resumes/new" element={<ResumeBuilderStartPage />} />
+          <Route path="/app/resumes/import/:sourceResumeId" element={<ResumeImportPage />} />
           <Route path="/app/resumes/:resumeId/build/:stage" element={<ResumeBuilderPage />} />
           <Route path="/app/jobs" element={<JobsPage />} />
           <Route path="/app/check" element={<CheckPage />} />

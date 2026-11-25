@@ -286,6 +286,19 @@ export type ResumePreview = {
   };
 };
 
+/** What dawn read from an uploaded resume, for the user to review before creating a Builder resume. */
+export type BuilderImportPreview = {
+  sourceResume: { id: string; name: string };
+  draft: BuilderContent;
+  /** Text dawn could not place in a section. */
+  unplaced: string[];
+  warnings: string[];
+  /** Sections the AI structured; the rest were read with dawn's rules. */
+  aiSections: string[];
+  source: "provider" | "deterministic" | "deterministic-fallback";
+  notice?: string;
+};
+
 export type ResumeVersion = {
   id: string;
   versionNumber: number;
