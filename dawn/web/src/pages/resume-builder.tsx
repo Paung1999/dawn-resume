@@ -72,6 +72,10 @@ function makeId(prefix: string) {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function draftSnapshot(draft: { content: BuilderContent; layout: BuilderLayout; name: string }) {
+  return JSON.stringify([draft.content, draft.layout, draft.name]);
+}
+
 function validStage(value: string | undefined): StageKey {
   return stages.some((stage) => stage.key === value) ? value as StageKey : "heading";
 }
@@ -250,6 +254,9 @@ export function ResumeBuilderPage() {
   const savedUpdatedAt = useRef("");
   const savePromiseRef = useRef<Promise<unknown> | null>(null);
   const draftRef = useRef<{ content: BuilderContent; layout: BuilderLayout; name: string } | null>(null);
+  // The draft as the server last stored it. Saving an identical draft would only bump updatedAt, which reorders the
+  // "Your resumes" list and changes its "Edited" date even though the user changed nothing.
+  const savedDraftRef = useRef("");
   const skipHydrationAutoSaveRef = useRef(false);
   const validationRequestRef = useRef(0);
   const recoveryKey = `dawn:resume-builder:${resumeId}`;
@@ -273,6 +280,7 @@ export function ResumeBuilderPage() {
     setLayout(recovered?.layout ?? resume.data.layout);
     setName(recovered?.name ?? resume.data.name);
     setSavedContentSnapshot(JSON.stringify(resume.data.content));
+    savedDraftRef.current = draftSnapshot({ content: resume.data.content, layout: resume.data.layout, name: resume.data.name });
   }, [recoveryKey, resume.data]);
 
   useEffect(() => {
@@ -329,6 +337,7 @@ export function ResumeBuilderPage() {
     onSuccess: (updated, variables) => {
       savedUpdatedAt.current = updated.updatedAt;
       setSavedContentSnapshot(JSON.stringify(variables.content));
+      savedDraftRef.current = draftSnapshot(variables);
       queryClient.setQueryData(["builder-resume", resumeId], updated);
       queryClient.invalidateQueries({ queryKey: ["builder-resumes"] });
       queryClient.invalidateQueries({ queryKey: ["builder-resume-health", resumeId] });
@@ -343,6 +352,7 @@ export function ResumeBuilderPage() {
   const saveNow = () => {
     if (!draftRef.current) return Promise.resolve();
     if (savePromiseRef.current) return savePromiseRef.current;
+    if (draftSnapshot(draftRef.current) === savedDraftRef.current) return Promise.resolve();
     const promise = save.mutateAsync(draftRef.current).finally(() => {
       savePromiseRef.current = null;
     });
