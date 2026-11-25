@@ -62,7 +62,9 @@ async function withBuilderFallback<T>(operation: string, requestId: string, prov
 const createResumeSchema = z.object({
   name: z.string().trim().min(1).max(120).default("Untitled resume"),
   content: resumeContentPatchSchema.optional(),
-  layout: resumeLayoutPatchSchema.optional()
+  layout: resumeLayoutPatchSchema.optional(),
+  // The uploaded resume this draft was imported from. The upload itself is not changed.
+  importedFromResumeId: z.string().trim().min(1).max(80).optional()
 }).strict();
 
 const updateResumeSchema = z.object({
@@ -197,6 +199,15 @@ function listTemplateKey(layoutJson: unknown) {
 
 router.post("/", asyncHandler(async (req, res) => {
   const input = createResumeSchema.parse(req.body);
+  const importSource = input.importedFromResumeId
+    ? await prisma.resume.findFirst({
+        where: { id: input.importedFromResumeId, userId: req.userId!, sourceType: "IMPORTED", archivedAt: null },
+        select: { name: true }
+      })
+    : null;
+  if (input.importedFromResumeId && !importSource) {
+    throw new AppError(404, "IMPORT_SOURCE_NOT_FOUND", "The uploaded resume to import from was not found.");
+  }
   const content = mergeResumeContent(
     normalizeResumeContent(blankResumeContent),
     (input.content ?? {}) as ResumeContentPatch
@@ -218,7 +229,7 @@ router.post("/", asyncHandler(async (req, res) => {
       versions: {
         create: {
           versionNumber: 1,
-          label: "Initial draft",
+          label: importSource ? `Imported from ${importSource.name}`.slice(0, 120) : "Initial draft",
           contentJson: jsonValue(content),
           layoutJson: jsonValue(layout),
           plainText,
