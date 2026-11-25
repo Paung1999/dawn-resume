@@ -10,12 +10,13 @@ import {
   assertValidCsrfRequest,
   getCookie,
   issueCsrfToken,
-  REFRESH_COOKIE_NAME,
-  REFRESH_COOKIE_PATH
+  REFRESH_COOKIE_NAME
 } from "../../security/csrf";
 import { hashPassword, verifyPassword } from "../../services/password";
 import { hashToken, issueAccessToken, issueRefreshToken, refreshTokenExpiry } from "../../services/token";
 import { AppError, asyncHandler } from "../../utils/errors";
+import { accountRouter } from "./account";
+import { clearRefreshCookie, publicPreferences, publicUser, setRefreshCookie } from "./session";
 
 const router = Router();
 
@@ -25,7 +26,6 @@ const REGISTER_IP_LIMIT = 5;
 const REFRESH_IP_LIMIT = 30;
 const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const REGISTER_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
-const COOKIE_MAX_AGE_MS = env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
 
 const loginIpRateLimit = rateLimit({
   windowMs: AUTH_RATE_LIMIT_WINDOW_MS,
@@ -72,34 +72,6 @@ const registerSchema = credentialsSchema.extend({
   name: z.string().trim().min(1).max(120)
 });
 
-function publicUser(user: { id: string; email: string; name: string; role: string; createdAt: Date }) {
-  return {
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    createdAt: user.createdAt
-  };
-}
-
-function setRefreshCookie(res: Response, refreshToken: string) {
-  res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
-    httpOnly: true,
-    secure: env.NODE_ENV === "production",
-    sameSite: env.REFRESH_COOKIE_SAME_SITE,
-    path: REFRESH_COOKIE_PATH,
-    maxAge: COOKIE_MAX_AGE_MS
-  });
-}
-
-function clearRefreshCookie(res: Response) {
-  res.clearCookie(REFRESH_COOKIE_NAME, {
-    httpOnly: true,
-    secure: env.NODE_ENV === "production",
-    sameSite: env.REFRESH_COOKIE_SAME_SITE,
-    path: REFRESH_COOKIE_PATH
-  });
-}
 
 function respondWithSession(
   req: Request,
@@ -230,10 +202,13 @@ router.post("/logout", asyncHandler(async (req, res) => {
 }));
 
 router.get("/me", authenticate, asyncHandler(async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: req.userId! } });
+  const user = await prisma.user.findUnique({ where: { id: req.userId! }, include: { preferences: true } });
   if (!user || user.deletedAt) throw new AppError(404, "USER_NOT_FOUND", "The user was not found.");
-  res.json({ user: publicUser(user) });
+  res.json({ user: { ...publicUser(user), preferences: publicPreferences(user.preferences) } });
 }));
+
+// Account settings live under /v1/auth so they can see this session's refresh cookie.
+router.use(accountRouter);
 
 export { router as authRouter };
 

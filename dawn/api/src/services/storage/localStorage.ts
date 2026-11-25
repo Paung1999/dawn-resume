@@ -1,4 +1,4 @@
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { env } from "../../config/env";
@@ -31,6 +31,13 @@ export async function removeUpload(storageKey: string) {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
+}
+
+/** Removes a user's whole upload folder, used when their account is deleted. */
+export async function removeUserUploads(userId: string) {
+  const folder = absolutePathForKey(userId);
+  if (folder === storageRoot) throw new Error("Invalid user upload folder.");
+  await rm(folder, { recursive: true, force: true });
 }
 
 export async function readUpload(storageKey: string) {
