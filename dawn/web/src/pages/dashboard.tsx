@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, FilePenLine, FileText, Plus, Radar, Sparkles } from "lucide-react";
+import { ArrowUpRight, FilePenLine, Radar, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn, formatDate, scoreLabel } from "@/lib/utils";
 import { usePageTitle } from "@/lib/use-page-title";
@@ -8,13 +8,13 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
+import { DashboardResumes } from "@/components/dashboard-resumes";
 
 export function DashboardPage() {
   usePageTitle("Overview");
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: api.listAnalyses });
-  const builderResumes = useQuery({ queryKey: ["builder-resumes"], queryFn: api.listBuilderResumes });
 
   const latest = analyses.isError ? undefined : analyses.data?.[0];
   const completed = analyses.data?.filter((analysis) => analysis.status === "COMPLETED").length || 0;
@@ -51,47 +51,7 @@ export function DashboardPage() {
 
       {/* minmax(0,1fr) stops long truncated names from widening the column past the screen. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-        <Card>
-          <CardHeader className="flex-row items-center justify-between gap-4">
-            <div><CardTitle>Your resumes</CardTitle><CardDescription className="mt-1">Pick up a builder draft where you left off.</CardDescription></div>
-            <Link to="/app/resumes/new" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}><Plus className="h-4 w-4" aria-hidden="true" /> New resume</Link>
-          </CardHeader>
-          <CardContent>
-            {builderResumes.isLoading ? <p className="text-sm text-muted-foreground">Loading your resumes...</p> :
-              builderResumes.isError ? (
-                <div className="flex flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center" role="alert">
-                  <p className="text-sm text-red-700">Could not load your resumes.</p>
-                  <Button type="button" variant="outline" size="sm" disabled={builderResumes.isFetching} onClick={() => void builderResumes.refetch()}>
-                    {builderResumes.isFetching ? "Retrying..." : "Retry"}
-                  </Button>
-                </div>
-              ) : builderResumes.data?.length ? (
-                <ul className="divide-y">
-                  {builderResumes.data.map((resume) => (
-                    <li key={resume.id}>
-                      <Link to={`/app/resumes/${resume.id}/build/heading`} className="flex items-center justify-between gap-4 rounded-xl px-2 py-3 hover:bg-slate-50">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100"><FileText className="h-4 w-4 text-slate-600" aria-hidden="true" /></div>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">{resume.name}</p>
-                            <p className="text-xs text-muted-foreground">Edited {formatDate(resume.updatedAt)}</p>
-                          </div>
-                        </div>
-                        <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-teal-700">Continue <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="rounded-2xl border border-dashed p-8 text-center">
-                  <FilePenLine className="mx-auto h-6 w-6 text-teal-600" aria-hidden="true" />
-                  <p className="mt-3 font-medium">No resumes yet</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Choose a template and dawn will guide you through each section.</p>
-                  <Link to="/app/resumes/new" className={cn(buttonVariants({ size: "sm" }), "mt-4")}>Build your first resume</Link>
-                </div>
-              )}
-          </CardContent>
-        </Card>
+        <DashboardResumes />
 
         <Card>
           <CardHeader className="flex-row items-center justify-between">

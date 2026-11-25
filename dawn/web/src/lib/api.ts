@@ -323,6 +323,9 @@ export const api = {
   deleteJob: (id: string) =>
     request<void>("/v1/jobs/" + id, { method: "DELETE" }),
 
+  deleteBuilderResume: (id: string) =>
+    request<void>("/v1/resumes/" + id, { method: "DELETE" }),
+
   extractJob: (id: string) =>
     request<{ job: JobDescription }>("/v1/jobs/" + id + "/extract", { method: "POST" }).then((data) => data.job),
 

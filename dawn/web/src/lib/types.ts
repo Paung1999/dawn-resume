@@ -14,6 +14,8 @@ export type ResumeSummary = {
   createdAt: string;
   updatedAt: string;
   archivedAt?: string | null;
+  /** Builder resumes only: the template the draft uses. */
+  templateKey?: string;
 };
 
 export type Resume = ResumeSummary & {

@@ -67,7 +67,8 @@ export function ResumeBuilderStartPage() {
 
   const create = useMutation({
     mutationFn: () => api.createBuilderResume({
-      name: name.trim() || "Untitled resume",
+      // Name unnamed drafts after their template so several drafts don't all read "Untitled resume".
+      name: name.trim() || `${selected.name} resume`,
       layout: {
         templateKey: selected.key as TemplateKey,
         accentColor: accentFor(selected.key),
@@ -121,7 +122,7 @@ export function ResumeBuilderStartPage() {
         {/* Optional, and editable later in the builder header, so phones skip it to keep this bar small. */}
         <div className="hidden space-y-1.5 sm:block sm:w-72">
           <Label htmlFor="builder-name">Resume name <span className="font-normal text-muted-foreground">(only you see this)</span></Label>
-          <Input id="builder-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Product engineer resume" autoComplete="off" />
+          <Input id="builder-name" value={name} onChange={(event) => setName(event.target.value)} placeholder={`${selected.name} resume`} autoComplete="off" />
         </div>
         <Button type="submit" size="lg" className="shrink-0" disabled={create.isPending}>
           {create.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating draft...</> : <>Use {selected.name} <ArrowRight className="h-4 w-4" /></>}

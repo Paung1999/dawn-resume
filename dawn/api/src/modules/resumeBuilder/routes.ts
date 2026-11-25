@@ -190,11 +190,21 @@ router.get("/", asyncHandler(async (req, res) => {
       sourceType: true,
       status: true,
       createdAt: true,
-      updatedAt: true
+      updatedAt: true,
+      layoutJson: true
     }
   });
-  res.json({ data: resumes });
+  // Send only the template key, not the whole layout, so the list can tell similarly named drafts apart.
+  res.json({ data: resumes.map(({ layoutJson, ...resume }) => ({ ...resume, templateKey: listTemplateKey(layoutJson) })) });
 }));
+
+function listTemplateKey(layoutJson: unknown) {
+  try {
+    return normalizeResumeLayout(layoutJson ?? defaultResumeLayout).templateKey;
+  } catch {
+    return undefined;
+  }
+}
 
 router.post("/", asyncHandler(async (req, res) => {
   const input = createResumeSchema.parse(req.body);
