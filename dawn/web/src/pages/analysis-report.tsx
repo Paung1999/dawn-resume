@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { usePageTitle } from "@/lib/use-page-title";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, Check, CircleDashed, Lightbulb, Radar, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, CircleDashed, Lightbulb, PenLine, Radar, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn, scoreLabel } from "@/lib/utils";
 import { SCORE_BAR_FILL_CLASS, SCORE_BAR_TRACK_CLASS, scoreBarColor } from "@/lib/score-bars";
@@ -122,7 +122,15 @@ export function AnalysisReportPage() {
         </>
       )}
 
-      <div className="flex flex-wrap gap-3"><Link to={"/app/check?resumeId=" + data.resumeId} className={buttonVariants()}><Radar className="h-4 w-4" /> Run another check</Link></div>
+      <div className="flex flex-wrap gap-3">
+        {data.status === "COMPLETED" && data.resume?.sourceType === "BUILDER" && (
+          <Link to={`/app/analyses/${data.id}/tailor`} className={buttonVariants()}><Sparkles className="h-4 w-4" /> Tailor a copy for this job</Link>
+        )}
+        {data.status === "COMPLETED" && data.resume?.sourceType === "IMPORTED" && (
+          <Link to={`/app/resumes/import/${encodeURIComponent(data.resumeId)}`} className={buttonVariants()}><PenLine className="h-4 w-4" /> Edit in Builder to tailor</Link>
+        )}
+        <Link to={`/app/check?resumeId=${encodeURIComponent(data.resumeId)}&jobId=${encodeURIComponent(data.jobDescriptionId)}`} className={buttonVariants({ variant: data.status === "COMPLETED" ? "outline" : "default" })}><Radar className="h-4 w-4" /> Run another check</Link>
+      </div>
     </div>
   );
 }

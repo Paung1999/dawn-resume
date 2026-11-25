@@ -1,5 +1,6 @@
 import type {
   BuilderImportPreview,
+  TailorSuggestions,
   Analysis,
   AuthResponse,
   JobDescription,
@@ -219,7 +220,7 @@ export const api = {
 
   listBuilderResumes: () => request<{ data: ResumeSummary[] }>("/v1/resumes").then((data) => data.data),
 
-  createBuilderResume: (input: { name: string; content?: Partial<BuilderContent>; layout?: Partial<BuilderLayout>; importedFromResumeId?: string }) =>
+  createBuilderResume: (input: { name: string; content?: Partial<BuilderContent>; layout?: Partial<BuilderLayout>; importedFromResumeId?: string; tailoredFromAnalysisId?: string }) =>
     request<{ resume: BuilderResume }>("/v1/resumes", {
       method: "POST",
       body: JSON.stringify(input)
@@ -337,6 +338,9 @@ export const api = {
     const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
     return request<{ data: Analysis[] }>("/v1/analyses" + (query.size ? `?${query}` : "")).then((data) => data.data);
   },
+
+  getTailorSuggestions: (analysisId: string) =>
+    request<TailorSuggestions>("/v1/analyses/" + analysisId + "/tailor/suggestions", { method: "POST" }),
 
   getAnalysis: (id: string) =>
     request<{ analysis: Analysis }>("/v1/analyses/" + id).then((data) => data.analysis),

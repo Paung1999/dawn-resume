@@ -299,6 +299,33 @@ export type BuilderImportPreview = {
   notice?: string;
 };
 
+/** Keywords and AI rewordings for making a tailored copy of a checked Builder resume. */
+export type TailorSuggestions = {
+  base: {
+    analysisId: string;
+    resumeId: string;
+    resumeName: string;
+    versionNumber: number;
+    checkedAt: string;
+    jobDescriptionId: string;
+    jobTitle: string;
+    company?: string | null;
+    content: BuilderContent;
+    layout: BuilderLayout;
+  };
+  keywords: Array<{ term: string; importance: "required" | "general" | "preferred" }>;
+  skillGroups: Array<{ id: string; category: string }>;
+  bulletSuggestions: Array<{ keyword: string; experienceId: string; bulletIndex: number; original: string; text: string }>;
+  source: "provider" | "deterministic" | "deterministic-fallback";
+  notice?: string;
+};
+
+/** Router state the Builder reads to show a one-time banner after an import or tailoring. */
+export type BuilderArrivalState = {
+  notice: string;
+  checkJob?: { id: string; title: string };
+};
+
 export type ResumeVersion = {
   id: string;
   versionNumber: number;
