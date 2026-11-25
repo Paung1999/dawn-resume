@@ -115,7 +115,11 @@ export const STOP_WORDS = new Set([
   // Generic verbs and descriptors that appear in almost every posting
   "build", "building", "builds", "ship", "shipping", "write", "writing", "partner", "partnering",
   "collaborate", "collaborating", "facing", "fast", "growing", "paced", "feature", "features",
-  "exciting", "passionate", "dynamic", "world", "class"
+  "exciting", "passionate", "dynamic", "world", "class",
+  // Duty verbs that describe how work is done, not what the job requires
+  "lead", "leading", "manage", "managing", "prepare", "preparing", "support", "supporting",
+  "maintain", "maintaining", "assist", "assisting", "perform", "performing", "provide", "providing",
+  "handle", "handling", "oversee", "overseeing", "qualification", "qualifications"
 ]);
 
 /** Verbs that open a strong achievement statement. Past-tense "-ed" verbs are also accepted. */

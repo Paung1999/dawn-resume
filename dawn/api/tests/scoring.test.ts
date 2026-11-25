@@ -62,6 +62,15 @@ describe("job keyword extraction (scoring v2)", () => {
     }
   });
 
+  it("does not count duty verbs or the word qualification as keywords", () => {
+    const keywords = terms("Responsibilities\n- Lead month-end close\n- Prepare financial reporting\n- Manage payroll\nRequirements\n- CPA or ACCA qualification");
+
+    expect(keywords).toEqual(expect.arrayContaining(["month end close", "financial reporting", "payroll", "cpa", "acca"]));
+    for (const verb of ["lead", "prepare", "manage", "qualification"]) {
+      expect(keywords).not.toContain(verb);
+    }
+  });
+
   it("finds a requirement written after a colon on the heading line", () => {
     expect(terms("Qualifications: 3+ years of SQL")).toContain("sql");
   });
