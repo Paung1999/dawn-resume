@@ -32,7 +32,7 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {searchParams.get("builder") === "complete" && <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950" role="status"><p className="font-semibold">Resume saved successfully.</p><p className="mt-1 text-teal-900/80">Your completed builder draft is saved and ready for your next review.</p></div>}
+      {searchParams.get("builder") === "complete" && <div className="rounded-2xl border border-brand-border bg-accent p-4 text-sm text-accent-foreground" role="status"><p className="font-semibold">Resume saved successfully.</p><p className="mt-1 text-accent-foreground/80">Your completed builder draft is saved and ready for your next review.</p></div>}
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
@@ -43,9 +43,9 @@ export function DashboardPage() {
           <CardHeader className="pb-3"><CardDescription>Checks completed</CardDescription><CardTitle className="metric-number">{analyses.isLoading || analyses.isError ? "—" : completed}</CardTitle></CardHeader>
           <CardContent><p className="text-sm text-muted-foreground">Each check combines ATS signals with AI review.</p></CardContent>
         </Card>
-        <Card className="border-teal-200 bg-teal-50/60">
-          <CardHeader className="pb-3"><CardDescription>Latest score</CardDescription><CardTitle className="metric-number text-teal-950">{latest?.overallScore ?? "—"}</CardTitle></CardHeader>
-          <CardContent><p className="text-sm text-teal-900/70">{analyses.isError ? "Could not load your latest score." : latest ? scoreLabel(latest.overallScore) : "Run your first check to see a score."}</p></CardContent>
+        <Card className="border-brand-border bg-accent/60">
+          <CardHeader className="pb-3"><CardDescription>Latest score</CardDescription><CardTitle className="metric-number text-accent-foreground">{latest?.overallScore ?? "—"}</CardTitle></CardHeader>
+          <CardContent><p className="text-sm text-accent-foreground/70">{analyses.isError ? "Could not load your latest score." : latest ? scoreLabel(latest.overallScore) : "Run your first check to see a score."}</p></CardContent>
         </Card>
       </div>
 
@@ -56,13 +56,13 @@ export function DashboardPage() {
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div><CardTitle>Recent analysis</CardTitle><CardDescription className="mt-1">Your latest resume-to-job comparisons.</CardDescription></div>
-            <Link to="/app/analyses" className="text-sm font-medium text-teal-700 hover:underline">View all</Link>
+            <Link to="/app/analyses" className="text-sm font-medium text-brand hover:underline">View all</Link>
           </CardHeader>
           <CardContent>
             {analyses.isLoading ? <p className="text-sm text-muted-foreground">Loading analysis history...</p> :
               analyses.isError ? (
-                <div className="flex flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center" role="alert">
-                  <p className="text-sm text-red-700">Could not load recent analysis.</p>
+                <div className="flex flex-col items-center gap-3 rounded-2xl border border-danger-border bg-danger-soft p-6 text-center" role="alert">
+                  <p className="text-sm text-danger">Could not load recent analysis.</p>
                   <Button type="button" variant="outline" size="sm" disabled={analyses.isFetching} onClick={() => void analyses.refetch()}>
                     {analyses.isFetching ? "Retrying..." : "Retry"}
                   </Button>
@@ -72,14 +72,14 @@ export function DashboardPage() {
                   {analyses.data.slice(0, 4).map((analysis) => (
                     <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0 hover:bg-surface-muted">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100"><Radar className="h-4 w-4 text-slate-600" /></div>
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted"><Radar className="h-4 w-4 text-muted-foreground" /></div>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium">{analysis.resumeId.slice(0, 10)} against {analysis.jobDescriptionId.slice(0, 10)}</p>
                           <p className="text-xs text-muted-foreground">{formatDate(analysis.createdAt)}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <Badge className={analysis.status === "COMPLETED" ? "border-teal-200 bg-teal-50 text-teal-700" : "border-slate-200 bg-slate-50 text-slate-600"}>{analysis.status.toLowerCase()}</Badge>
+                        <Badge className={analysis.status === "COMPLETED" ? "border-brand-border bg-accent text-brand" : "border-border bg-surface-muted text-muted-foreground"}>{analysis.status.toLowerCase()}</Badge>
                         <span className="font-semibold">{analysis.overallScore ?? "—"}</span>
                         <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
                       </div>
@@ -88,7 +88,7 @@ export function DashboardPage() {
                 </div>
               ) : (
                 <div className="rounded-2xl border border-dashed p-8 text-center">
-                  <Sparkles className="mx-auto h-6 w-6 text-teal-600" />
+                  <Sparkles className="mx-auto h-6 w-6 text-brand" />
                   <p className="mt-3 font-medium">Your first insight is waiting.</p>
                   <p className="mt-1 text-sm text-muted-foreground">Upload a resume and compare it with a job description.</p>
                   <Link to="/app/check" className={cn(buttonVariants({ size: "sm" }), "mt-4")}>Start a check</Link>

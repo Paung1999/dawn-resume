@@ -24,16 +24,24 @@
     --secondary-foreground: 222 47% 11%;
     --muted: 205 30% 93%;
     --muted-foreground: 215 18% 42%;
+    --subtle-foreground: 215 25% 27%;
+    --canvas: 214 32% 91%;
+    /* Brand teal. accent is the soft teal fill; accent-foreground is text on it; brand is teal text/icons on neutral surfaces. */
     --accent: 168 76% 94%;
     --accent-foreground: 172 66% 24%;
+    --brand: 175 77% 26%;
+    --brand-foreground: 0 0% 100%;
+    --brand-border: 171 77% 78%;
     --success: 175 84% 26%;
     --success-soft: 166 76% 95%;
     --warning: 28 74% 30%;
     --warning-soft: 48 100% 95%;
+    --warning-border: 48 97% 77%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
     --danger: 0 74% 42%;
     --danger-soft: 0 86% 97%;
+    --danger-border: 0 96% 89%;
     --border: 210 24% 87%;
     --input: 212 24% 84%;
     --ring: 172 66% 38%;
@@ -80,11 +88,11 @@
   }
 
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.18em] text-teal-700;
+    @apply text-xs font-semibold uppercase tracking-[0.18em] text-brand;
   }
 
   .metric-number {
-    @apply text-3xl font-semibold tracking-tight text-slate-950;
+    @apply text-3xl font-semibold tracking-tight text-foreground;
   }
 
   .builder-paper[data-bold-body="true"] .resume-entry > p,

@@ -60,7 +60,7 @@ function TemplateGalleryDialog({ content, layout, onClose, onSelect }: { content
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
-      <div ref={dialogRef} tabIndex={-1} className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="template-gallery-title">
+      <div ref={dialogRef} tabIndex={-1} className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-card shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="template-gallery-title">
         <div className="flex shrink-0 items-start justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div>
             <p className="eyebrow">Resume templates</p>
@@ -75,15 +75,15 @@ function TemplateGalleryDialog({ content, layout, onClose, onSelect }: { content
             {templates.map((template) => {
               const selected = layout.templateKey === template.key;
               return (
-                <button key={template.key} type="button" aria-label={`Use ${template.name} template`} aria-pressed={selected} onClick={() => { onSelect(template.key as TemplateKey); onClose(); }} className={cn("min-w-0 rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500", selected ? "border-teal-600 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 bg-slate-50 hover:border-slate-400")}>
+                <button key={template.key} type="button" aria-label={`Use ${template.name} template`} aria-pressed={selected} onClick={() => { onSelect(template.key as TemplateKey); onClose(); }} className={cn("min-w-0 rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", selected ? "border-ring bg-accent ring-2 ring-accent" : "border-border bg-surface-muted hover:border-muted-foreground")}>
                   <TemplateThumbnail content={thumbnailContentFor(content, template)} layout={layoutForTemplate(layout, template)} />
                   <div className="mt-3 flex items-start justify-between gap-2">
-                    <span className="text-sm font-semibold text-slate-900">{template.name}</span>
-                    {template.atsSafe && <Badge className="shrink-0 border-teal-200 bg-teal-50 text-[10px] text-teal-800">ATS-safe</Badge>}
+                    <span className="text-sm font-semibold text-foreground">{template.name}</span>
+                    {template.atsSafe && <Badge className="shrink-0 border-brand-border bg-accent text-[10px] text-accent-foreground">ATS-safe</Badge>}
                   </div>
-                  {template.description && <p className="mt-1 text-xs leading-5 text-slate-600">{template.description}</p>}
-                  {template.hidden && <p className="mt-1 text-[11px] text-slate-500">Retired template. You can keep using it, but it won't be offered for new resumes.</p>}
-                  {!template.atsSafe && <p className="mt-1 text-[11px] text-amber-700">Two-column layout — review ATS compatibility.</p>}
+                  {template.description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{template.description}</p>}
+                  {template.hidden && <p className="mt-1 text-[11px] text-muted-foreground">Retired template. You can keep using it, but it won't be offered for new resumes.</p>}
+                  {!template.atsSafe && <p className="mt-1 text-[11px] text-warning">Two-column layout — review ATS compatibility.</p>}
                 </button>
               );
             })}
@@ -134,8 +134,8 @@ function SettingHeader({ htmlFor, label, value, onReset }: { htmlFor: string; la
   return (
     <div className="flex items-center gap-2">
       <Label htmlFor={htmlFor} className="min-w-0 flex-1 truncate">{label}</Label>
-      <span className="whitespace-nowrap text-xs font-medium tabular-nums text-slate-700">{value}</span>
-      <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-slate-500" aria-label={`Reset ${label.toLowerCase()}`} title="Reset" onClick={onReset}><RotateCcw className="h-3.5 w-3.5" /></Button>
+      <span className="whitespace-nowrap text-xs font-medium tabular-nums text-subtle">{value}</span>
+      <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground" aria-label={`Reset ${label.toLowerCase()}`} title="Reset" onClick={onReset}><RotateCcw className="h-3.5 w-3.5" /></Button>
     </div>
   );
 }
@@ -244,12 +244,12 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
             <TabsContent value="template" className="space-y-5">
               <div className="space-y-3">
                 <Label>Current template</Label>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-2">
+                <div className="rounded-xl border border-border bg-surface-muted p-2">
                   <TemplateThumbnail content={thumbnailContentFor(content, currentTemplate)} layout={layout} />
                   <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">{currentTemplate.name}</p>
-                      <p className="mt-1 text-[11px] text-slate-500">{currentTemplate.atsSafe ? "ATS-safe" : "Review ATS compatibility"}</p>
+                      <p className="truncate text-sm font-semibold text-foreground">{currentTemplate.name}</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">{currentTemplate.atsSafe ? "ATS-safe" : "Review ATS compatibility"}</p>
                     </div>
                     <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => setTemplateDialogOpen(true)}>Change template</Button>
                   </div>
@@ -260,7 +260,7 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
                 <Label>Accent color</Label>
                 <div className="flex flex-wrap gap-2">
                   {accentOptions.map((option) => (
-                    <button key={option.key} type="button" aria-label={`Use ${option.name} accent`} aria-pressed={layout.accentColor === option.key} onClick={() => updateLayout("accentColor", option.key)} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition", layout.accentColor === option.key ? "border-teal-600 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
+                    <button key={option.key} type="button" aria-label={`Use ${option.name} accent`} aria-pressed={layout.accentColor === option.key} onClick={() => updateLayout("accentColor", option.key)} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition", layout.accentColor === option.key ? "border-ring ring-2 ring-accent" : "border-border hover:border-muted-foreground")}>
                       <span className={cn("h-4 w-4 rounded-full", option.swatch)} />{option.name}
                     </button>
                   ))}
@@ -273,14 +273,14 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
                 <Label>Font size</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {densityOptions.map((option) => (
-                    <button key={option.key} type="button" aria-label={`Use ${option.name.toLowerCase()} font size`} aria-pressed={layout.densityKey === option.key} onClick={() => updateLayout("densityKey", option.key)} className={cn("min-w-0 rounded-xl border px-1 py-3 text-center transition", layout.densityKey === option.key ? "border-teal-600 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
+                    <button key={option.key} type="button" aria-label={`Use ${option.name.toLowerCase()} font size`} aria-pressed={layout.densityKey === option.key} onClick={() => updateLayout("densityKey", option.key)} className={cn("min-w-0 rounded-xl border px-1 py-3 text-center transition", layout.densityKey === option.key ? "border-ring bg-accent ring-2 ring-accent" : "border-border hover:border-muted-foreground")}>
                       <span className={cn("block font-serif font-semibold leading-none", option.glyphClass)} aria-hidden="true">A</span>
                       <span className="mt-2 block text-xs font-medium">{option.name}</span>
-                      <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatPoints(densityFontSizes[option.key] * (currentTemplate.defaults.fontScale ?? 1))}</span>
+                      <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground">{formatPoints(densityFontSizes[option.key] * (currentTemplate.defaults.fontScale ?? 1))}</span>
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] leading-4 text-slate-500">Body text size for this template. Most resume guides suggest 10–12 pt.</p>
+                <p className="text-[11px] leading-4 text-muted-foreground">Body text size for this template. Most resume guides suggest 10–12 pt.</p>
               </div>
 
               <div className="space-y-2">
@@ -297,7 +297,7 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
 
             <TabsContent value="layout" className="space-y-5">
               <div className="space-y-5">
-                <h3 className="text-sm font-semibold text-slate-900">Page margins</h3>
+                <h3 className="text-sm font-semibold text-foreground">Page margins</h3>
                 <div className="space-y-2">
                   <SettingHeader htmlFor="final-page-margin-vertical" label="Top and bottom" value={`${pageMargin.top} mm`} onReset={() => commitPageMargin("vertical", DEFAULT_PAGE_MARGIN.top)} />
                   <Slider id="final-page-margin-vertical" min={10} max={30} step={1} value={[pageMargin.top]} onValueChange={([value]) => previewPageMargin("vertical", value ?? pageMargin.top)} onValueCommit={([value]) => commitPageMargin("vertical", value ?? pageMargin.top)} aria-label="Top and bottom" aria-valuetext={`${pageMargin.top} mm`} />
@@ -313,9 +313,9 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
                 <SpacingRange id="final-line-spacing" field="lineSpacing" value={(liveLayout ?? layout).lineSpacing} onValueChange={(value) => previewSpacing("lineSpacing", value)} onValueCommit={(value) => commitSpacing("lineSpacing", value)} />
               </div>
 
-              <section className="space-y-3 border-t border-slate-200 pt-5" aria-labelledby="final-section-order-title">
+              <section className="space-y-3 border-t border-border pt-5" aria-labelledby="final-section-order-title">
                 <div>
-                  <h3 id="final-section-order-title" className="text-sm font-semibold text-slate-900">Section order</h3>
+                  <h3 id="final-section-order-title" className="text-sm font-semibold text-foreground">Section order</h3>
                   <p className="mt-0.5 text-xs text-muted-foreground">Drag rows, or use the arrows.</p>
                 </div>
                 <div className="space-y-2" role="list" aria-label="Resume section order">
@@ -331,9 +331,9 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
                       onDrop={(event) => { event.preventDefault(); reorderSection(draggedSection || event.dataTransfer.getData("text/plain"), key); setDraggedSection(null); setDragOverSection(null); }}
                       onDragEnd={() => { setDraggedSection(null); setDragOverSection(null); }}
                       onKeyDown={(event) => { if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return; event.preventDefault(); moveSection(key, event.key === "ArrowUp" ? -1 : 1); }}
-                      className={cn("flex cursor-grab select-none items-center gap-1.5 rounded-xl border bg-white py-1.5 pl-2 pr-1 outline-none transition duration-200 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-teal-500", dragOverSection === key && draggedSection !== key ? "border-teal-500 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200", draggedSection === key && "opacity-50")}
+                      className={cn("flex cursor-grab select-none items-center gap-1.5 rounded-xl border bg-card py-1.5 pl-2 pr-1 outline-none transition duration-200 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring", dragOverSection === key && draggedSection !== key ? "border-ring bg-accent ring-2 ring-accent" : "border-border", draggedSection === key && "opacity-50")}
                     >
-                      <GripVertical className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                      <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate text-sm font-medium" title={sectionLabel(key)}>{sectionLabel(key)}</span>
                       <div className="flex shrink-0 gap-0.5">
                         <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={`Move ${sectionLabel(key)} up`} onClick={() => moveSection(key, -1)} disabled={index === 0}><ArrowUp className="h-4 w-4" /></Button>

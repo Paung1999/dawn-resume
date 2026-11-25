@@ -59,7 +59,7 @@ export function DashboardResumes() {
       </CardHeader>
       <CardContent>
         {deleteError && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
             <p>{deleteError}</p>
             <Button type="button" variant="ghost" size="sm" onClick={() => setDeleteError("")}>Dismiss</Button>
           </div>
@@ -67,8 +67,8 @@ export function DashboardResumes() {
 
         {resumes.isLoading ? <p className="text-sm text-muted-foreground">Loading your resumes...</p> :
           resumes.isError ? (
-            <div className="flex flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center" role="alert">
-              <p className="text-sm text-red-700">Could not load your resumes.</p>
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-danger-border bg-danger-soft p-6 text-center" role="alert">
+              <p className="text-sm text-danger">Could not load your resumes.</p>
               <Button type="button" variant="outline" size="sm" disabled={resumes.isFetching} onClick={() => void resumes.refetch()}>
                 {resumes.isFetching ? "Retrying..." : "Retry"}
               </Button>
@@ -82,19 +82,19 @@ export function DashboardResumes() {
                     <li key={resume.id} className="flex items-center gap-2">
                       <Link to={`/app/resumes/${resume.id}/build/heading`} className="flex min-w-0 flex-1 items-center justify-between gap-4 rounded-xl px-2 py-3 hover:bg-surface-muted">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100"><FileText className="h-4 w-4 text-slate-600" aria-hidden="true" /></div>
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted"><FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" /></div>
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium">{resume.name}</p>
                             <p className="truncate text-xs text-muted-foreground">{detail}</p>
                           </div>
                         </div>
-                        <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-teal-700">Continue <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></span>
+                        <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-brand">Continue <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></span>
                       </Link>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="shrink-0 text-slate-500 hover:bg-red-50 hover:text-red-700"
+                        className="shrink-0 text-muted-foreground hover:bg-danger-soft hover:text-danger"
                         aria-label={`Delete ${resume.name}, ${detail}`}
                         disabled={remove.isPending && pendingDelete?.id === resume.id}
                         onClick={() => { setDeleteError(""); setPendingDelete(resume); }}
@@ -115,7 +115,7 @@ export function DashboardResumes() {
             </>
           ) : (
             <div className="rounded-2xl border border-dashed p-8 text-center">
-              <FilePenLine className="mx-auto h-6 w-6 text-teal-600" aria-hidden="true" />
+              <FilePenLine className="mx-auto h-6 w-6 text-brand" aria-hidden="true" />
               <p className="mt-3 font-medium">No resumes yet</p>
               <p className="mt-1 text-sm text-muted-foreground">Choose a template and dawn will guide you through each section.</p>
               <Link to="/app/resumes/new" className={cn(buttonVariants({ size: "sm" }), "mt-4")}>Build your first resume</Link>

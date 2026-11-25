@@ -247,7 +247,7 @@ export function PaperPreview({
   return (
     <div
       aria-hidden={ariaHidden}
-      className={`w-full overflow-x-hidden bg-slate-200 ${fixedScale === undefined ? "p-4 sm:p-8" : ""}`}
+      className={`w-full overflow-x-hidden bg-canvas ${fixedScale === undefined ? "p-4 sm:p-8" : ""}`}
       data-preview-page-count={pageMargin ? pageCount : undefined}
     >
       <div ref={viewportRef} className="flex w-full justify-center">
@@ -260,7 +260,7 @@ export function PaperPreview({
             style={{ height: `${sheetHeight}px` }}
           >
             <div
-              className="relative bg-white shadow-xl shadow-slate-900/15"
+              className="relative bg-white shadow-xl shadow-slate-900/15" /* paper: white in every theme */
               style={{
                 width: `${A4_WIDTH}px`,
                 height: `${sheetHeight}px`,
@@ -276,7 +276,7 @@ export function PaperPreview({
                   className="preview-page-break-guide pointer-events-none absolute inset-x-0 z-30 border-t-2 border-dashed border-amber-500"
                   style={{ top: `${pageBreak.top}px` }}
                 >
-                  <span className="absolute -top-3 right-1 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold leading-none text-amber-900 shadow-sm">Page {pageBreak.page}</span>
+                  <span className="absolute -top-3 right-1 rounded bg-warning-soft px-1.5 py-0.5 text-[9px] font-semibold leading-none text-warning shadow-sm">Page {pageBreak.page}</span>
                 </div>
               ))}
             </div>

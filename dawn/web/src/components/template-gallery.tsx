@@ -56,7 +56,7 @@ export const TemplateThumbnail = memo(function TemplateThumbnail({ content, layo
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={frameRef} aria-hidden="true" className="template-thumbnail pointer-events-none relative w-full min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white" style={{ aspectRatio: "210 / 297" }}>
+    <div ref={frameRef} aria-hidden="true" className="template-thumbnail pointer-events-none relative w-full min-w-0 overflow-hidden rounded-lg border border-border bg-white" style={{ aspectRatio: "210 / 297" }}>
       <div className="absolute left-0 top-0" style={{ width: A4_WIDTH_PX, transform: `scale(${scale})`, transformOrigin: "top left" }}>
         <BuilderResumePaper content={content} layout={layout} />
       </div>
@@ -82,7 +82,7 @@ export function TemplateFilterChips({ value, onChange }: { value: TemplateFilter
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Filter templates">
       {templateFilters.map((option) => (
-        <button key={option.key} type="button" aria-pressed={value === option.key} onClick={() => onChange(option.key)} className={cn("rounded-full border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500", value === option.key ? "border-teal-600 bg-teal-50 text-teal-900" : "border-slate-200 text-slate-600 hover:border-slate-400")}>{option.label}</button>
+        <button key={option.key} type="button" aria-pressed={value === option.key} onClick={() => onChange(option.key)} className={cn("rounded-full border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", value === option.key ? "border-ring bg-accent text-accent-foreground" : "border-border text-muted-foreground hover:border-muted-foreground")}>{option.label}</button>
       ))}
     </div>
   );

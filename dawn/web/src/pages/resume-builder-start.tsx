@@ -25,15 +25,15 @@ function TemplateCard({ template, selected, accent, onSelect, onAccentChange }: 
   onAccentChange: (accent: AccentKey) => void;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col rounded-2xl border p-3 transition", selected ? "border-teal-600 bg-teal-50/70 ring-2 ring-teal-100" : "border-slate-200 bg-white hover:border-slate-400")}>
-      <button type="button" aria-pressed={selected} aria-label={`Choose the ${template.name} template`} onClick={onSelect} className="min-w-0 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+    <div className={cn("flex min-w-0 flex-col rounded-2xl border p-3 transition", selected ? "border-ring bg-accent/70 ring-2 ring-accent" : "border-border bg-card hover:border-muted-foreground")}>
+      <button type="button" aria-pressed={selected} aria-label={`Choose the ${template.name} template`} onClick={onSelect} className="min-w-0 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <TemplateThumbnail content={thumbnailContentFor(undefined, template)} layout={{ ...layoutForTemplate(DEFAULT_BUILDER_LAYOUT, template), accentColor: accent }} />
         <span className="mt-3 flex items-start justify-between gap-2">
-          <span className="text-sm font-semibold text-slate-900">{template.name}</span>
-          {template.atsSafe && <Badge className="shrink-0 border-teal-200 bg-teal-50 text-[10px] text-teal-800">ATS-safe</Badge>}
+          <span className="text-sm font-semibold text-foreground">{template.name}</span>
+          {template.atsSafe && <Badge className="shrink-0 border-brand-border bg-accent text-[10px] text-accent-foreground">ATS-safe</Badge>}
         </span>
-        {template.description && <span className="mt-1 block text-xs leading-5 text-slate-600">{template.description}</span>}
-        {!template.atsSafe && <span className="mt-1 block text-[11px] text-amber-700">Two-column layout — review ATS compatibility.</span>}
+        {template.description && <span className="mt-1 block text-xs leading-5 text-muted-foreground">{template.description}</span>}
+        {!template.atsSafe && <span className="mt-1 block text-[11px] text-warning">Two-column layout — review ATS compatibility.</span>}
       </button>
       <div className="mt-auto flex items-center gap-2 pt-3" role="group" aria-label={`${template.name} color`}>
         {accentOptions.map((option) => (
@@ -44,7 +44,7 @@ function TemplateCard({ template, selected, accent, onSelect, onAccentChange }: 
             aria-label={`${template.name} in ${option.name}`}
             aria-pressed={accent === option.key}
             onClick={() => onAccentChange(option.key)}
-            className={cn("h-7 w-7 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2", option.swatch, accent === option.key && "ring-2 ring-slate-700 ring-offset-2")}
+            className={cn("h-7 w-7 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", option.swatch, accent === option.key && "ring-2 ring-foreground ring-offset-2")}
           />
         ))}
       </div>
@@ -81,7 +81,7 @@ export function ResumeBuilderStartPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-5 pt-6 sm:px-8 lg:px-12 lg:pt-8">
-      <Link to="/app" className="-ml-2 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Link to="/app" className="-ml-2 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to overview
       </Link>
       <div className="mt-4 max-w-2xl lg:mt-6">
@@ -111,13 +111,13 @@ export function ResumeBuilderStartPage() {
       </div>
 
       <form
-        className="sticky bottom-4 z-20 mb-6 mt-8 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl shadow-slate-900/10 backdrop-blur sm:items-end sm:gap-4 sm:p-5"
+        className="sticky bottom-4 z-20 mb-6 mt-8 flex items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-xl shadow-slate-900/10 backdrop-blur sm:items-end sm:gap-4 sm:p-5"
         onSubmit={(event) => { event.preventDefault(); create.mutate(); }}
       >
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Selected</p>
-          <p className="mt-1 truncate text-base font-semibold text-slate-900" aria-live="polite">{selected.name}{selectedAccent ? ` · ${selectedAccent.name}` : ""}</p>
-          {create.error && <p className="mt-1 text-sm text-red-700">{create.error instanceof ApiError ? create.error.message : "Could not start the builder."}</p>}
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Selected</p>
+          <p className="mt-1 truncate text-base font-semibold text-foreground" aria-live="polite">{selected.name}{selectedAccent ? ` · ${selectedAccent.name}` : ""}</p>
+          {create.error && <p className="mt-1 text-sm text-danger">{create.error instanceof ApiError ? create.error.message : "Could not start the builder."}</p>}
         </div>
         {/* Optional, and editable later in the builder header, so phones skip it to keep this bar small. */}
         <div className="hidden space-y-1.5 sm:block sm:w-72">

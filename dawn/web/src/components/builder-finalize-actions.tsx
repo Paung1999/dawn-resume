@@ -139,12 +139,12 @@ export function BuilderFinalizeActions({ resumeId, resumeName, content, layout, 
           <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={validationPending} onClick={() => void requestExport("text")}><Download className="h-4 w-4" /> Download text</Button>
           <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={pdfExporting || validationPending} onClick={() => void requestExport("pdf")}>{pdfExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print / save PDF</Button>
           <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={saveVersion.isPending} onClick={() => saveVersion.mutate()}>{saveVersion.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save version</Button>
-          <div className="mt-2 w-full border-t border-slate-200 pt-3">
-            <Button className="w-full justify-end rounded-full bg-teal-600 text-white shadow-sm hover:bg-teal-700 hover:text-white" type="button" variant="default" onClick={onFinish}>Finish resume <ArrowRight className="h-4 w-4" /></Button>
+          <div className="mt-2 w-full border-t border-border pt-3">
+            <Button className="w-full justify-end rounded-full bg-brand text-brand-foreground shadow-sm hover:bg-brand/90" type="button" variant="default" onClick={onFinish}>Finish resume <ArrowRight className="h-4 w-4" /></Button>
           </div>
-          {saveVersion.isSuccess && <p className="w-full text-right text-xs text-teal-700">Version saved.</p>}
-          {saveVersion.error && <p className="w-full text-right text-xs text-red-700">{saveVersion.error instanceof ApiError ? saveVersion.error.message : "Could not save this version."}</p>}
-          {pdfExportError && <p className="w-full text-right text-xs text-red-700" role="alert">{pdfExportError}</p>}
+          {saveVersion.isSuccess && <p className="w-full text-right text-xs text-brand">Version saved.</p>}
+          {saveVersion.error && <p className="w-full text-right text-xs text-danger">{saveVersion.error instanceof ApiError ? saveVersion.error.message : "Could not save this version."}</p>}
+          {pdfExportError && <p className="w-full text-right text-xs text-danger" role="alert">{pdfExportError}</p>}
         </div>
       </aside>
       {pendingExport && <ConfirmDialog open title="Review before exporting?" description={`${issueErrorCount} errors remain. Fix the issues or export this resume anyway.`} cancelLabel="Fix issues" confirmLabel="Export anyway" confirmVariant="default" onCancel={fixFirstIssue} onConfirm={confirmExportAnyway} />}

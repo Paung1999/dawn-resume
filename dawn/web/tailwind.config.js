@@ -35,6 +35,13 @@ export default {
           foreground: "hsl(var(--card-foreground))"
         },
         "surface-muted": "hsl(var(--surface-muted))",
+        subtle: "hsl(var(--subtle-foreground))",
+        canvas: "hsl(var(--canvas))",
+        brand: {
+          DEFAULT: "hsl(var(--brand))",
+          foreground: "hsl(var(--brand-foreground))",
+          border: "hsl(var(--brand-border))"
+        },
         field: "hsl(var(--field))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar))",
@@ -47,11 +54,13 @@ export default {
         },
         warning: {
           DEFAULT: "hsl(var(--warning))",
-          soft: "hsl(var(--warning-soft))"
+          soft: "hsl(var(--warning-soft))",
+          border: "hsl(var(--warning-border))"
         },
         danger: {
           DEFAULT: "hsl(var(--danger))",
-          soft: "hsl(var(--danger-soft))"
+          soft: "hsl(var(--danger-soft))",
+          border: "hsl(var(--danger-border))"
         }
       },
       borderRadius: {

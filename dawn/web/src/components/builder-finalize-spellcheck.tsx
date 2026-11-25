@@ -135,11 +135,11 @@ function SpellcheckIssueCard({ issue, field, currentText, onApply, onIgnore, onA
 }) {
   const sentence = getIssueSentence(field.text, issue.offset, issue.length);
   const stale = currentText !== field.text;
-  return <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{field.label}</p>
-    <p className="mt-2 text-sm leading-6 text-slate-800">“{sentence.before}<mark className="rounded bg-amber-100 px-0.5 text-slate-950">{sentence.match}</mark>{sentence.after}”</p>
-    <p className="mt-2 text-sm text-slate-700">{issue.message}</p>
-    {stale && <p className="mt-2 text-xs text-amber-800" role="status">This field changed after the check. Run the check again before applying a fix.</p>}
+  return <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{field.label}</p>
+    <p className="mt-2 text-sm leading-6 text-subtle">“{sentence.before}<mark className="rounded bg-warning-soft px-0.5 text-foreground">{sentence.match}</mark>{sentence.after}”</p>
+    <p className="mt-2 text-sm text-subtle">{issue.message}</p>
+    {stale && <p className="mt-2 text-xs text-warning" role="status">This field changed after the check. Run the check again before applying a fix.</p>}
     <div className="mt-3 flex flex-wrap items-center gap-2">
       {issue.replacements.map((replacement, index) => <Button key={`${issue.ruleId}-${replacement}-${index}`} type="button" size="sm" variant={index === 0 ? "default" : "outline"} disabled={stale} onClick={() => onApply(replacement)}>{index === 0 ? "Apply" : "Use"} <span className="max-w-48 truncate">“{replacement}”</span></Button>)}
       <Button type="button" size="sm" variant="ghost" onClick={onIgnore}>Ignore</Button>
@@ -300,12 +300,12 @@ export function BuilderFinalizeSpellcheck({ resumeId, content, updateContent, la
           {spellcheckState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
           {spellcheckState === "loading" ? "Checking..." : "Check spelling & grammar"}
         </Button>
-        {spellcheckError && <div className={cn("rounded-xl border p-3 text-sm", spellcheckState === "unavailable" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-red-200 bg-red-50 text-red-900")} role="alert">{spellcheckError}</div>}
-        {spellcheckNotice && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900" role="status">{spellcheckNotice}</div>}
-        {spellcheckState === "success" && spellcheckIssues.length === 0 && <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-sm text-teal-950" role="status">{currentSpellcheckFields.length > 0 ? "No issues found in the selected fields." : "There is no headline, summary, bullet, or education description to check yet."}</div>}
+        {spellcheckError && <div className={cn("rounded-xl border p-3 text-sm", spellcheckState === "unavailable" ? "border-warning-border bg-warning-soft text-warning" : "border-danger-border bg-danger-soft text-danger")} role="alert">{spellcheckError}</div>}
+        {spellcheckNotice && <div className="rounded-xl border border-warning-border bg-warning-soft p-3 text-xs leading-5 text-warning" role="status">{spellcheckNotice}</div>}
+        {spellcheckState === "success" && spellcheckIssues.length === 0 && <div className="rounded-xl border border-brand-border bg-accent p-3 text-sm text-accent-foreground" role="status">{currentSpellcheckFields.length > 0 ? "No issues found in the selected fields." : "There is no headline, summary, bullet, or education description to check yet."}</div>}
         {spellcheckGroups.length > 0 && <div className="space-y-5" aria-live="polite">
           {spellcheckGroups.map((group) => <section key={group.section} className="space-y-3" aria-labelledby={`spellcheck-${group.section}-title`}>
-            <h3 id={`spellcheck-${group.section}-title`} className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{spellcheckSectionTitles[group.section]}</h3>
+            <h3 id={`spellcheck-${group.section}-title`} className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{spellcheckSectionTitles[group.section]}</h3>
             {group.issues.map(({ issue, field, currentText }) => <SpellcheckIssueCard key={`${issue.fieldId}-${issue.offset}-${issue.ruleId}`} issue={issue} field={field} currentText={currentText} onApply={(replacement) => applySpellcheckIssue(issue, replacement)} onIgnore={() => ignoreSpellcheckRule(issue)} onAddDictionary={() => addSpellcheckDictionaryWord(issue)} />)}
           </section>)}
         </div>}

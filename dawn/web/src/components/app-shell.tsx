@@ -30,8 +30,8 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
             className={({ isActive }) => cn(
               "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition",
               isActive
-                ? "bg-slate-950 text-white shadow-sm"
-                : "text-sidebar-foreground hover:bg-white hover:text-slate-950"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-sidebar-foreground hover:bg-card hover:text-foreground"
             )}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
@@ -50,7 +50,7 @@ function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={({ isActive }) => cn(
         "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium",
-        isActive ? "bg-white text-slate-950 shadow-sm" : "text-sidebar-foreground hover:bg-white hover:text-slate-950"
+        isActive ? "bg-card text-foreground shadow-sm" : "text-sidebar-foreground hover:bg-card hover:text-foreground"
       )}
     >
       <Settings className="h-4 w-4" aria-hidden="true" />
@@ -98,7 +98,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell min-h-screen bg-background">
-      <a href="#main-content" className="sr-only z-50 rounded-lg bg-slate-950 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-4 focus:py-2 focus:outline-none focus:ring-2 focus:ring-teal-400">
+      <a href="#main-content" className="sr-only z-50 rounded-lg bg-primary text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-4 focus:py-2 focus:outline-none focus:ring-2 focus:ring-ring">
         Skip to main content
       </a>
       <div className={cn("flex min-h-screen", isBuilderRoute ? "max-w-none" : "mx-auto max-w-[1440px]")}>
@@ -116,7 +116,7 @@ export function AppShell() {
 
           <div className="mt-auto space-y-2">
             <SettingsLink />
-            <div className="rounded-2xl border border-sidebar-border bg-white/70 p-3">
+            <div className="rounded-2xl border border-sidebar-border bg-card/70 p-3">
               <p className="truncate text-sm font-medium">{user?.name}</p>
               <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
               <Button className="mt-3 w-full" variant="ghost" size="sm" onClick={handleLogout}>
