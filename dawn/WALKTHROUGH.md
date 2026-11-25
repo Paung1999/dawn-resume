@@ -30,6 +30,7 @@ The frontend is at `http://localhost:5173`; the API is at `http://localhost:4000
 2. Register or sign in at `/register` or `/login`. The workspace routes require an authenticated user.
 3. Start at `/app` for the overview. The app navigation links to Job descriptions, ATS Checker, Resume Checker, Resume Builder, Analysis history, and Settings.
 4. In **Resume Builder**, create a structured resume, move through its guided stages, and review the live paper preview. The editor supports layout and typography choices, versions, spellcheck, and AI skill/summary suggestions. Suggestions require user review before they become resume content.
+   - To start from an existing resume, use **Already have a resume?** on the template page, or **Edit in Builder** on an uploaded resume in the ATS Checker or Resume Checker. dawn reads the file into Builder sections and shows them next to the original text on a review page. Untick anything you don't want, then create the resume. With a real AI provider the AI also sorts the text, but only values written in the file are kept. The upload itself is never changed.
 5. In **Job descriptions**, save a job description. In **ATS Checker**, choose or upload a resume and pair it with a saved job description to create a job-specific analysis.
 6. In **Resume Checker**, upload or select an existing PDF, DOCX, or TXT resume. Run a standalone resume health check without needing a job description. The report covers document synopsis, identified data, lexical analysis, and semantic analysis.
 7. Open **Analysis history** to revisit job-match results. An analysis includes explainable scoring and recommendations based on resume and job alignment.
@@ -42,6 +43,7 @@ The frontend is at `http://localhost:5173`; the API is at `http://localhost:4000
 | Authentication | Registration, login, refresh, current-user lookup, and protected app routes |
 | Resume Builder | Structured resume content and layouts, saved versions, preview/PDF export, and reviewed AI assistance |
 | Resume uploads | PDF, DOCX, and TXT upload and text extraction |
+| Import to Builder | Rule-based reading of an upload into Builder sections, optional grounded AI structuring, and a review page before a new Builder resume is created |
 | Job matching | Saved job descriptions and asynchronous resume-to-job analyses |
 | Resume Checker | Asynchronous standalone resume health checks, reports, retry, and cancellation APIs |
 | AI | Mock provider for local deterministic behavior; optional OpenAI-compatible provider |
@@ -56,6 +58,7 @@ The frontend is at `http://localhost:5173`; the API is at `http://localhost:4000
 | `/login`, `/register` | Authentication |
 | `/app` | Workspace overview |
 | `/app/resumes/new` | Create a resume |
+| `/app/resumes/import/:sourceResumeId` | Review an uploaded resume before importing it into the Builder |
 | `/app/resumes/:resumeId/build/:stage` | Guided resume editor |
 | `/app/jobs` | Saved job descriptions |
 | `/app/check` | Resume-to-job ATS analysis setup |
