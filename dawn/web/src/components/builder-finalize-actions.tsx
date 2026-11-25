@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight, Download, Loader2, Printer, Save } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, Download, Loader2, Printer, Radar, Save } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { buildBuilderPreviewSections } from "@/components/builder-resume-paper";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,18 @@ type BuilderFinalizeActionsProps = {
 };
 
 export function BuilderFinalizeActions({ resumeId, resumeName, content, layout, issues, validationPending, onValidateNow, onFocusIssue, onSaveNow, onFinish }: BuilderFinalizeActionsProps) {
+  const navigate = useNavigate();
+  const [openingCheck, setOpeningCheck] = useState(false);
+  // Save first so the ATS Checker scores what is on screen.
+  const openJobCheck = async () => {
+    setOpeningCheck(true);
+    try {
+      await onSaveNow();
+    } catch {
+      // The check page still opens; it scores the last saved draft.
+    }
+    navigate(`/app/check?resumeId=${encodeURIComponent(resumeId)}`);
+  };
   const [pdfExporting, setPdfExporting] = useState(false);
   const [pdfExportError, setPdfExportError] = useState<string | null>(null);
   const [pendingExport, setPendingExport] = useState<"text" | "pdf" | null>(null);
@@ -139,6 +152,7 @@ export function BuilderFinalizeActions({ resumeId, resumeName, content, layout, 
           <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={validationPending} onClick={() => void requestExport("text")}><Download className="h-4 w-4" /> Download text</Button>
           <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={pdfExporting || validationPending} onClick={() => void requestExport("pdf")}>{pdfExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} Print / save PDF</Button>
           <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={saveVersion.isPending} onClick={() => saveVersion.mutate()}>{saveVersion.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save version</Button>
+          <Button className="w-full justify-end rounded-full" type="button" variant="outline" disabled={openingCheck} onClick={() => void openJobCheck()}>{openingCheck ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />} Check against a job</Button>
           <div className="mt-2 w-full border-t border-border pt-3">
             <Button className="w-full justify-end rounded-full bg-brand text-brand-foreground shadow-sm hover:bg-brand/90" type="button" variant="default" onClick={onFinish}>Finish resume <ArrowRight className="h-4 w-4" /></Button>
           </div>

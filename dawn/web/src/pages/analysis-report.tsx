@@ -9,14 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Analysis } from "@/lib/types";
-
-const breakdownLabels: Array<[keyof NonNullable<Analysis["scoreBreakdownJson"]>, string]> = [
-  ["keywordAlignment", "Keyword alignment"],
-  ["skillsEvidence", "Skills evidence"],
-  ["achievementsClarity", "Achievements and clarity"],
-  ["structureReadability", "Structure and readability"],
-  ["jobCoverage", "Job coverage"]
-];
+import { BREAKDOWN_LABELS as breakdownLabels, JobProgressCard } from "@/components/job-progress-card";
 
 type KeywordImportance = { term: string; importance: "required" | "general" | "preferred"; matched: boolean };
 
@@ -117,6 +110,8 @@ export function AnalysisReportPage() {
               </CardContent>
             </Card>
           </div>
+
+          <JobProgressCard analysis={data} />
 
           <Card><CardHeader><CardTitle>Recommendations</CardTitle><CardDescription>Prioritized actions for your next revision.</CardDescription></CardHeader><CardContent className="space-y-4">{data.recommendationsJson?.length ? data.recommendationsJson.map((recommendation) => <div key={recommendation.id} className="rounded-2xl border p-5"><div className="flex items-start gap-3"><div className="mt-0.5 rounded-xl bg-accent p-2"><Lightbulb className="h-4 w-4 text-brand" /></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{recommendation.title}</h3><Badge className={recommendation.severity === "high" ? "border-danger-border bg-danger-soft text-danger" : recommendation.severity === "medium" ? "border-warning-border bg-warning-soft text-warning" : "border-border bg-surface-muted text-muted-foreground"}>{recommendation.severity}</Badge><span className="text-xs text-muted-foreground">{recommendation.section}</span></div><p className="mt-2 text-sm leading-6 text-muted-foreground">{recommendation.explanation}</p><p className="mt-3 rounded-xl bg-surface-muted px-3 py-2 text-sm text-subtle"><strong>Try:</strong> {recommendation.suggestedAction}</p></div></div></div>) : <div className="flex items-center gap-3 rounded-2xl bg-accent p-4 text-sm text-accent-foreground"><Sparkles className="h-4 w-4" />No recommendations were returned for this analysis.</div>}</CardContent></Card>
         </>

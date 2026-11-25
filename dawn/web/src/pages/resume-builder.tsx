@@ -36,6 +36,7 @@ import { DawnLogo } from "@/components/dawn-logo";
 import { PaperPreview } from "@/components/paper-preview";
 import { FONTS, fontGroups, type FontDef } from "@/lib/font-registry";
 import type {
+  BuilderArrivalState,
   BuilderContent,
   BuilderEducationEntry,
   BuilderExperienceEntry,
@@ -227,10 +228,13 @@ export function ResumeBuilderPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
-  // Set by the import review page; kept while moving between stages until dismissed.
-  const [importedFrom, setImportedFrom] = useState(() => (location.state as { importedFrom?: string } | null)?.importedFrom);
-  const dismissImportedBanner = () => {
-    setImportedFrom(undefined);
+  // Set by the import and tailor pages; kept while moving between stages until dismissed.
+  const [arrival, setArrival] = useState(() => {
+    const state = location.state as Partial<BuilderArrivalState> | null;
+    return typeof state?.notice === "string" ? state as BuilderArrivalState : undefined;
+  });
+  const dismissArrivalBanner = () => {
+    setArrival(undefined);
     navigate(location.pathname, { replace: true, state: null });
   };
   const stage = validStage(stageParam);
@@ -368,6 +372,15 @@ export function ResumeBuilderPage() {
     return promise;
   };
 
+  // Saves pending edits first so the check scores what is on screen.
+  const checkJob = useMutation({
+    mutationFn: async (jobId: string) => {
+      await saveNow();
+      return api.createAnalysis(resumeId!, jobId);
+    },
+    onSuccess: (analysis) => navigate(`/app/analyses/${analysis.id}`)
+  });
+
   useEffect(() => {
     if (!content || !layout || !hydratedId.current) return;
     if (skipHydrationAutoSaveRef.current) {
@@ -502,11 +515,21 @@ export function ResumeBuilderPage() {
 
         <div className={cn("min-w-0 bg-background", stage === "finalize" ? "px-3 py-7 sm:px-5 lg:px-7 xl:px-8 2xl:px-10" : "px-5 py-9 sm:px-8 lg:px-10 xl:px-14")}>
           <div className={cn("mx-auto", stage === "finalize" ? "w-full max-w-[1600px]" : "w-full max-w-5xl")}>
-            {importedFrom && (
-              <div className="mb-6 flex items-start gap-3 rounded-2xl border border-brand-border bg-accent p-4 text-sm text-accent-foreground" role="status">
-                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                <p className="min-w-0 flex-1"><strong>Imported from {importedFrom}.</strong> dawn copied what it could read from your file. Check each section before you export.</p>
-                <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 px-2 text-xs" onClick={dismissImportedBanner}>Dismiss</Button>
+            {arrival && (
+              <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-brand-border bg-accent p-4 text-sm text-accent-foreground sm:flex-row sm:items-start" role="status">
+                <FileText className="mt-0.5 hidden h-4 w-4 shrink-0 text-brand sm:block" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p>{arrival.notice}</p>
+                  {checkJob.error && <p className="mt-1 text-danger">{checkJob.error instanceof ApiError ? checkJob.error.message : "Could not start the check."}</p>}
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {arrival.checkJob && (
+                    <Button type="button" size="sm" disabled={checkJob.isPending} onClick={() => checkJob.mutate(arrival.checkJob!.id)}>
+                      {checkJob.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Starting check...</> : <>Check against {arrival.checkJob.title}</>}
+                    </Button>
+                  )}
+                  <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={dismissArrivalBanner}>Dismiss</Button>
+                </div>
               </div>
             )}
             {stage !== "finalize" && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 shadow-sm"><div><p className="text-sm font-semibold text-foreground">Quick style</p><p className="text-xs text-muted-foreground">Adjust the resume typography and accent as you build.</p></div><div className="flex flex-wrap items-center gap-2"><select aria-label="Resume font" value={layout.typographyKey} onChange={(event) => setLayout({ ...layout, typographyKey: event.target.value as BuilderLayout["typographyKey"] })} className="h-9 rounded-lg border border-input bg-card px-3 text-sm">{fontGroups.map((group) => <optgroup key={group} label={group}>{FONTS.filter((font) => font.group === group).map((font: FontDef) => <option key={font.key} value={font.key}>{font.note ? `${font.label} (${font.note})` : font.label}</option>)}</optgroup>)}</select><div className="flex items-center gap-1 rounded-lg border border-border bg-card p-1" aria-label="Resume accent color">{accentOptions.map((option) => <button key={option.key} type="button" title={option.name} aria-label={`Set ${option.name} accent`} aria-pressed={layout.accentColor === option.key} onClick={() => setLayout({ ...layout, accentColor: option.key })} className={cn("h-6 w-6 rounded-full", option.swatch, layout.accentColor === option.key && "ring-2 ring-offset-2 ring-foreground")} />)}</div><Button type="button" size="sm" variant={layout.boldBody ? "default" : "outline"} aria-pressed={layout.boldBody} onClick={() => setLayout({ ...layout, boldBody: !layout.boldBody })} className="font-bold">B</Button><Button type="button" variant="outline" onClick={() => setPreviewDialogOpen(true)}><Eye className="h-4 w-4" />Show preview</Button></div></div>}

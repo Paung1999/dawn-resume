@@ -34,7 +34,7 @@ export function AnalysesPage() {
                   <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex flex-col gap-4 py-5 transition first:pt-0 last:pb-0 hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted"><Radar className="h-4 w-4 text-muted-foreground" /></div>
-                      <div><p className="font-medium">Resume {analysis.resumeId.slice(0, 8)} · Job {analysis.jobDescriptionId.slice(0, 8)}</p><p className="text-sm text-muted-foreground">{formatDate(analysis.createdAt)} · {scoreLabel(analysis.overallScore)}</p></div>
+                      <div className="min-w-0"><p className="font-medium">{analysis.jobDescription ? `${analysis.jobDescription.title}${analysis.jobDescription.company ? ` at ${analysis.jobDescription.company}` : ""}` : "Job check"}</p><p className="text-sm text-muted-foreground">{analysis.resume?.name ?? "Resume"}{analysis.resumeVersion ? ` · version ${analysis.resumeVersion.versionNumber}` : ""} · {formatDate(analysis.createdAt)} · {scoreLabel(analysis.overallScore)}</p></div>
                     </div>
                     <div className="flex items-center gap-3 pl-13 sm:pl-0"><Badge className={analysis.status === "COMPLETED" ? "border-brand-border bg-accent text-brand" : analysis.status === "FAILED" ? "border-danger-border bg-danger-soft text-danger" : "border-border bg-surface-muted text-muted-foreground"}>{analysis.status.toLowerCase()}</Badge><span className="font-semibold">{analysis.overallScore ?? "—"}</span><ArrowUpRight className="h-4 w-4 text-muted-foreground" /></div>
                   </Link>

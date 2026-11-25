@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, FileText, Info, Loader2, Sparkles
 import { api, ApiError } from "@/lib/api";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
-import { DEFAULT_BUILDER_LAYOUT, type BuilderContent, type BuilderImportPreview } from "@/lib/types";
+import { DEFAULT_BUILDER_LAYOUT, type BuilderArrivalState, type BuilderContent, type BuilderImportPreview } from "@/lib/types";
 import { galleryTemplates, getTemplateDef, type TemplateKey } from "@/lib/template-registry";
 import { layoutForTemplate, TemplateThumbnail } from "@/components/template-gallery";
 import { Badge } from "@/components/ui/badge";
@@ -109,7 +109,12 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
       layout: { templateKey: layout.templateKey, typographyKey: layout.typographyKey, accentColor: layout.accentColor, atsSafe: layout.atsSafe },
       importedFromResumeId: data.sourceResume.id
     }),
-    onSuccess: (resume) => navigate(`/app/resumes/${resume.id}/build/heading`, { state: { importedFrom: data.sourceResume.name } })
+    onSuccess: (resume) => {
+      const state: BuilderArrivalState = {
+        notice: `Imported from ${data.sourceResume.name}. dawn copied what it could read from your file. Check each section before you export.`
+      };
+      navigate(`/app/resumes/${resume.id}/build/heading`, { state });
+    }
   });
 
   const contact = draft.contact;

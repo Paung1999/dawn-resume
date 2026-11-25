@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const NEW_GROUP = "__new__";
-const ACRONYMS = new Set(["sql", "aws", "gcp", "gaap", "ifrs", "cpa", "acca", "seo", "crm", "erp", "kpi", "ux", "ui", "qa", "hr", "api", "html", "css", "sap"]);
+const ACRONYMS = new Set(["sql", "aws", "gcp", "gaap", "ifrs", "cpa", "acca", "seo", "crm", "erp", "kpi", "ux", "ui", "qa", "hr", "api", "html", "css", "sap", "bi", "ai", "ml", "nlp", "etl"]);
 
 /** Turns a keyword such as "accounts payable" or "sql" into how it would appear on a resume. */
 function skillLabel(term: string) {
