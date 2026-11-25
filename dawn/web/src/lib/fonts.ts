@@ -12,5 +12,6 @@ import "@fontsource/lora/700.css";
 import "@fontsource/merriweather/400.css";
 import "@fontsource/merriweather/700.css";
 import "@fontsource/eb-garamond/400.css";
+import "@fontsource/eb-garamond/400-italic.css";
 import "@fontsource/eb-garamond/600.css";
 import "@fontsource/eb-garamond/700.css";

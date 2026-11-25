@@ -1,10 +1,15 @@
-import type { ReactNode } from "react";
-import { buildBuilderPreviewSections, Entry, getAccentColor, Header, ResumePage, Section, type ResumeLayoutSettings, type ResumeTemplateProps } from "@/components/resume-primitives";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Link2, Mail, MapPin, Phone } from "lucide-react";
+import {
+  buildBuilderPreviewSections, clean, contactItems, Entry, getAccentColor, Header, initialsOf, ResumePage, Section, useResumeHighlight,
+  type ContactItem, type HeadingStyle, type ResumeContent, type ResumeLayoutSettings, type ResumeTemplateProps
+} from "@/components/resume-primitives";
 import type { BuilderPreviewSection } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export type TemplateDefaults = {
-  headerStyle: "plain" | "banner" | "modern" | "compact";
-  headingStyle: "rule" | "caps" | "accentBar" | "small-caps-rule" | "accent";
+  headerStyle: "plain" | "banner" | "modern" | "compact" | "centered" | "band" | "split" | "none";
+  headingStyle: HeadingStyle;
   columns: 1 | 2;
   fontScale?: number;
   sectionGapScale?: number;
@@ -21,6 +26,18 @@ export const MODERN_LEFT_DATE_DEFAULTS: TemplateDefaults = {
 export const COMPACT_ONE_PAGE_DEFAULTS: TemplateDefaults = {
   headerStyle: "compact", headingStyle: "small-caps-rule", columns: 1,
   fontScale: 0.84, sectionGapScale: 0.62, paragraphGapScale: 0.55, lineHeightScale: 0.9
+};
+export const EXECUTIVE_DEFAULTS: TemplateDefaults = {
+  headerStyle: "centered", headingStyle: "flank", columns: 1
+};
+export const SIDEBAR_DEFAULTS: TemplateDefaults = {
+  headerStyle: "none", headingStyle: "sidebar", columns: 1, fontScale: 0.95
+};
+export const TIMELINE_DEFAULTS: TemplateDefaults = {
+  headerStyle: "split", headingStyle: "square", columns: 1
+};
+export const BOLD_HEADER_DEFAULTS: TemplateDefaults = {
+  headerStyle: "band", headingStyle: "bold", columns: 1
 };
 
 function pageDefaults(layout: ResumeLayoutSettings, key: string, defaults: TemplateDefaults, header: ReactNode, children: ReactNode) {
@@ -42,11 +59,55 @@ function pageDefaults(layout: ResumeLayoutSettings, key: string, defaults: Templ
   );
 }
 
+type SectionRenderOptions = {
+  datePosition?: "left" | "right";
+  inlineSkills?: "groups" | "rows" | "grid" | "tags";
+  /** Draw dated sections (experience, education, projects, custom) as a connected timeline. */
+  timeline?: boolean;
+  /** Keep the section gap above the first section, for columns that start below other content. */
+  leadingGap?: boolean;
+};
+
+const skillTagStyle: CSSProperties = {
+  border: "1px solid #cbd5e1", borderRadius: 4, background: "#ffffff", padding: "0.1em 0.55em", fontSize: "0.92em", lineHeight: 1.4
+};
+
+function isTimelineSection(key: string) {
+  return key === "experience" || key === "education" || key === "projects" || key.startsWith("custom:");
+}
+
+function renderSkills(section: BuilderPreviewSection, mode: SectionRenderOptions["inlineSkills"], accent: string) {
+  if (mode === "grid") {
+    return (
+      <div className="resume-skills-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "0.6em 1.6em" }}>
+        {section.items.map((item) => (
+          <div key={item.id} style={{ minWidth: 0 }}>
+            <p style={{ color: accent, fontSize: "0.82em", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{item.title ?? "Skills"}</p>
+            <p style={{ marginTop: "0.15em" }}>{item.details}</p>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="resume-skill-groups flex flex-col" style={{ gap: "0.55em" }}>
+      {section.items.map((item) => (
+        <div key={item.id}>
+          {item.title && <p style={{ fontWeight: 700, marginBottom: "0.3em" }}>{item.title}</p>}
+          <p className="resume-skill-tags" style={{ display: "flex", flexWrap: "wrap", gap: "0.35em" }}>
+            {(item.tags ?? []).map((tag, index) => <span key={`${item.id}-${index}`} style={skillTagStyle}>{tag}</span>)}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function renderSections(
   sections: BuilderPreviewSection[],
   layout: ResumeLayoutSettings,
   headingStyle: TemplateDefaults["headingStyle"],
-  options: { datePosition?: "left" | "right"; inlineSkills?: "groups" | "rows" } = {}
+  options: SectionRenderOptions = {}
 ) {
   const accent = getAccentColor(layout.accentColor);
   return sections.map((section, sectionIndex) => (
@@ -56,9 +117,9 @@ function renderSections(
       sectionKey={section.key}
       accent={accent}
       variant={headingStyle}
-      style={{ marginTop: sectionIndex === 0 ? undefined : "var(--gap-section)" }}
+      style={{ marginTop: sectionIndex === 0 && !options.leadingGap ? undefined : "var(--gap-section)" }}
     >
-      {section.key === "skills" && options.inlineSkills === "groups" ? (
+      {section.key === "skills" && (options.inlineSkills === "grid" || options.inlineSkills === "tags") ? renderSkills(section, options.inlineSkills, accent) : section.key === "skills" && options.inlineSkills === "groups" ? (
         <p className="resume-skills-inline">
           {section.items.map((item, index) => (
             <span key={item.id}>
@@ -70,6 +131,7 @@ function renderSections(
       ) : section.items.map((item) => (
         <Entry
           key={item.id}
+          variant={options.timeline && isTimelineSection(section.key) ? "timeline" : undefined}
           datePosition={options.datePosition}
           inlineTitle={section.key === "skills" && options.inlineSkills === "rows"}
           datesOnTitle={section.key === "experience" || section.key === "education" || section.key === "projects" || section.key === "certifications" || section.key === "awards"}
@@ -130,4 +192,178 @@ export function CompactOnePageTemplate({ content, layout }: ResumeTemplateProps)
   return pageDefaults(layout, key, COMPACT_ONE_PAGE_DEFAULTS,
   <Header content={content} layout={layout} templateKey={key} style="compact" />,
   renderSections(sections, layout, "small-caps-rule", { datePosition: "right", inlineSkills: "groups" }));
+}
+
+const highlightRing = "relative z-10 ring-2 ring-inset ring-teal-300";
+
+function ContactText({ item }: { item: ContactItem }) {
+  // Let a long email address wrap at the @ rather than mid-word.
+  const at = item.kind === "email" ? item.text.indexOf("@") : -1;
+  const text = at > 0 ? <>{item.text.slice(0, at)}<wbr />{item.text.slice(at)}</> : item.text;
+  return item.href
+    ? <a href={item.href} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{text}</a>
+    : <>{text}</>;
+}
+
+const contactIcons = { location: MapPin, phone: Phone, email: Mail, link: Link2 } as const;
+
+function ContactWithIcon({ item }: { item: ContactItem }) {
+  const Icon = contactIcons[item.kind];
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.5em", minWidth: 0 }}>
+      <Icon aria-hidden="true" style={{ width: "1.05em", height: "1.05em", flexShrink: 0 }} strokeWidth={1.8} />
+      <span style={{ minWidth: 0, overflowWrap: "break-word" }}><ContactText item={item} /></span>
+    </span>
+  );
+}
+
+function ExecutiveHeader({ content, layout }: { content: ResumeContent; layout: ResumeLayoutSettings }) {
+  const highlighted = useResumeHighlight("heading");
+  const accent = getAccentColor(layout.accentColor);
+  const name = clean(content.contact.name);
+  const headline = clean(content.contact.headline);
+  const contacts = contactItems(content.contact);
+  return (
+    <header className={cn("resume-header resume-header-centered", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="executive" style={{ textAlign: "center", marginBottom: 8 }}>
+      {name && <h2 style={{ color: accent, fontSize: "2.7em", fontWeight: 600, letterSpacing: "0.05em", lineHeight: 1.1 }}>{name}</h2>}
+      {headline && <p style={{ marginTop: "0.35em", color: "#334155", fontSize: "0.95em", letterSpacing: "0.2em", textTransform: "uppercase" }}>{headline}</p>}
+      {contacts.length > 0 && (
+        <p className="resume-contact" style={{ marginTop: "0.6em", color: "#475569", fontSize: "0.92em" }}>
+          {contacts.map((item, index) => <Fragment key={`${item.kind}-${index}`}>{index > 0 && <span aria-hidden="true">{"  ·  "}</span>}<ContactText item={item} /></Fragment>)}
+        </p>
+      )}
+      <div aria-hidden="true" style={{ marginTop: "0.9em", height: 3, borderTop: `1px solid ${accent}`, borderBottom: `1px solid ${accent}` }} />
+    </header>
+  );
+}
+
+export function ExecutiveTemplate({ content, layout }: ResumeTemplateProps) {
+  const key = "executive";
+  const sections = buildBuilderPreviewSections(content, layout.sectionOrder);
+  return pageDefaults(layout, key, EXECUTIVE_DEFAULTS,
+    <ExecutiveHeader content={content} layout={layout} />,
+    renderSections(sections, layout, EXECUTIVE_DEFAULTS.headingStyle, { datePosition: "right", inlineSkills: "groups" }));
+}
+
+function TimelineHeader({ content, layout }: { content: ResumeContent; layout: ResumeLayoutSettings }) {
+  const highlighted = useResumeHighlight("heading");
+  const accent = getAccentColor(layout.accentColor);
+  const name = clean(content.contact.name);
+  const headline = clean(content.contact.headline);
+  const contacts = contactItems(content.contact);
+  return (
+    <header className={cn("resume-header resume-header-split", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="timeline" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "1.5em", paddingBottom: "0.9em", borderBottom: "1px solid #cbd5e1", marginBottom: 8 }}>
+      <div style={{ minWidth: 0 }}>
+        {name && <h2 style={{ color: "#0f172a", fontSize: "2.6em", fontWeight: 700, letterSpacing: "-0.015em", lineHeight: 1.05 }}>{name}</h2>}
+        {headline && <p style={{ marginTop: "0.3em", color: accent, fontSize: "1.15em", fontWeight: 600 }}>{headline}</p>}
+      </div>
+      {contacts.length > 0 && (
+        <div className="resume-contact" style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.1em", maxWidth: "45%", flexShrink: 0, color: "#475569", fontSize: "0.9em", textAlign: "right" }}>
+          {contacts.map((item, index) => <span key={`${item.kind}-${index}`} style={{ overflowWrap: "anywhere" }}><ContactText item={item} /></span>)}
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function TimelineTemplate({ content, layout }: ResumeTemplateProps) {
+  const key = "timeline";
+  const sections = buildBuilderPreviewSections(content, layout.sectionOrder);
+  return pageDefaults(layout, key, TIMELINE_DEFAULTS,
+    <TimelineHeader content={content} layout={layout} />,
+    renderSections(sections, layout, TIMELINE_DEFAULTS.headingStyle, { datePosition: "right", inlineSkills: "grid", timeline: true }));
+}
+
+function BoldHeaderBand({ content, layout }: { content: ResumeContent; layout: ResumeLayoutSettings }) {
+  const highlighted = useResumeHighlight("heading");
+  const accent = getAccentColor(layout.accentColor);
+  const name = clean(content.contact.name);
+  const headline = clean(content.contact.headline);
+  const contacts = contactItems(content.contact);
+  return (
+    <header className={cn("resume-header resume-header-band", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="bold_header" style={{ background: accent, color: "#ffffff", borderRadius: 4, padding: "1.6em 1.8em 1.4em", marginBottom: 10 }}>
+      {name && <h2 style={{ fontSize: "2.9em", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.05 }}>{name}</h2>}
+      {headline && <p style={{ marginTop: "0.35em", fontSize: "1.2em", fontWeight: 600, opacity: 0.9 }}>{headline}</p>}
+      {contacts.length > 0 && (
+        <div className="resume-contact" style={{ display: "flex", flexWrap: "wrap", gap: "0.4em 1.4em", marginTop: "1em", fontSize: "0.92em", opacity: 0.92 }}>
+          {contacts.map((item, index) => <ContactWithIcon key={`${item.kind}-${index}`} item={item} />)}
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function BoldHeaderTemplate({ content, layout }: ResumeTemplateProps) {
+  const key = "bold_header";
+  const sections = buildBuilderPreviewSections(content, layout.sectionOrder);
+  return pageDefaults(layout, key, BOLD_HEADER_DEFAULTS,
+    <BoldHeaderBand content={content} layout={layout} />,
+    renderSections(sections, layout, BOLD_HEADER_DEFAULTS.headingStyle, { datePosition: "right", inlineSkills: "tags" }));
+}
+
+const sidebarSectionKeys = new Set(["skills", "languages", "certifications"]);
+const proficiencyLabels: Record<ResumeContent["languages"][number]["proficiency"], string> = {
+  native: "Native", fluent: "Fluent", professional: "Professional", conversational: "Conversational", basic: "Basic"
+};
+
+function SidebarSections({ content, sections, accent }: { content: ResumeContent; sections: BuilderPreviewSection[]; accent: string }) {
+  return sections.map((section) => (
+    <Section key={section.key} title={section.title} sectionKey={section.key} accent={accent} variant="sidebar" style={{ marginTop: "var(--gap-section)" }}>
+      {section.key === "skills" ? renderSkills(section, "tags", accent)
+        : section.key === "languages" ? content.languages.filter((entry) => clean(entry.language)).map((entry) => (
+          <p key={entry.id} style={{ display: "flex", justifyContent: "space-between", gap: "0.8em" }}>
+            <span style={{ fontWeight: 600 }}>{entry.language}</span>
+            <span style={{ color: "var(--muted)" }}>{proficiencyLabels[entry.proficiency]}</span>
+          </p>
+        ))
+        : section.items.map((item) => (
+          <div key={item.id} className="resume-entry" style={{ breakInside: "avoid" }}>
+            {item.title && <p style={{ fontWeight: 700 }}>{item.title}</p>}
+            {item.subtitle && <p style={{ color: "var(--muted)" }}>{item.subtitle}</p>}
+            {item.meta && <p style={{ color: "var(--muted)", fontSize: "0.92em" }}>{item.meta}</p>}
+          </div>
+        ))}
+    </Section>
+  ));
+}
+
+function SidebarTemplateBody({ content, layout }: ResumeTemplateProps) {
+  const highlighted = useResumeHighlight("heading");
+  const accent = getAccentColor(layout.accentColor);
+  const sections = buildBuilderPreviewSections(content, layout.sectionOrder);
+  const asideSections = sections.filter((section) => sidebarSectionKeys.has(section.key));
+  const mainSections = sections.filter((section) => !sidebarSectionKeys.has(section.key));
+  const name = clean(content.contact.name);
+  const headline = clean(content.contact.headline);
+  const initials = initialsOf(content.contact.name);
+  const contacts = contactItems(content.contact);
+  return (
+    <div className="resume-sidebar-layout" style={{ display: "grid", gridTemplateColumns: "32% minmax(0, 1fr)", columnGap: "7mm", alignItems: "stretch" }}>
+      <aside data-flow-aside="" className="resume-sidebar" style={{ minWidth: 0, borderRadius: 6, padding: "6mm 5mm", background: `color-mix(in srgb, ${accent} 8%, white)`, overflowWrap: "break-word" }}>
+        {initials && (
+          <div aria-hidden="true" style={{ width: "3.3em", height: "3.3em", borderRadius: "50%", background: accent, color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6em", fontWeight: 700, letterSpacing: "0.04em" }}>{initials}</div>
+        )}
+        {contacts.length > 0 && (
+          <div className="resume-contact" style={{ marginTop: initials ? "var(--gap-section)" : undefined }}>
+            <p style={{ color: accent, fontSize: "0.92em", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", paddingBottom: "0.25rem" }}>Contact</p>
+            <div className="mt-2 flex flex-col" style={{ gap: "0.45em" }}>
+              {contacts.map((item, index) => <ContactWithIcon key={`${item.kind}-${index}`} item={item} />)}
+            </div>
+          </div>
+        )}
+        <SidebarSections content={content} sections={asideSections} accent={accent} />
+      </aside>
+      <div data-flow-main="" style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
+        <header className={cn("resume-header resume-header-sidebar", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="sidebar" style={{ paddingTop: "1mm" }}>
+          {name && <h2 style={{ color: "#0f172a", fontSize: "2.5em", fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.05 }}>{name}</h2>}
+          {headline && <p style={{ marginTop: "0.3em", color: accent, fontSize: "1.2em", fontWeight: 600 }}>{headline}</p>}
+        </header>
+        {renderSections(mainSections, layout, SIDEBAR_DEFAULTS.headingStyle, { datePosition: "right", leadingGap: true })}
+      </div>
+    </div>
+  );
+}
+
+export function SidebarTemplate({ content, layout }: ResumeTemplateProps) {
+  return pageDefaults(layout, "sidebar", SIDEBAR_DEFAULTS, null, <SidebarTemplateBody content={content} layout={layout} />);
 }

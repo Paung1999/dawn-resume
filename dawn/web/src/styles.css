@@ -60,6 +60,65 @@
 
 }
 
+/* Designed resume templates. Shared by the screen preview and the PDF print page. */
+.builder-paper {
+  --timeline-date-width: 20mm;
+  --timeline-gap: 9mm;
+}
+
+.resume-entry-timeline::before,
+.resume-entry-timeline::after {
+  content: "";
+  position: absolute;
+}
+
+/* The rail runs down the middle of the gap between the date gutter and the entry, and on into the gap before the next entry. */
+.resume-entry-timeline::before {
+  left: calc(var(--timeline-date-width) + var(--timeline-gap) / 2 - 1px);
+  top: 0.45em;
+  bottom: calc(-1 * var(--gap-para));
+  width: 2px;
+  background: #dbe1e8;
+}
+
+.resume-entry-timeline:last-child::before {
+  bottom: 0;
+}
+
+.resume-entry-timeline::after {
+  left: calc(var(--timeline-date-width) + var(--timeline-gap) / 2 - 5px);
+  top: 0.3em;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--builder-accent);
+  background: #ffffff;
+}
+
+/* Gallery thumbnails show one whole page edge to edge; the card supplies the border. */
+.template-thumbnail .builder-paper {
+  min-height: 297mm;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.builder-paper[data-template="executive"] .resume-entry-dates {
+  font-style: italic;
+}
+
+.builder-paper[data-template="sidebar"] .resume-entry-org,
+.builder-paper[data-template="bold_header"] .resume-entry-org,
+.builder-paper[data-template="timeline"] .resume-entry-org {
+  font-style: normal !important;
+}
+
+.builder-paper[data-template="bold_header"] .resume-entry-org {
+  color: var(--builder-accent) !important;
+  font-weight: 600;
+}
+
 @media print {
   body {
     background: #ffffff !important;

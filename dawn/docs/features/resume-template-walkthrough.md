@@ -48,6 +48,17 @@ If the design needs a new kind of visual treatment, add an explicit preset prope
 4. Confirm the gallery displays the name, ATS badge, and preview as intended. Two-column templates currently receive an ATS warning in the gallery; preserve that warning for layouts where reading order may be less reliable.
 5. Review the rendered PDF for font, margin, columns, page breaks, and section-heading consistency. Keep page-break behavior in the renderers; a template should not keep an entire section together when it spans pages.
 
+## Designed templates and the gallery
+
+Executive, Sidebar, Timeline and Bold Header are hand-built components in `web/src/components/resume-templates.tsx` rather than combinations of the legacy switches. Registry entries can also set:
+
+- `description`: the one-line summary shown on the gallery card.
+- `defaultFont`: the font applied when a user picks the template. They can still change it afterwards.
+- `sample`: which fictional resume from `web/src/lib/template-samples.ts` the thumbnail shows while the user's own resume is mostly empty.
+- `hidden`: retires a template from the gallery. Resumes that already use it keep rendering and exporting, and the gallery still shows it to those users, marked as retired.
+
+The Sidebar template marks its columns with `data-flow-main` and `data-flow-aside` so the preview's page-break guide in `paper-preview.tsx` follows the main column and still counts a long side column.
+
 ## Make templates feel designed, not generated
 
 - Give each template a clear visual idea instead of changing only its name or accent.

@@ -1,14 +1,14 @@
-import { memo, useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react";
 import { BuilderResumePaper, buildBuilderPreviewSections } from "@/components/builder-resume-paper";
-import { PaperPreview } from "@/components/paper-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getTemplateDef, templateRegistry, type TemplateCategory, type TemplateKey } from "@/lib/template-registry";
+import { galleryTemplates, getTemplateDef, type TemplateCategory, type TemplateDefinition, type TemplateKey } from "@/lib/template-registry";
+import { templateSamples } from "@/lib/template-samples";
 import { FONTS } from "@/lib/font-registry";
 import type { BuilderContent, BuilderLayout } from "@/lib/types";
 import { DEFAULT_PAGE_MARGIN } from "@/lib/types";
@@ -22,37 +22,7 @@ export const accentOptions: Array<{ key: BuilderLayout["accentColor"]; name: str
   { key: "forest", name: "Forest", swatch: "bg-emerald-800" }
 ];
 
-const templateSampleContent: BuilderContent = {
-  contact: {
-    name: "Jordan Lee",
-    headline: "Product Designer",
-    city: "New York, NY",
-    email: "jordan.lee@example.com"
-  },
-  summary: "Product designer creating clear, accessible experiences for growing teams.",
-  experience: [{
-    id: "thumbnail-experience",
-    title: "Product Designer",
-    employer: "Northstar Labs",
-    location: "New York, NY",
-    startDate: "2021",
-    current: true,
-    bullets: ["Led product discovery and shipped customer-facing workflows.", "Improved task completion through clearer interaction patterns."]
-  }],
-  education: [{
-    id: "thumbnail-education",
-    degree: "B.A. Design",
-    institution: "State University",
-    location: "New York, NY",
-    endDate: "2020"
-  }],
-  skills: [{ id: "thumbnail-skills", category: "Design", items: ["Figma", "Prototyping", "Research"] }],
-  projects: [],
-  certifications: [],
-  awards: [],
-  languages: [],
-  customSections: []
-};
+const A4_WIDTH_PX = 794;
 
 function isPopulated(value: string | undefined) {
   return Boolean(value?.trim());
@@ -71,12 +41,34 @@ function isResumeMostlyEmpty(content: BuilderContent) {
   return sections.length < 2 && contactValues < 3;
 }
 
-const TemplateThumbnail = memo(function TemplateThumbnail({ content, layout, templateKey }: { content: BuilderContent; layout: BuilderLayout; templateKey: TemplateKey }) {
+/** The layout a template is previewed with: the user's settings, with the template's own font. */
+function layoutForTemplate(layout: BuilderLayout, template: TemplateDefinition): BuilderLayout {
+  return { ...layout, templateKey: template.key as TemplateKey, typographyKey: template.defaultFont ?? layout.typographyKey };
+}
+
+/** The user's resume once it has enough content to judge a template by, otherwise the template's own sample resume. */
+function thumbnailContentFor(content: BuilderContent, template: TemplateDefinition) {
+  return isResumeMostlyEmpty(content) ? templateSamples[template.sample ?? "design"] : content;
+}
+
+/** First page of a template, scaled to fill the card width at A4 proportions. */
+const TemplateThumbnail = memo(function TemplateThumbnail({ content, layout }: { content: BuilderContent; layout: BuilderLayout }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.3);
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const measure = () => { if (frame.clientWidth > 0) setScale(frame.clientWidth / A4_WIDTH_PX); };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div className="pointer-events-none min-w-0 overflow-hidden rounded-lg bg-slate-200">
-      <PaperPreview fixedScale={0.28} ariaHidden>
-        <BuilderResumePaper content={content} layout={{ ...layout, templateKey }} />
-      </PaperPreview>
+    <div ref={frameRef} aria-hidden="true" className="template-thumbnail pointer-events-none relative w-full min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white" style={{ aspectRatio: "210 / 297" }}>
+      <div className="absolute left-0 top-0" style={{ width: A4_WIDTH_PX, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+        <BuilderResumePaper content={content} layout={layout} />
+      </div>
     </div>
   );
 });
@@ -94,8 +86,7 @@ const templateFilters: Array<{ key: TemplateFilter; label: string }> = [
 function TemplateGalleryDialog({ content, layout, onClose, onSelect }: { content: BuilderContent; layout: BuilderLayout; onClose: () => void; onSelect: (templateKey: TemplateKey) => void }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<TemplateFilter>("all");
-  const thumbnailContent = isResumeMostlyEmpty(content) ? templateSampleContent : content;
-  const templates = templateRegistry.filter((template) => filter === "all" || (filter === "ats-safe" ? template.atsSafe : template.category === filter));
+  const templates = galleryTemplates(layout.templateKey).filter((template) => filter === "all" || (filter === "ats-safe" ? template.atsSafe : template.category === filter));
 
   useEffect(() => {
     const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -154,12 +145,14 @@ function TemplateGalleryDialog({ content, layout, onClose, onSelect }: { content
             {templates.map((template) => {
               const selected = layout.templateKey === template.key;
               return (
-                <button key={template.key} type="button" aria-label={`Use ${template.name} template`} aria-pressed={selected} onClick={() => { onSelect(template.key); onClose(); }} className={cn("min-w-0 rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500", selected ? "border-teal-600 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
-                  <TemplateThumbnail content={thumbnailContent} layout={layout} templateKey={template.key} />
+                <button key={template.key} type="button" aria-label={`Use ${template.name} template`} aria-pressed={selected} onClick={() => { onSelect(template.key as TemplateKey); onClose(); }} className={cn("min-w-0 rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500", selected ? "border-teal-600 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 bg-slate-50 hover:border-slate-400")}>
+                  <TemplateThumbnail content={thumbnailContentFor(content, template)} layout={layoutForTemplate(layout, template)} />
                   <div className="mt-3 flex items-start justify-between gap-2">
                     <span className="text-sm font-semibold text-slate-900">{template.name}</span>
                     {template.atsSafe && <Badge className="shrink-0 border-teal-200 bg-teal-50 text-[10px] text-teal-800">ATS-safe</Badge>}
                   </div>
+                  {template.description && <p className="mt-1 text-xs leading-5 text-slate-600">{template.description}</p>}
+                  {template.hidden && <p className="mt-1 text-[11px] text-slate-500">Retired template. You can keep using it, but it won't be offered for new resumes.</p>}
                   {!template.atsSafe && <p className="mt-1 text-[11px] text-amber-700">Two-column layout — review ATS compatibility.</p>}
                 </button>
               );
@@ -277,10 +270,10 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
     setLayout({ ...layout, sectionOrder: replaceVisibleSectionOrder(next) });
   };
   const currentTemplate = getTemplateDef(layout.templateKey);
-  const thumbnailContent = isResumeMostlyEmpty(content) ? templateSampleContent : content;
   const selectTemplate = (templateKey: TemplateKey) => {
+    const template = getTemplateDef(templateKey);
     setLiveLayout(null);
-    setLayout({ ...layout, templateKey, atsSafe: getTemplateDef(templateKey).atsSafe });
+    setLayout({ ...layoutForTemplate(layout, template), atsSafe: template.atsSafe });
   };
 
   return (
@@ -302,7 +295,7 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
               <div className="space-y-3">
                 <Label>Current template</Label>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-2">
-                  <TemplateThumbnail content={thumbnailContent} layout={layout} templateKey={layout.templateKey} />
+                  <TemplateThumbnail content={thumbnailContentFor(content, currentTemplate)} layout={layout} />
                   <div className="flex items-center justify-between gap-3 px-1 pb-1 pt-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-900">{currentTemplate.name}</p>

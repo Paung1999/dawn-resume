@@ -1,15 +1,25 @@
 import type { ComponentType } from "react";
 import {
+  BOLD_HEADER_DEFAULTS,
+  BoldHeaderTemplate,
   COMPACT_ONE_PAGE_DEFAULTS,
   CompactOnePageTemplate,
   createLegacyTemplate,
+  EXECUTIVE_DEFAULTS,
+  ExecutiveTemplate,
   LEDGER_FINANCE_DEFAULTS,
   LedgerFinanceTemplate,
   MODERN_LEFT_DATE_DEFAULTS,
   ModernLeftDateTemplate,
+  SIDEBAR_DEFAULTS,
+  SidebarTemplate,
+  TIMELINE_DEFAULTS,
+  TimelineTemplate,
   type TemplateDefaults
 } from "@/components/resume-templates";
 import type { ResumeTemplateProps } from "@/components/resume-primitives";
+import type { FontKey } from "@/lib/font-registry";
+import type { TemplateSampleKey } from "@/lib/template-samples";
 
 export type TemplateCategory = "classic" | "modern" | "minimal";
 
@@ -20,6 +30,14 @@ export type TemplateDefinition = {
   atsSafe: boolean;
   defaults: TemplateDefaults;
   Component: ComponentType<ResumeTemplateProps>;
+  /** One line shown under the name in the gallery. */
+  description?: string;
+  /** Font applied when the template is chosen. The user can still change it afterwards. */
+  defaultFont?: FontKey;
+  /** Sample resume shown in the gallery thumbnail while the user's own resume is mostly empty. */
+  sample?: TemplateSampleKey;
+  /** Retired from the gallery. Kept so resumes that already use it still render and export. */
+  hidden?: boolean;
 };
 
 function legacy<const Key extends string>(
@@ -27,13 +45,65 @@ function legacy<const Key extends string>(
   name: string,
   category: TemplateCategory,
   atsSafe: boolean,
-  defaults: TemplateDefaults
+  defaults: TemplateDefaults,
+  extra: Partial<Pick<TemplateDefinition, "description" | "sample" | "hidden">> = { hidden: true }
 ): TemplateDefinition & { key: Key } {
-  return { key, name, category, atsSafe, defaults, Component: createLegacyTemplate(key, defaults) };
+  return { key, name, category, atsSafe, defaults, Component: createLegacyTemplate(key, defaults), ...extra };
 }
 
 export const templateRegistry = [
-  legacy("classic", "Classic", "classic", true, { headerStyle: "plain", headingStyle: "rule", columns: 1 }),
+  {
+    key: "executive", name: "Executive", category: "classic", atsSafe: true,
+    description: "Centered serif heading for senior, finance and legal roles.",
+    defaultFont: "eb-garamond", sample: "finance",
+    defaults: EXECUTIVE_DEFAULTS,
+    Component: ExecutiveTemplate
+  },
+  {
+    key: "sidebar", name: "Sidebar", category: "modern", atsSafe: false,
+    description: "Tinted side column for contact details, skills and languages.",
+    defaultFont: "lato", sample: "design",
+    defaults: SIDEBAR_DEFAULTS,
+    Component: SidebarTemplate
+  },
+  {
+    key: "timeline", name: "Timeline", category: "modern", atsSafe: true,
+    description: "Career history along a timeline with dates in the margin.",
+    defaultFont: "source-sans-3", sample: "engineering",
+    defaults: TIMELINE_DEFAULTS,
+    Component: TimelineTemplate
+  },
+  {
+    key: "bold_header", name: "Bold Header", category: "modern", atsSafe: true,
+    description: "Color header band and skill tags for a confident first impression.",
+    defaultFont: "inter", sample: "marketing",
+    defaults: BOLD_HEADER_DEFAULTS,
+    Component: BoldHeaderTemplate
+  },
+  legacy("classic", "Classic", "classic", true, { headerStyle: "plain", headingStyle: "rule", columns: 1 }, {
+    description: "Traditional single column that suits any industry.", sample: "design"
+  }),
+  {
+    key: "ledger_finance", name: "Ledger", category: "classic", atsSafe: true,
+    description: "Small-caps headings and inline skill groups.",
+    sample: "finance",
+    defaults: LEDGER_FINANCE_DEFAULTS,
+    Component: LedgerFinanceTemplate
+  },
+  {
+    key: "modern_left_date", name: "Modern", category: "modern", atsSafe: true,
+    description: "Dates in a left gutter for quick scanning.",
+    sample: "engineering",
+    defaults: MODERN_LEFT_DATE_DEFAULTS,
+    Component: ModernLeftDateTemplate
+  },
+  {
+    key: "compact_onepage", name: "Compact", category: "minimal", atsSafe: true,
+    description: "Tighter spacing to fit more on one page.",
+    sample: "marketing",
+    defaults: COMPACT_ONE_PAGE_DEFAULTS,
+    Component: CompactOnePageTemplate
+  },
   legacy("modern", "Modern (legacy)", "modern", true, { headerStyle: "banner", headingStyle: "caps", columns: 1 }),
   legacy("editorial", "Editorial", "classic", true, { headerStyle: "plain", headingStyle: "accentBar", columns: 1 }),
   legacy("minimal", "Minimal", "minimal", true, { headerStyle: "plain", headingStyle: "caps", columns: 1 }),
@@ -42,27 +112,17 @@ export const templateRegistry = [
   legacy("ledger", "Ledger (legacy)", "classic", true, { headerStyle: "plain", headingStyle: "caps", columns: 1 }),
   legacy("split", "Artistic", "modern", false, { headerStyle: "banner", headingStyle: "accentBar", columns: 2 }),
   legacy("bloom", "Bloom", "minimal", false, { headerStyle: "plain", headingStyle: "rule", columns: 2 }),
-  legacy("timeless", "Timeless", "classic", true, { headerStyle: "plain", headingStyle: "caps", columns: 1 }),
-  {
-    key: "ledger_finance", name: "Ledger", category: "classic", atsSafe: true,
-    defaults: LEDGER_FINANCE_DEFAULTS,
-    Component: LedgerFinanceTemplate
-  },
-  {
-    key: "modern_left_date", name: "Modern", category: "modern", atsSafe: true,
-    defaults: MODERN_LEFT_DATE_DEFAULTS,
-    Component: ModernLeftDateTemplate
-  },
-  {
-    key: "compact_onepage", name: "Compact", category: "minimal", atsSafe: true,
-    defaults: COMPACT_ONE_PAGE_DEFAULTS,
-    Component: CompactOnePageTemplate
-  }
+  legacy("timeless", "Timeless", "classic", true, { headerStyle: "plain", headingStyle: "caps", columns: 1 })
 ] satisfies TemplateDefinition[];
 
 export type TemplateKey = (typeof templateRegistry)[number]["key"];
 export const builtInTemplateKeys = templateRegistry.map(({ key }) => key) as [TemplateKey, ...TemplateKey[]];
 
-export function getTemplateDef(key: string) {
+export function getTemplateDef(key: string): TemplateDefinition {
   return templateRegistry.find((template) => template.key === key) ?? templateRegistry.find((template) => template.key === "classic")!;
+}
+
+/** Templates offered in the gallery, plus the current one if it has been retired so the user can still see it. */
+export function galleryTemplates(currentKey?: string): TemplateDefinition[] {
+  return templateRegistry.filter((template: TemplateDefinition) => !template.hidden || template.key === currentKey);
 }

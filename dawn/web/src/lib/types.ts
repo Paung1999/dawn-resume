@@ -157,6 +157,8 @@ export type BuilderPreviewSection = {
     details?: string;
     bullets?: string[];
     technologies?: string[];
+    /** Individual skill names, for templates that render skills as tags. */
+    tags?: string[];
   }>;
 };
 

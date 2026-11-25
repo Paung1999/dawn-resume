@@ -89,7 +89,9 @@ function simulatePageFlow(content: HTMLElement, pageMargin: PageMargin): PageSim
   }
 
   const resumeContent = paper.querySelector<HTMLElement>(":scope > .resume-content");
-  for (const section of Array.from(resumeContent?.children ?? [])) {
+  // Sidebar layouts flow their main column; the side column is checked separately below.
+  const flowRoot = resumeContent?.querySelector<HTMLElement>("[data-flow-main]") ?? resumeContent;
+  for (const section of Array.from(flowRoot?.children ?? [])) {
     const heading = section.querySelector<HTMLElement>(":scope > h3");
     const entries = section.querySelector<HTMLElement>(":scope > div");
     const items = Array.from(entries?.children ?? []);
@@ -179,6 +181,18 @@ function simulatePageFlow(content: HTMLElement, pageMargin: PageMargin): PageSim
       continue;
     }
     placePart(block.height, block.avoid, block.top, block.leadingGap);
+  }
+
+  // A side column taller than the main column still needs pages of its own.
+  const aside = resumeContent?.querySelector<HTMLElement>("[data-flow-aside]");
+  if (aside) {
+    const box = elementBox(aside, paperRect, scale);
+    const paddingTop = cssPixels(getComputedStyle(paper).paddingTop);
+    const asidePages = Math.ceil(Math.max(0, box.bottom - paddingTop) / pageHeight);
+    while (pageCount < asidePages) {
+      pageCount += 1;
+      breaks.push({ page: pageCount, top: paddingTop + (pageCount - 1) * pageHeight });
+    }
   }
 
   return { pageCount: Math.max(1, pageCount), breaks };

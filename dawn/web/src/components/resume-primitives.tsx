@@ -51,11 +51,10 @@ export function buildBuilderPreviewSections(content: BuilderContent, order: stri
   })).filter((entry) => entry.title || entry.subtitle || entry.meta || entry.details);
   if (education.length) all.education = { key: "education", title: "Education", items: education };
 
-  const skills = content.skills.map((group) => ({
-    id: group.id,
-    title: clean(group.category),
-    details: group.items.map((item) => item.trim()).filter(Boolean).join(", ") || undefined
-  })).filter((entry) => entry.details);
+  const skills = content.skills.map((group) => {
+    const tags = group.items.map((item) => item.trim()).filter(Boolean);
+    return { id: group.id, title: clean(group.category), details: tags.join(", ") || undefined, tags };
+  }).filter((entry) => entry.details);
   if (skills.length) all.skills = { key: "skills", title: "Skills", items: skills };
 
   const projects = content.projects.map((entry) => ({
@@ -112,11 +111,52 @@ export function ResumeHighlightProvider({ section, children }: { section?: strin
   return <ResumeHighlightContext.Provider value={section}>{children}</ResumeHighlightContext.Provider>;
 }
 
+export function useResumeHighlight(sectionKey: string) {
+  return useContext(ResumeHighlightContext) === sectionKey;
+}
+
+export function formatContactLocation(contact: ResumeContent["contact"]) {
+  return joinParts([
+    joinParts([contact.country, contact.city, contact.postcode], ", "),
+    contact.location
+  ]);
+}
+
+export type ContactItem = { kind: "location" | "phone" | "email" | "link"; text: string; href?: string };
+
+/** Contact details in display order, including profile links, for templates that show each item separately. */
+export function contactItems(contact: ResumeContent["contact"]): ContactItem[] {
+  const items: ContactItem[] = [];
+  const location = formatContactLocation(contact);
+  if (location) items.push({ kind: "location", text: location });
+  const phone = clean(contact.phone);
+  if (phone) items.push({ kind: "phone", text: phone });
+  const email = clean(contact.email);
+  if (email) items.push({ kind: "email", text: email });
+  for (const link of contact.links ?? []) {
+    const url = clean(link.url);
+    const text = url ? url.replace(/^https?:\/\//i, "").replace(/\/$/, "") : clean(link.label);
+    if (!text) continue;
+    items.push({ kind: "link", text, href: url && /^https?:\/\//i.test(url) ? url : undefined });
+  }
+  return items;
+}
+
+export function initialsOf(name: string | undefined) {
+  const words = clean(name)?.split(/\s+/) ?? [];
+  if (!words.length) return undefined;
+  const first = words[0]![0] ?? "";
+  const last = words.length > 1 ? words[words.length - 1]![0] ?? "" : "";
+  return `${first}${last}`.toUpperCase();
+}
+
+export type HeadingStyle = "rule" | "caps" | "accentBar" | "small-caps-rule" | "accent" | "flank" | "square" | "bold" | "sidebar";
+
 type ResumePageProps = {
   layout: ResumeLayoutSettings;
   templateKey: string;
-  headerStyle: "plain" | "banner" | "modern" | "compact";
-  headingStyle: "rule" | "caps" | "accentBar" | "small-caps-rule" | "accent";
+  headerStyle: "plain" | "banner" | "modern" | "compact" | "centered" | "band" | "split" | "none";
+  headingStyle: HeadingStyle;
   columns?: 1 | 2;
   fontScale?: number;
   sectionGapScale?: number;
@@ -191,47 +231,61 @@ export function Section({
   title: string;
   sectionKey: string;
   accent: string;
-  variant: ResumePageProps["headingStyle"];
+  variant: HeadingStyle;
   style?: CSSProperties;
   children: ReactNode;
 }) {
   const highlighted = useContext(ResumeHighlightContext) === sectionKey;
-  const titleStyle: CSSProperties = {
-    color: variant === "accent" ? accent : accent,
+  const legacyTitleStyle: CSSProperties = {
+    color: accent,
     borderBottom: variant === "accent" ? "none" : `1px solid ${accent}`,
     fontSize: "1.05em",
     fontWeight: 700,
     fontVariant: variant === "small-caps-rule" ? "small-caps" : undefined,
     letterSpacing: variant === "caps" ? "0.14em" : variant === "accent" ? "0.06em" : "0.08em",
     lineHeight: 1.2,
-    textTransform: variant === "small-caps-rule" ? "none" : "uppercase",
-    breakAfter: "avoid",
-    pageBreakAfter: "avoid"
+    textTransform: variant === "small-caps-rule" ? "none" : "uppercase"
   };
+  const designedTitleStyles: Partial<Record<HeadingStyle, CSSProperties>> = {
+    flank: { display: "flex", alignItems: "center", gap: "0.8em", color: accent, fontSize: "1.05em", fontWeight: 700, letterSpacing: "0.16em", lineHeight: 1.2, textTransform: "uppercase" },
+    square: { display: "flex", alignItems: "center", gap: "0.6em", color: "#0f172a", fontSize: "1em", fontWeight: 700, letterSpacing: "0.1em", lineHeight: 1.2, textTransform: "uppercase" },
+    bold: { color: accent, fontSize: "1.25em", fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2, borderBottom: `2px solid color-mix(in srgb, ${accent} 22%, white)` },
+    sidebar: { color: accent, fontSize: "0.92em", fontWeight: 700, letterSpacing: "0.14em", lineHeight: 1.2, textTransform: "uppercase" }
+  };
+  const titleStyle: CSSProperties = { ...(designedTitleStyles[variant] ?? legacyTitleStyle), breakAfter: "avoid", pageBreakAfter: "avoid" };
   return (
     <section
       className={cn("resume-section", highlighted && "relative z-10 rounded-md bg-teal-50/70 p-2 -m-2 ring-2 ring-teal-300")}
       id={`builder-preview-section-${sectionKey}`}
       style={{ marginTop: "var(--gap-section)", ...style }}
     >
-      <h3 className="pb-1" style={titleStyle}>{title}</h3>
+      <h3 className="pb-1" style={titleStyle}>
+        {variant === "square" && <span aria-hidden="true" style={{ width: "0.55em", height: "0.55em", flexShrink: 0, background: accent }} />}
+        {variant === "flank" || variant === "square" ? <span>{title}</span> : title}
+        {variant === "flank" && <span aria-hidden="true" style={{ flex: 1, height: 1, background: "#cbd5e1" }} />}
+      </h3>
       <div className="mt-2 flex flex-col" style={{ gap: "var(--gap-para)" }}>{children}</div>
     </section>
   );
 }
 
 export function Entry({
-  entry, datePosition = "right", inlineTitle = false, datesOnTitle = true, compactRow = false
+  entry, datePosition = "right", inlineTitle = false, datesOnTitle = true, compactRow = false, variant
 }: {
   entry: ResumeEntryData;
   datePosition?: "left" | "right";
   inlineTitle?: boolean;
   datesOnTitle?: boolean;
   compactRow?: boolean;
+  /** "timeline" keeps a date gutter on every entry and draws a connecting rail (see styles.css). */
+  variant?: "timeline";
 }) {
-  const leftDate = datePosition === "left";
-  const contentColumn = leftDate && entry.dates ? "2" : "1";
-  const layoutStyle: CSSProperties = leftDate ? {
+  const timeline = variant === "timeline";
+  const leftDate = datePosition === "left" || timeline;
+  const contentColumn = timeline || (leftDate && entry.dates) ? "2" : "1";
+  const layoutStyle: CSSProperties = timeline ? {
+    display: "grid", gridTemplateColumns: "var(--timeline-date-width) minmax(0, 1fr)", columnGap: "var(--timeline-gap)", position: "relative"
+  } : leftDate ? {
     display: "grid", gridTemplateColumns: entry.dates ? "24mm minmax(0, 1fr)" : "minmax(0, 1fr)", columnGap: "8px"
   } : entry.dates && datesOnTitle ? {
     display: "grid", gridTemplateColumns: "minmax(0, 1fr) max-content", columnGap: "16px", alignItems: "start"
@@ -240,7 +294,7 @@ export function Entry({
     ? { gridColumn: contentColumn, gridRow: "1" }
     : entry.dates && datesOnTitle ? { gridColumn: "1", gridRow: "1", minWidth: 0 } : {};
   const datesStyle: CSSProperties = leftDate
-    ? { gridColumn: "1", gridRow: "1", color: "var(--muted)", fontSize: "0.92em" }
+    ? { gridColumn: "1", gridRow: "1", color: "var(--muted)", fontSize: "0.92em", textAlign: timeline ? "right" : undefined }
     : datesOnTitle
       ? { gridColumn: "2", gridRow: "1", color: "var(--muted)", fontSize: "0.92em", textAlign: "right", whiteSpace: "nowrap" }
       : { display: "block", color: "var(--muted)", fontSize: "0.92em", textAlign: "right", whiteSpace: "nowrap", marginTop: 4 };
@@ -248,7 +302,7 @@ export function Entry({
   const bulletsStyle: CSSProperties = leftDate ? { gridColumn: contentColumn } : entry.dates && datesOnTitle ? { gridColumn: "1 / -1" } : {};
   return (
     <article
-      className={cn("resume-entry break-inside-avoid", leftDate && "resume-entry-left-date", !leftDate && entry.dates && "resume-entry-right-date")}
+      className={cn("resume-entry break-inside-avoid", leftDate && "resume-entry-left-date", !leftDate && entry.dates && "resume-entry-right-date", timeline && "resume-entry-timeline")}
       style={{ ...layoutStyle, breakInside: "avoid", pageBreakInside: "avoid" }}
     >
       <div className="resume-entry-title-org" style={titleOrgStyle}>
@@ -283,10 +337,7 @@ export function Header({
 }) {
   const highlighted = useContext(ResumeHighlightContext) === "heading";
   const accent = getAccentColor(layout.accentColor);
-  const contactLocation = joinParts([
-    joinParts([content.contact.country, content.contact.city, content.contact.postcode], ", "),
-    content.contact.location
-  ]);
+  const contactLocation = formatContactLocation(content.contact);
   const contactLine = joinParts([contactLocation, clean(content.contact.phone), clean(content.contact.email)]);
   const headerBase: CSSProperties = {
     color: style === "banner" ? "#ffffff" : accent,
