@@ -152,7 +152,7 @@ from the user's real experience bullets.
 | --- | --- | --- |
 | 1 | ✅ Done: Scoring v2 (section 3.1) | Every report depends on it, and better scores make every later feature more credible. |
 | 2 | ✅ Done: Import to Builder (4.2) | Removes the biggest onboarding friction. |
-| 3 | Tailor Resume to a Job (4.1) + Version Compare (4.3) | Closes the "score → improve → re-score" loop. |
+| 3 | ✅ Done: Tailor Resume to a Job (4.1) + Version Compare (4.3) | Closes the "score → improve → re-score" loop. |
 | 4 | Settings: account delete, password change, preferences (3.4) | Expected basics and a privacy requirement. |
 | 5 | Application Tracker (4.6) + Cover Letter (4.5) | Turns dawn into a full job-search workspace. |
 | 6 | Web tests + split `resume-builder.tsx` (3.3) | Do alongside steps 1–5 to keep quality high as the app grows. |
