@@ -23,7 +23,7 @@ export function AnalysesPage() {
           {analyses.isLoading ? <p className="text-sm text-muted-foreground">Loading analysis history...</p> :
             analyses.isError ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center" role="alert">
-                <p className="text-sm text-red-700">Could not load analysis history.</p>
+                <p className="text-sm text-danger">Could not load analysis history.</p>
                 <Button type="button" variant="outline" size="sm" disabled={analyses.isFetching} onClick={() => void analyses.refetch()}>
                   {analyses.isFetching ? "Retrying..." : "Retry"}
                 </Button>
@@ -33,10 +33,10 @@ export function AnalysesPage() {
                 {analyses.data.map((analysis) => (
                   <Link key={analysis.id} to={"/app/analyses/" + analysis.id} className="flex flex-col gap-4 py-5 transition first:pt-0 last:pb-0 hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100"><Radar className="h-4 w-4 text-slate-600" /></div>
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted"><Radar className="h-4 w-4 text-muted-foreground" /></div>
                       <div><p className="font-medium">Resume {analysis.resumeId.slice(0, 8)} · Job {analysis.jobDescriptionId.slice(0, 8)}</p><p className="text-sm text-muted-foreground">{formatDate(analysis.createdAt)} · {scoreLabel(analysis.overallScore)}</p></div>
                     </div>
-                    <div className="flex items-center gap-3 pl-13 sm:pl-0"><Badge className={analysis.status === "COMPLETED" ? "border-teal-200 bg-teal-50 text-teal-700" : analysis.status === "FAILED" ? "border-red-200 bg-red-50 text-red-700" : "border-slate-200 bg-slate-50 text-slate-600"}>{analysis.status.toLowerCase()}</Badge><span className="font-semibold">{analysis.overallScore ?? "—"}</span><ArrowUpRight className="h-4 w-4 text-muted-foreground" /></div>
+                    <div className="flex items-center gap-3 pl-13 sm:pl-0"><Badge className={analysis.status === "COMPLETED" ? "border-brand-border bg-accent text-brand" : analysis.status === "FAILED" ? "border-danger-border bg-danger-soft text-danger" : "border-border bg-surface-muted text-muted-foreground"}>{analysis.status.toLowerCase()}</Badge><span className="font-semibold">{analysis.overallScore ?? "—"}</span><ArrowUpRight className="h-4 w-4 text-muted-foreground" /></div>
                   </Link>
                 ))}
               </div>

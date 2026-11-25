@@ -68,7 +68,7 @@ export function JobsPage() {
       </div>
 
       {showCreate && (
-        <Card className="border-teal-200 bg-teal-50/40">
+        <Card className="border-brand-border bg-accent/40">
           <CardHeader><CardTitle>Save a job description</CardTitle><CardDescription>Paste the full description for the most useful analysis.</CardDescription></CardHeader>
           <CardContent>
             <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
@@ -77,7 +77,7 @@ export function JobsPage() {
                 <div className="space-y-2"><Label htmlFor="job-company">Company <span className="text-muted-foreground">(optional)</span></Label><Input id="job-company" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Bright Pixel" /></div>
               </div>
               <div className="space-y-2"><Label htmlFor="job-description">Job description</Label><Textarea className="min-h-56" id="job-description" value={sourceText} onChange={(event) => setSourceText(event.target.value)} placeholder="Paste the responsibilities, qualifications, and skills..." minLength={30} required /></div>
-              {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+              {error && <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
               <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setShowCreate(false)}>Cancel</Button><Button disabled={create.isPending}>{create.isPending ? "Saving..." : "Save job description"}</Button></div>
             </form>
           </CardContent>
@@ -85,7 +85,7 @@ export function JobsPage() {
       )}
 
       {deleteError && (
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
           <p>{deleteError}</p>
           <Button type="button" variant="ghost" size="sm" onClick={() => setDeleteError("")}>Dismiss</Button>
         </div>
@@ -93,8 +93,8 @@ export function JobsPage() {
 
       {jobs.isLoading ? <p className="text-sm text-muted-foreground">Loading job descriptions...</p> :
         jobs.isError ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center" role="alert">
-            <p className="text-sm text-red-700">Could not load job descriptions.</p>
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-danger-border bg-danger-soft p-6 text-center" role="alert">
+            <p className="text-sm text-danger">Could not load job descriptions.</p>
             <Button type="button" variant="outline" size="sm" disabled={jobs.isFetching} onClick={() => void jobs.refetch()}>
               {jobs.isFetching ? "Retrying..." : "Retry"}
             </Button>
@@ -103,12 +103,12 @@ export function JobsPage() {
           <div className="grid gap-4 md:grid-cols-2">
             {jobs.data.map((job) => (
               <Card key={job.id}>
-                <CardHeader><div className="flex items-start justify-between gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100"><BriefcaseBusiness className="h-5 w-5 text-slate-700" /></div><p className="text-xs text-muted-foreground">{formatDate(job.updatedAt)}</p></div><CardTitle className="mt-5">{job.title}</CardTitle><CardDescription>{job.company || "Company not specified"}</CardDescription></CardHeader>
-                <CardContent><p className="line-clamp-3 text-sm leading-6 text-muted-foreground">{job.sourceText}</p><div className="mt-5 flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm text-teal-700"><WandSparkles className="h-4 w-4" /> Ready for AI comparison</div><Button type="button" variant="ghost" size="sm" className="shrink-0 text-slate-500 hover:bg-red-50 hover:text-red-700" aria-label={`Remove ${job.title}`} disabled={deletingId === job.id} onClick={() => handleDelete(job.id, job.title)}>{deletingId === job.id ? "Removing..." : <Trash2 className="h-4 w-4" />}</Button></div></CardContent>
+                <CardHeader><div className="flex items-start justify-between gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-muted"><BriefcaseBusiness className="h-5 w-5 text-subtle" /></div><p className="text-xs text-muted-foreground">{formatDate(job.updatedAt)}</p></div><CardTitle className="mt-5">{job.title}</CardTitle><CardDescription>{job.company || "Company not specified"}</CardDescription></CardHeader>
+                <CardContent><p className="line-clamp-3 text-sm leading-6 text-muted-foreground">{job.sourceText}</p><div className="mt-5 flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm text-brand"><WandSparkles className="h-4 w-4" /> Ready for AI comparison</div><Button type="button" variant="ghost" size="sm" className="shrink-0 text-muted-foreground hover:bg-danger-soft hover:text-danger" aria-label={`Remove ${job.title}`} disabled={deletingId === job.id} onClick={() => handleDelete(job.id, job.title)}>{deletingId === job.id ? "Removing..." : <Trash2 className="h-4 w-4" />}</Button></div></CardContent>
               </Card>
             ))}
           </div>
-        ) : <Card><CardContent className="py-16 text-center"><BriefcaseBusiness className="mx-auto h-8 w-8 text-slate-400" /><p className="mt-4 font-medium">No job descriptions yet</p><p className="mt-1 text-sm text-muted-foreground">Save one to run a tailored ATS check.</p><Button className="mt-5" onClick={() => setShowCreate(true)}>Add a job description</Button></CardContent></Card>}
+        ) : <Card><CardContent className="py-16 text-center"><BriefcaseBusiness className="mx-auto h-8 w-8 text-muted-foreground" /><p className="mt-4 font-medium">No job descriptions yet</p><p className="mt-1 text-sm text-muted-foreground">Save one to run a tailored ATS check.</p><Button className="mt-5" onClick={() => setShowCreate(true)}>Add a job description</Button></CardContent></Card>}
       <ConfirmDialog open={Boolean(pendingDelete)} fallbackFocusId="add-job-description-button" title="Remove this job description?" description={pendingDelete ? `“${pendingDelete.title}” and analyses that used this job description will be permanently removed.` : ""} confirmLabel="Remove job" pending={remove.isPending} onCancel={() => setPendingDelete(null)} onConfirm={confirmDelete} />
     </div>
   );
