@@ -25,18 +25,20 @@ export async function processAnalysis(analysisId: string) {
     });
     if (!analysis || analysis.status !== "PROCESSING") return;
 
-    const deterministic = runDeterministicScoring(
-      analysis.resumeVersion.plainText,
-      analysis.jobDescription.normalizedText
-    );
+    // Score the job text as the user pasted it. normalizedText has its line breaks collapsed, which
+    // hides headings such as "Requirements" or "Benefits" that scoring relies on.
+    const jobDescriptionText = analysis.jobDescription.sourceText.trim() || analysis.jobDescription.normalizedText;
+    const deterministic = runDeterministicScoring(analysis.resumeVersion.plainText, jobDescriptionText);
     const ai = await aiProvider.analyzeResume({
       resumeText: analysis.resumeVersion.plainText,
-      jobDescriptionText: analysis.jobDescription.normalizedText,
+      jobDescriptionText,
       deterministicSignals: {
         matchedKeywords: deterministic.matchedKeywords,
         missingKeywords: deterministic.missingKeywords,
         requiredMissingKeywords: deterministic.requiredMissingKeywords,
-        sectionChecks: deterministic.sectionChecks
+        sectionChecks: deterministic.sectionChecks,
+        deterministicScore: deterministic.overallScore,
+        deterministicBreakdown: deterministic.breakdown
       }
     });
     const blend = (deterministicValue: number, aiValue: number) => Math.round(deterministicValue * 0.4 + aiValue * 0.6);

@@ -74,6 +74,9 @@ export type AnalysisInput = {
     /** Missing keywords the job lists as required; the most important gaps. */
     requiredMissingKeywords?: string[];
     sectionChecks: Record<string, boolean>;
+    /** dawn's rule-based scores, given to the provider as context. */
+    deterministicScore?: number;
+    deterministicBreakdown?: AiAnalysisResult["breakdown"];
   };
 };
 

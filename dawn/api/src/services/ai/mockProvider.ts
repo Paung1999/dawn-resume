@@ -22,6 +22,8 @@ export class MockResumeAiProvider implements ResumeAiProvider {
 
   async analyzeResume(input: AnalysisInput) {
     const signals = input.deterministicSignals;
+    // The fixture has no judgement of its own, so it repeats dawn's rule-based scores. A fallback
+    // keeps it usable when a caller does not supply them.
     const checks = Object.values(signals.sectionChecks);
     const sectionScore = Math.round(
       checks.filter(Boolean).length / Math.max(checks.length, 1) * 100
@@ -30,28 +32,50 @@ export class MockResumeAiProvider implements ResumeAiProvider {
       signals.matchedKeywords.length /
       Math.max(signals.matchedKeywords.length + signals.missingKeywords.length, 1) * 100
     );
-    const score = Math.round(keywordScore * 0.45 + sectionScore * 0.25 + 60 * 0.3);
+    const breakdown = signals.deterministicBreakdown ?? {
+      keywordAlignment: keywordScore,
+      skillsEvidence: keywordScore,
+      achievementsClarity: 0,
+      structureReadability: sectionScore,
+      jobCoverage: keywordScore
+    };
+    const score = signals.deterministicScore ?? Math.round(
+      breakdown.keywordAlignment * 0.35 + breakdown.skillsEvidence * 0.2 + breakdown.achievementsClarity * 0.15 +
+      breakdown.structureReadability * 0.15 + breakdown.jobCoverage * 0.15
+    );
+    const requiredMissing = signals.requiredMissingKeywords ?? [];
+    const otherMissing = signals.missingKeywords.filter((keyword) => !requiredMissing.includes(keyword));
 
     return aiAnalysisResultSchema.parse({
       score,
       summary: "This local AI fixture analyzed the resume against the supplied job description using the same structured contract as a real provider.",
       matchedKeywords: signals.matchedKeywords.slice(0, 40),
       missingKeywords: signals.missingKeywords.slice(0, 40),
-      breakdown: {
-        keywordAlignment: keywordScore,
-        skillsEvidence: keywordScore,
-        achievementsClarity: 60,
-        structureReadability: sectionScore,
-        jobCoverage: keywordScore
-      },
+      breakdown,
       recommendations: [
-        ...(signals.missingKeywords.length > 0 ? [{
-          id: "missing-keywords",
+        ...(requiredMissing.length > 0 ? [{
+          id: "missing-required-keywords",
           severity: "high",
           section: "Skills and experience",
-          title: "Add evidence for missing job keywords",
-          explanation: "The job description includes " + signals.missingKeywords.slice(0, 5).join(", ") + ", but the resume does not clearly mention them.",
+          title: "Add evidence for required job keywords",
+          explanation: "The job lists " + requiredMissing.slice(0, 5).join(", ") + " as required, but the resume does not clearly mention them.",
           suggestedAction: "Only add these terms when they are truthful and supported by your experience."
+        }] : []),
+        ...(otherMissing.length > 0 ? [{
+          id: "missing-keywords",
+          severity: requiredMissing.length > 0 ? "medium" : "high",
+          section: "Skills and experience",
+          title: "Add evidence for missing job keywords",
+          explanation: "The job description includes " + otherMissing.slice(0, 5).join(", ") + ", but the resume does not clearly mention them.",
+          suggestedAction: "Only add these terms when they are truthful and supported by your experience."
+        }] : []),
+        ...(breakdown.achievementsClarity < 50 ? [{
+          id: "weak-achievements",
+          severity: "medium",
+          section: "Experience",
+          title: "Show results in your experience bullets",
+          explanation: "Few experience bullets start with an action verb or include a measurable result.",
+          suggestedAction: "Start bullets with what you did and add a truthful number, such as time saved, volume handled, or percentage improved."
         }] : []),
         ...(signals.sectionChecks.summary === false ? [{
           id: "missing-summary",
