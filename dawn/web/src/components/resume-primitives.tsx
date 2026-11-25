@@ -11,8 +11,9 @@ const accentColors: Record<string, string> = {
   slate: "#475569", teal: "#0f766e", navy: "#0f172a", burgundy: "#881337", forest: "#166534"
 };
 
-const densityFontSizes: Record<BuilderLayout["densityKey"], number> = {
-  compact: 9, comfortable: 10, airy: 11
+/** Body text size in points for each font size option, before a template's own fontScale. Resume guides recommend 10–12 pt. */
+export const densityFontSizes: Record<BuilderLayout["densityKey"], number> = {
+  compact: 10, comfortable: 10.5, airy: 11.5
 };
 
 export function clean(value: string | undefined) {

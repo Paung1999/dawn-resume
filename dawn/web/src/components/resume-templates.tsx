@@ -25,7 +25,8 @@ export const MODERN_LEFT_DATE_DEFAULTS: TemplateDefaults = {
 };
 export const COMPACT_ONE_PAGE_DEFAULTS: TemplateDefaults = {
   headerStyle: "compact", headingStyle: "small-caps-rule", columns: 1,
-  fontScale: 0.84, sectionGapScale: 0.62, paragraphGapScale: 0.55, lineHeightScale: 0.9
+  // Keeps the smallest option at 9 pt; smaller is hard to read in print.
+  fontScale: 0.9, sectionGapScale: 0.62, paragraphGapScale: 0.55, lineHeightScale: 0.9
 };
 export const EXECUTIVE_DEFAULTS: TemplateDefaults = {
   headerStyle: "centered", headingStyle: "flank", columns: 1

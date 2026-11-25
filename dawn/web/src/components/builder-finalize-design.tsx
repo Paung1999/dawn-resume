@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, RotateCcw, X } from "lucide-react";
 import { buildBuilderPreviewSections } from "@/components/builder-resume-paper";
+import { densityFontSizes } from "@/components/resume-primitives";
 import {
   accentOptions, filterTemplates, layoutForTemplate, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
 } from "@/components/template-gallery";
@@ -11,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { galleryTemplates, getTemplateDef, type TemplateKey } from "@/lib/template-registry";
-import { FONTS } from "@/lib/font-registry";
+import { FONTS, fontGroups, type FontDef } from "@/lib/font-registry";
 import type { BuilderContent, BuilderLayout } from "@/lib/types";
 import { DEFAULT_PAGE_MARGIN } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -104,8 +105,6 @@ const sectionTitles: Record<string, string> = {
   languages: "Languages"
 };
 
-const typographyOptions: Array<{ key: BuilderLayout["typographyKey"]; name: string }> = FONTS.map(({ key, label }) => ({ key, name: label }));
-
 const densityOptions: Array<{ key: BuilderLayout["densityKey"]; name: string; glyphClass: string }> = [
   { key: "compact", name: "Small", glyphClass: "text-base" },
   { key: "comfortable", name: "Normal", glyphClass: "text-xl" },
@@ -125,10 +124,32 @@ function formatSpacingValue(key: SpacingField, value: number) {
   return key === "lineSpacing" ? formatted : `${formatted} pt`;
 }
 
+/** Point size to one decimal, without a trailing ".0". */
+function formatPoints(value: number) {
+  return `${Number(value.toFixed(1))} pt`;
+}
+
+/** Label, current value and an icon-only reset, kept on one line in the narrow settings column. */
+function SettingHeader({ htmlFor, label, value, onReset }: { htmlFor: string; label: string; value: string; onReset: () => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Label htmlFor={htmlFor} className="min-w-0 flex-1 truncate">{label}</Label>
+      <span className="whitespace-nowrap text-xs font-medium tabular-nums text-slate-700">{value}</span>
+      <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-slate-500" aria-label={`Reset ${label.toLowerCase()}`} title="Reset" onClick={onReset}><RotateCcw className="h-3.5 w-3.5" /></Button>
+    </div>
+  );
+}
+
 function SpacingRange({ id, field, value, onValueChange, onValueCommit }: { id: string; field: SpacingField; value: number; onValueChange: (value: number) => void; onValueCommit: (value: number) => void }) {
   const control = spacingControls[field];
   const updateValue = (values: number[], callback: (value: number) => void) => callback(values[0] ?? value);
-  return <div className="space-y-2"><div className="flex items-center justify-between gap-2"><Label htmlFor={id}>{control.label}</Label><div className="flex items-center gap-2"><span className="whitespace-nowrap text-xs font-medium text-slate-700">{formatSpacingValue(field, value)}</span><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => { onValueChange(control.defaultValue); onValueCommit(control.defaultValue); }}>Reset</Button></div></div><Slider id={id} min={control.min} max={control.max} step={control.step} value={[value]} onValueChange={(values) => updateValue(values, onValueChange)} onValueCommit={(values) => updateValue(values, onValueCommit)} aria-label={control.label} aria-valuetext={formatSpacingValue(field, value)} /><div className="flex justify-between gap-2 text-[11px] text-muted-foreground"><span>{formatSpacingValue(field, control.min)}</span><span>{formatSpacingValue(field, control.max)}</span></div></div>;
+  return (
+    <div className="space-y-2">
+      <SettingHeader htmlFor={id} label={control.label} value={formatSpacingValue(field, value)} onReset={() => { onValueChange(control.defaultValue); onValueCommit(control.defaultValue); }} />
+      <Slider id={id} min={control.min} max={control.max} step={control.step} value={[value]} onValueChange={(values) => updateValue(values, onValueChange)} onValueCommit={(values) => updateValue(values, onValueCommit)} aria-label={control.label} aria-valuetext={formatSpacingValue(field, value)} />
+      <div className="flex justify-between gap-2 text-[11px] text-muted-foreground"><span>{formatSpacingValue(field, control.min)}</span><span>{formatSpacingValue(field, control.max)}</span></div>
+    </div>
+  );
 }
 
 type BuilderFinalizeDesignProps = {
@@ -239,7 +260,7 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
                 <Label>Accent color</Label>
                 <div className="flex flex-wrap gap-2">
                   {accentOptions.map((option) => (
-                    <button key={option.key} type="button" aria-label={`Use ${option.name} accent`} onClick={() => updateLayout("accentColor", option.key)} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition", layout.accentColor === option.key ? "border-teal-600 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
+                    <button key={option.key} type="button" aria-label={`Use ${option.name} accent`} aria-pressed={layout.accentColor === option.key} onClick={() => updateLayout("accentColor", option.key)} className={cn("flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition", layout.accentColor === option.key ? "border-teal-600 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
                       <span className={cn("h-4 w-4 rounded-full", option.swatch)} />{option.name}
                     </button>
                   ))}
@@ -252,49 +273,52 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
                 <Label>Font size</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {densityOptions.map((option) => (
-                    <button key={option.key} type="button" aria-label={`Use ${option.name.toLowerCase()} font size`} onClick={() => updateLayout("densityKey", option.key)} className={cn("rounded-xl border px-3 py-3 text-center transition", layout.densityKey === option.key ? "border-teal-600 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
-                      <span className={cn("block font-serif font-semibold leading-none", option.glyphClass)}>A</span>
+                    <button key={option.key} type="button" aria-label={`Use ${option.name.toLowerCase()} font size`} aria-pressed={layout.densityKey === option.key} onClick={() => updateLayout("densityKey", option.key)} className={cn("min-w-0 rounded-xl border px-1 py-3 text-center transition", layout.densityKey === option.key ? "border-teal-600 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-400")}>
+                      <span className={cn("block font-serif font-semibold leading-none", option.glyphClass)} aria-hidden="true">A</span>
                       <span className="mt-2 block text-xs font-medium">{option.name}</span>
+                      <span className="mt-0.5 block text-[11px] tabular-nums text-slate-500">{formatPoints(densityFontSizes[option.key] * (currentTemplate.defaults.fontScale ?? 1))}</span>
                     </button>
                   ))}
                 </div>
+                <p className="text-[11px] leading-4 text-slate-500">Body text size for this template. Most resume guides suggest 10–12 pt.</p>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="final-typography">Font</Label>
                 <select id="final-typography" value={layout.typographyKey} onChange={(event) => updateLayout("typographyKey", event.target.value as BuilderLayout["typographyKey"])} className="flex h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring">
-                  {typographyOptions.map((option) => <option key={option.key} value={option.key}>{option.name}</option>)}
+                  {fontGroups.map((group) => (
+                    <optgroup key={group} label={group}>
+                      {FONTS.filter((font) => font.group === group).map((font: FontDef) => <option key={font.key} value={font.key}>{font.note ? `${font.label} (${font.note})` : font.label}</option>)}
+                    </optgroup>
+                  ))}
                 </select>
               </div>
             </TabsContent>
 
             <TabsContent value="layout" className="space-y-5">
               <div className="space-y-5">
+                <h3 className="text-sm font-semibold text-slate-900">Page margins</h3>
                 <div className="space-y-2">
-                  <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2"><Label htmlFor="final-page-margin-vertical">Top and bottom</Label><div className="flex items-center gap-2"><span className="text-xs font-medium text-slate-700">{pageMargin.top} mm</span><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" aria-label="Reset top and bottom margins" onClick={() => commitPageMargin("vertical", DEFAULT_PAGE_MARGIN.top)}>Reset</Button></div></div>
-                      <Slider id="final-page-margin-vertical" min={10} max={30} step={1} value={[pageMargin.top]} onValueChange={([value]) => previewPageMargin("vertical", value ?? pageMargin.top)} onValueCommit={([value]) => commitPageMargin("vertical", value ?? pageMargin.top)} aria-label="Top and bottom" aria-valuetext={`${pageMargin.top} mm`} />
-                      <div className="flex justify-between text-[11px] text-muted-foreground"><span>10 mm</span><span>30 mm</span></div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2"><Label htmlFor="final-page-margin-horizontal">Left and right</Label><div className="flex items-center gap-2"><span className="text-xs font-medium text-slate-700">{pageMargin.left} mm</span><Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" aria-label="Reset left and right margins" onClick={() => commitPageMargin("horizontal", DEFAULT_PAGE_MARGIN.left)}>Reset</Button></div></div>
-                      <Slider id="final-page-margin-horizontal" min={10} max={30} step={1} value={[pageMargin.left]} onValueChange={([value]) => previewPageMargin("horizontal", value ?? pageMargin.left)} onValueCommit={([value]) => commitPageMargin("horizontal", value ?? pageMargin.left)} aria-label="Left and right" aria-valuetext={`${pageMargin.left} mm`} />
-                      <div className="flex justify-between text-[11px] text-muted-foreground"><span>10 mm</span><span>30 mm</span></div>
-                    </div>
-                  </div>
+                  <SettingHeader htmlFor="final-page-margin-vertical" label="Top and bottom" value={`${pageMargin.top} mm`} onReset={() => commitPageMargin("vertical", DEFAULT_PAGE_MARGIN.top)} />
+                  <Slider id="final-page-margin-vertical" min={10} max={30} step={1} value={[pageMargin.top]} onValueChange={([value]) => previewPageMargin("vertical", value ?? pageMargin.top)} onValueCommit={([value]) => commitPageMargin("vertical", value ?? pageMargin.top)} aria-label="Top and bottom" aria-valuetext={`${pageMargin.top} mm`} />
+                  <div className="flex justify-between text-[11px] text-muted-foreground"><span>10 mm</span><span>30 mm</span></div>
+                </div>
+                <div className="space-y-2">
+                  <SettingHeader htmlFor="final-page-margin-horizontal" label="Left and right" value={`${pageMargin.left} mm`} onReset={() => commitPageMargin("horizontal", DEFAULT_PAGE_MARGIN.left)} />
+                  <Slider id="final-page-margin-horizontal" min={10} max={30} step={1} value={[pageMargin.left]} onValueChange={([value]) => previewPageMargin("horizontal", value ?? pageMargin.left)} onValueCommit={([value]) => commitPageMargin("horizontal", value ?? pageMargin.left)} aria-label="Left and right" aria-valuetext={`${pageMargin.left} mm`} />
+                  <div className="flex justify-between text-[11px] text-muted-foreground"><span>10 mm</span><span>30 mm</span></div>
                 </div>
                 <SpacingRange id="final-spacing" field="sectionSpacing" value={(liveLayout ?? layout).sectionSpacing} onValueChange={(value) => previewSpacing("sectionSpacing", value)} onValueCommit={(value) => commitSpacing("sectionSpacing", value)} />
                 <SpacingRange id="final-paragraph-spacing" field="paragraphSpacing" value={(liveLayout ?? layout).paragraphSpacing} onValueChange={(value) => previewSpacing("paragraphSpacing", value)} onValueCommit={(value) => commitSpacing("paragraphSpacing", value)} />
                 <SpacingRange id="final-line-spacing" field="lineSpacing" value={(liveLayout ?? layout).lineSpacing} onValueChange={(value) => previewSpacing("lineSpacing", value)} onValueCommit={(value) => commitSpacing("lineSpacing", value)} />
               </div>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Section order</CardTitle>
-                  <CardDescription>Drag rows to reorder.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2" role="list" aria-label="Resume section order">
+              <section className="space-y-3 border-t border-slate-200 pt-5" aria-labelledby="final-section-order-title">
+                <div>
+                  <h3 id="final-section-order-title" className="text-sm font-semibold text-slate-900">Section order</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Drag rows, or use the arrows.</p>
+                </div>
+                <div className="space-y-2" role="list" aria-label="Resume section order">
                   {visibleSectionKeys.map((key, index) => (
                     <div
                       key={key}
@@ -307,18 +331,18 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
                       onDrop={(event) => { event.preventDefault(); reorderSection(draggedSection || event.dataTransfer.getData("text/plain"), key); setDraggedSection(null); setDragOverSection(null); }}
                       onDragEnd={() => { setDraggedSection(null); setDragOverSection(null); }}
                       onKeyDown={(event) => { if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return; event.preventDefault(); moveSection(key, event.key === "ArrowUp" ? -1 : 1); }}
-                      className={cn("flex cursor-grab select-none items-center gap-2 rounded-xl border bg-white p-3 outline-none transition duration-200 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-teal-500", dragOverSection === key && draggedSection !== key ? "border-teal-500 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200", draggedSection === key && "opacity-50")}
+                      className={cn("flex cursor-grab select-none items-center gap-1.5 rounded-xl border bg-white py-1.5 pl-2 pr-1 outline-none transition duration-200 active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-teal-500", dragOverSection === key && draggedSection !== key ? "border-teal-500 bg-teal-50 ring-2 ring-teal-100" : "border-slate-200", draggedSection === key && "opacity-50")}
                     >
-                      <GripVertical className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+                      <GripVertical className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate text-sm font-medium" title={sectionLabel(key)}>{sectionLabel(key)}</span>
-                      <div className="flex w-[5.5rem] shrink-0 justify-end gap-1">
-                        <Button type="button" size="icon" variant="ghost" aria-label={`Move ${sectionLabel(key)} up`} onClick={() => moveSection(key, -1)} disabled={index === 0}><ArrowUp className="h-4 w-4" /></Button>
-                        <Button type="button" size="icon" variant="ghost" aria-label={`Move ${sectionLabel(key)} down`} onClick={() => moveSection(key, 1)} disabled={index === visibleSectionKeys.length - 1}><ArrowDown className="h-4 w-4" /></Button>
+                      <div className="flex shrink-0 gap-0.5">
+                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={`Move ${sectionLabel(key)} up`} onClick={() => moveSection(key, -1)} disabled={index === 0}><ArrowUp className="h-4 w-4" /></Button>
+                        <Button type="button" size="icon" variant="ghost" className="h-8 w-8" aria-label={`Move ${sectionLabel(key)} down`} onClick={() => moveSection(key, 1)} disabled={index === visibleSectionKeys.length - 1}><ArrowDown className="h-4 w-4" /></Button>
                       </div>
                     </div>
                   ))}
-                </CardContent>
-              </Card>
+                </div>
+              </section>
             </TabsContent>
           </Tabs>
         </CardContent>
