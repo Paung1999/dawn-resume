@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { processAnalysis } from "./service";
+import { SCORING_VERSION } from "../../services/analysis/scoring";
 import { AppError, asyncHandler } from "../../utils/errors";
 import { assertAiDailyQuota, MAX_AI_WORK_ATTEMPTS, recordAiUsage, reserveAiWork } from "../aiWork/limits";
 
@@ -47,6 +48,7 @@ router.post("/", asyncHandler(async (req, res) => {
         resumeId: resume.id,
         resumeVersionId: version.id,
         jobDescriptionId: job.id,
+        scoringVersion: SCORING_VERSION,
         job: { create: {} }
       }
     });

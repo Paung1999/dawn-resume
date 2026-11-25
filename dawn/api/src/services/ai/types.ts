@@ -71,6 +71,8 @@ export type AnalysisInput = {
   deterministicSignals: {
     matchedKeywords: string[];
     missingKeywords: string[];
+    /** Missing keywords the job lists as required; the most important gaps. */
+    requiredMissingKeywords?: string[];
     sectionChecks: Record<string, boolean>;
   };
 };

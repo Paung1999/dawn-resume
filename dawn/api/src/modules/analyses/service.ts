@@ -35,19 +35,19 @@ export async function processAnalysis(analysisId: string) {
       deterministicSignals: {
         matchedKeywords: deterministic.matchedKeywords,
         missingKeywords: deterministic.missingKeywords,
+        requiredMissingKeywords: deterministic.requiredMissingKeywords,
         sectionChecks: deterministic.sectionChecks
       }
     });
+    const blend = (deterministicValue: number, aiValue: number) => Math.round(deterministicValue * 0.4 + aiValue * 0.6);
 
-    const overallScore = Math.max(0, Math.min(100, Math.round(
-      deterministic.overallScore * 0.4 + ai.score * 0.6
-    )));
+    const overallScore = Math.max(0, Math.min(100, blend(deterministic.overallScore, ai.score)));
     const mergedBreakdown = {
-      keywordAlignment: Math.round(deterministic.breakdown.keywordAlignment * 0.4 + ai.breakdown.keywordAlignment * 0.6),
-      skillsEvidence: Math.round(deterministic.breakdown.skillsEvidence * 0.4 + ai.breakdown.skillsEvidence * 0.6),
-      achievementsClarity: ai.breakdown.achievementsClarity,
-      structureReadability: Math.round(deterministic.breakdown.structureReadability * 0.4 + ai.breakdown.structureReadability * 0.6),
-      jobCoverage: Math.round(deterministic.breakdown.jobCoverage * 0.4 + ai.breakdown.jobCoverage * 0.6)
+      keywordAlignment: blend(deterministic.breakdown.keywordAlignment, ai.breakdown.keywordAlignment),
+      skillsEvidence: blend(deterministic.breakdown.skillsEvidence, ai.breakdown.skillsEvidence),
+      achievementsClarity: blend(deterministic.breakdown.achievementsClarity, ai.breakdown.achievementsClarity),
+      structureReadability: blend(deterministic.breakdown.structureReadability, ai.breakdown.structureReadability),
+      jobCoverage: blend(deterministic.breakdown.jobCoverage, ai.breakdown.jobCoverage)
     };
 
     await prisma.$transaction([
@@ -60,10 +60,14 @@ export async function processAnalysis(analysisId: string) {
           matchedKeywordsJson: ai.matchedKeywords as Prisma.InputJsonValue,
           missingKeywordsJson: ai.missingKeywords as Prisma.InputJsonValue,
           recommendationsJson: ai.recommendations as Prisma.InputJsonValue,
+          scoringVersion: deterministic.scoringVersion,
           aiMetadataJson: {
             provider: env.AI_PROVIDER,
             scoringMode: "deterministic-plus-ai",
-            deterministicScore: deterministic.overallScore
+            deterministicScore: deterministic.overallScore,
+            deterministicBreakdown: deterministic.breakdown,
+            keywordImportance: deterministic.keywords.slice(0, 60).map(({ term, importance, matched }) => ({ term, importance, matched })),
+            achievementSignals: deterministic.achievementSignals
           } as Prisma.InputJsonValue,
           completedAt: new Date()
         }
