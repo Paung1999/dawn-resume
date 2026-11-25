@@ -4,6 +4,8 @@ import {
   aiResumeImportSchema,
   type AiResumeImport,
   type ResumeImportInput,
+  type AiKeywordBullets,
+  type KeywordBulletsInput,
   type BuilderAssistanceInput,
   type BuilderExperienceAssistanceInput,
   type AnalysisInput,
@@ -206,6 +208,11 @@ export class MockResumeAiProvider implements ResumeAiProvider {
   async structureResumeImport(_input: ResumeImportInput): Promise<AiResumeImport> {
     // The fixture structures nothing, so every section falls back to dawn's rule-based reading.
     return aiResumeImportSchema.parse({});
+  }
+
+  async suggestKeywordBullets(_input: KeywordBulletsInput): Promise<AiKeywordBullets> {
+    // The fixture never rewords bullets; the Skills option still works without AI.
+    return { suggestions: [] };
   }
 
   async suggestBuilderExperience(input: BuilderExperienceAssistanceInput) {

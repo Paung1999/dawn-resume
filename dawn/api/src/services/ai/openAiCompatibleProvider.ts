@@ -8,7 +8,9 @@ import {
   aiAnalysisResultSchema,
   aiResumeHealthResultSchema,
   aiResumeImportSchema,
+  aiKeywordBulletsSchema,
   type ResumeImportInput,
+  type KeywordBulletsInput,
   type BuilderAssistanceInput,
   type BuilderExperienceAssistanceInput,
   type AnalysisInput,
@@ -300,6 +302,27 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
     // Parsed directly: this schema turns nulls into undefined, so its output type differs from its input type.
     const parsed = aiResumeImportSchema.safeParse(output);
     if (!parsed.success) throw new AppError(502, "AI_INVALID_OUTPUT", "The AI provider returned an invalid resume structure.");
+    return parsed.data;
+  }
+
+  async suggestKeywordBullets(input: KeywordBulletsInput) {
+    const output = await this.complete(
+      [
+        "You are dawn's resume tailoring assistant.",
+        "For each job keyword, find an existing resume bullet that already describes that kind of work, and reword it so it uses the keyword.",
+        "Keep every fact the same. Never add numbers, percentages, money, tools, software, employers, clients, certifications, or outcomes that are not already in the bullet.",
+        "Change as few words as possible. Skip a keyword when no bullet truly describes it; returning no suggestions is fine.",
+        "Return only JSON matching the requested schema, using the bullet's ref exactly as given."
+      ].join(" "),
+      JSON.stringify({
+        jobTitle: input.jobTitle,
+        keywords: input.keywords,
+        bullets: input.bullets,
+        outputSchema: { suggestions: [{ keyword: "one of the keywords", ref: "the bullet's ref", text: "the reworded bullet" }] }
+      })
+    );
+    const parsed = aiKeywordBulletsSchema.safeParse(output);
+    if (!parsed.success) throw new AppError(502, "AI_INVALID_OUTPUT", "The AI provider returned invalid tailoring suggestions.");
     return parsed.data;
   }
 }

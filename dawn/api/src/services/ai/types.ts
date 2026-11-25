@@ -182,6 +182,23 @@ export type AiResumeImport = z.infer<typeof aiResumeImportSchema>;
 
 export type ResumeImportInput = { resumeText: string };
 
+// Tailoring: the AI rewords existing bullets to use a job's term. Results are grounded by the caller.
+export type KeywordBulletsInput = {
+  jobTitle: string;
+  keywords: string[];
+  bullets: Array<{ ref: string; text: string }>;
+};
+
+export const aiKeywordBulletsSchema = z.object({
+  suggestions: z.array(z.object({
+    keyword: z.string().nullish(),
+    ref: z.string().nullish(),
+    text: z.string().nullish()
+  })).max(60).nullish().transform((value) => value ?? [])
+});
+
+export type AiKeywordBullets = z.infer<typeof aiKeywordBulletsSchema>;
+
 export type BuilderAssistanceInput = {
   resumeText: string;
   personName?: string;
@@ -203,4 +220,6 @@ export interface ResumeAiProvider {
   suggestBuilderExperience(input: BuilderExperienceAssistanceInput): Promise<BuilderExperienceSuggestionsResult>;
   /** Sorts uploaded resume text into Builder sections, copying text exactly. Results are grounded by the caller. */
   structureResumeImport(input: ResumeImportInput): Promise<AiResumeImport>;
+  /** Rewords existing bullets to use the job's terms. Results are grounded by the caller. */
+  suggestKeywordBullets(input: KeywordBulletsInput): Promise<AiKeywordBullets>;
 }

@@ -1,15 +1,31 @@
 import { Prisma } from "@prisma/client";
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { processAnalysis } from "./service";
 import { SCORING_VERSION } from "../../services/analysis/scoring";
 import { AppError, asyncHandler } from "../../utils/errors";
-import { assertAiDailyQuota, MAX_AI_WORK_ATTEMPTS, recordAiUsage, reserveAiWork } from "../aiWork/limits";
+import { assertAiDailyQuota, MAX_AI_WORK_ATTEMPTS, recordAiUsage, reserveAiWork, runMeteredAiCall } from "../aiWork/limits";
+import { aiProvider } from "../../services/ai";
+import { withAiFallback } from "../../services/ai/fallback";
+import { normalizeResumeContent, normalizeResumeLayout } from "../resumeBuilder/schema";
+import { aiKeywordsFor, bulletsFor, groundBulletSuggestions, missingKeywordsFor, type BulletSuggestion } from "../tailor/suggestions";
 
 const router = Router();
 router.use(authenticate);
+
+const TAILOR_SUGGESTIONS_PER_USER_PER_HOUR = 20;
+
+const tailorSuggestionsUserRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: TAILOR_SUGGESTIONS_PER_USER_PER_HOUR,
+  keyGenerator: (req) => `user:${req.userId}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "TAILOR_RATE_LIMITED", "Too many tailoring requests. Please try again later."))
+});
 
 const createAnalysisSchema = z.object({
   resumeId: z.string().min(1),
@@ -207,6 +223,65 @@ router.post("/:analysisId/cancel", asyncHandler(async (req, res) => {
     }
   });
   res.json({ analysisId: analysis.id, status: "CANCELLED" });
+}));
+
+// Suggestions for a tailored copy of a checked Builder resume. Nothing is saved here; the copy is
+// created afterwards with POST /v1/resumes and tailoredFromAnalysisId.
+router.post("/:analysisId/tailor/suggestions", tailorSuggestionsUserRateLimit, asyncHandler(async (req, res) => {
+  const analysis = await getOwnedAnalysis(req.userId!, String(req.params.analysisId));
+  if (analysis.resume.sourceType !== "BUILDER") {
+    throw new AppError(404, "TAILOR_SOURCE_NOT_FOUND", "Only checks of Builder resumes can be tailored. Edit the upload in the Builder first.");
+  }
+  if (analysis.status !== "COMPLETED") {
+    throw new AppError(409, "ANALYSIS_NOT_COMPLETED", "Wait for the check to finish before tailoring.");
+  }
+
+  const content = normalizeResumeContent(analysis.resumeVersion.contentJson);
+  const layout = normalizeResumeLayout(analysis.resumeVersion.layoutJson ?? {});
+  const keywords = missingKeywordsFor(analysis, content);
+  const bullets = bulletsFor(content);
+  const aiKeywords = aiKeywordsFor(keywords);
+
+  const response = keywords.length && bullets.length
+    ? await withAiFallback<BulletSuggestion[]>(
+        "builder-tailor",
+        req.id,
+        async () => groundBulletSuggestions(
+          await runMeteredAiCall(
+            req.userId!,
+            { operation: "builder.tailor", entityType: "Analysis", entityId: analysis.id },
+            () => aiProvider.suggestKeywordBullets({
+              jobTitle: analysis.jobDescription.title,
+              keywords: aiKeywords,
+              bullets: bullets.map(({ ref, text }) => ({ ref, text }))
+            })
+          ),
+          aiKeywords,
+          bullets
+        ),
+        async () => []
+      )
+    : { result: [] as BulletSuggestion[], source: "deterministic" as const };
+
+  res.json({
+    base: {
+      analysisId: analysis.id,
+      resumeId: analysis.resumeId,
+      resumeName: analysis.resume.name,
+      versionNumber: analysis.resumeVersion.versionNumber,
+      checkedAt: analysis.completedAt ?? analysis.createdAt,
+      jobDescriptionId: analysis.jobDescriptionId,
+      jobTitle: analysis.jobDescription.title,
+      company: analysis.jobDescription.company,
+      content,
+      layout
+    },
+    keywords,
+    skillGroups: content.skills.map((group) => ({ id: group.id, category: group.category })),
+    bulletSuggestions: response.result,
+    source: response.source,
+    ...("notice" in response && response.notice ? { notice: `${response.notice} You can still add skills you have.` } : {})
+  });
 }));
 
 export { router as analysisRouter };
