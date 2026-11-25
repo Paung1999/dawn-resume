@@ -192,7 +192,7 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
     const output = await this.complete(
       [
         "You are dawn's resume-building assistant.",
-        "Suggest up to 12 skills that may be relevant to the user's target role or industry.",
+        "Suggest up to 12 skills that may be relevant to the user's target role, industry, and experience level.",
         "These are suggestions only, not claims that the user has the skills.",
         "Do not say a skill is required, guarantee an ATS result, or invent facts about the user.",
         "Return only JSON matching the requested schema."
@@ -201,6 +201,7 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
         resume: input.resumeText,
         targetRole: input.targetRole,
         industry: input.industry,
+        experienceLevel: input.experienceLevel,
         outputSchema: {
           suggestions: [{
             name: "string",
@@ -224,7 +225,7 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
       [
         "You are dawn's resume-building assistant.",
         "Draft up to three concise professional summaries, with no more than three sentences each, using only facts and themes present in the supplied resume.",
-        "The target role and industry are presentation context, not permission to invent experience.",
+        "The target role, industry, and experience level are presentation context, not permission to invent experience or seniority.",
         "Never add employers, degrees, skills, seniority, metrics, achievements, or outcomes that are not supported by the resume.",
         "Use implied first person: do not use first-person or third-person pronouns, and do not include the person's name anywhere.",
         "Avoid generic filler adjectives, including seasoned, hardworking, results-driven, motivated, passionate, dedicated, dynamic, enthusiastic, and proactive.",
@@ -235,6 +236,7 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
         resume: input.resumeText,
         targetRole: input.targetRole,
         industry: input.industry,
+        experienceLevel: input.experienceLevel,
         outputSchema: {
           drafts: [{
             title: "short focus label",

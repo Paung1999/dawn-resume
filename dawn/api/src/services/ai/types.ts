@@ -204,6 +204,8 @@ export type BuilderAssistanceInput = {
   personName?: string;
   targetRole?: string;
   industry?: string;
+  /** From the user's career preferences, e.g. "Senior". Context only, not a claim about the user. */
+  experienceLevel?: string;
 };
 
 export type BuilderExperienceAssistanceInput = {

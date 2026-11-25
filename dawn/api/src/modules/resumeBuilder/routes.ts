@@ -11,6 +11,7 @@ import { buildPreviewSections, renderResumePlainText } from "./document";
 import { renderBuilderResumePdf } from "./pdf";
 import { normalizeBuilderSkillSuggestions, normalizeBuilderSummarySuggestions, normalizeBuilderExperienceSuggestions } from "./assistance";
 import { aiProvider } from "../../services/ai";
+import type { BuilderAssistanceInput } from "../../services/ai/types";
 import { withAiFallback } from "../../services/ai/fallback";
 import { MockResumeAiProvider } from "../../services/ai/mockProvider";
 import { assertSpellcheckRateLimit } from "./spellcheckRateLimit";
@@ -335,16 +336,30 @@ router.post("/:resumeId/validate", asyncHandler(async (req, res) => {
   res.set("Cache-Control", "no-store").json({ issues: validateResume(content) });
 }));
 
+/**
+ * Context for AI suggestions. The request and the resume's headline come first; the user's career
+ * preferences from Settings fill in whatever they leave out.
+ */
+export async function assistanceInputFor(
+  userId: string,
+  content: ReturnType<typeof parseStoredResume>["content"],
+  input: z.infer<typeof builderAssistanceSchema>
+): Promise<BuilderAssistanceInput> {
+  const preferences = await prisma.userPreference.findUnique({ where: { userId } });
+  return {
+    resumeText: renderResumePlainText(content),
+    personName: content.contact.name,
+    targetRole: input.targetRole || content.contact.headline || preferences?.targetRole || undefined,
+    industry: input.industry || preferences?.industry || undefined,
+    experienceLevel: preferences?.experienceLevel || undefined
+  };
+}
+
 router.post("/:resumeId/ai/skill-suggestions", asyncHandler(async (req, res) => {
   const input = builderAssistanceSchema.parse(req.body ?? {});
   const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
   const { content } = parseStoredResume(resume);
-  const assistanceInput = {
-    resumeText: renderResumePlainText(content),
-    personName: content.contact.name,
-    targetRole: input.targetRole ?? content.contact.headline,
-    industry: input.industry
-  };
+  const assistanceInput = await assistanceInputFor(req.userId!, content, input);
   const response = await withBuilderFallback(
     "skill-suggestions",
     req.id,
@@ -367,12 +382,7 @@ router.post("/:resumeId/ai/summary-suggestions", asyncHandler(async (req, res) =
   const input = builderAssistanceSchema.parse(req.body ?? {});
   const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
   const { content } = parseStoredResume(resume);
-  const assistanceInput = {
-    resumeText: renderResumePlainText(content),
-    personName: content.contact.name,
-    targetRole: input.targetRole ?? content.contact.headline,
-    industry: input.industry
-  };
+  const assistanceInput = await assistanceInputFor(req.userId!, content, input);
   const response = await withBuilderFallback(
     "summary-suggestions",
     req.id,
