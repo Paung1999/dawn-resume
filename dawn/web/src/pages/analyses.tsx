@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { usePageTitle } from "@/lib/use-page-title";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Radar } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -9,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function AnalysesPage() {
+  usePageTitle("Analysis history");
   const { user } = useAuth();
   const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: api.listAnalyses });
 

@@ -1,4 +1,5 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { usePageTitle } from "@/lib/use-page-title";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/lib/auth";
 import { AuthPage } from "@/pages/auth";
@@ -22,7 +23,8 @@ function ProtectedRoute() {
 }
 
 function NotFound() {
-  return <div className="flex min-h-screen items-center justify-center p-6 text-center"><div><p className="eyebrow">404</p><h1 className="mt-2 text-3xl font-semibold">That page drifted away.</h1><a className="mt-5 inline-block text-sm text-teal-700 hover:underline" href="/">Return home</a></div></div>;
+  usePageTitle("Page not found");
+  return <main className="flex min-h-screen items-center justify-center p-6 text-center"><div><p className="eyebrow">404</p><h1 className="mt-2 text-3xl font-semibold">That page drifted away.</h1><Link className="mt-5 inline-block text-sm text-teal-700 hover:underline" to="/">Return home</Link></div></main>;
 }
 
 export function App() {

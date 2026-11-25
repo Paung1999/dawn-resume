@@ -36,6 +36,24 @@
   ::selection {
     @apply bg-teal-200 text-slate-900;
   }
+
+  /* Honour the OS "reduce motion" setting: keep state changes, drop the movement. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    /* Spinners still need to read as "working", so let them turn slowly instead of freezing. */
+    .animate-spin {
+      animation-duration: 1.5s !important;
+      animation-iteration-count: infinite !important;
+    }
+  }
 }
 
 @layer components {

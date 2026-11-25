@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { scrollBehavior } from "@/lib/motion";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import type { BuilderContent, BuilderCustomEntry, BuilderCustomSection, BuilderLanguageEntry, BuilderLayout, BuilderResumeIssue } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
@@ -53,7 +54,7 @@ export function BuilderLanguagesCustomSections({
     let secondFrame = 0;
     const frame = requestAnimationFrame(() => { secondFrame = requestAnimationFrame(() => {
       const target = document.getElementById(targetId) ?? document.querySelector<HTMLElement>("#builder-extra-sections button");
-      target?.focus(); target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.focus(); target?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     }); });
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(secondFrame); };
   }, [focusRequest, editingEntryId, openCustomId]);

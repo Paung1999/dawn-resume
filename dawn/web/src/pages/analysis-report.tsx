@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { usePageTitle } from "@/lib/use-page-title";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Check, CircleDashed, Lightbulb, Radar, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
-import { scoreLabel } from "@/lib/utils";
+import { cn, scoreLabel } from "@/lib/utils";
 import { SCORE_BAR_FILL_CLASS, SCORE_BAR_TRACK_CLASS, scoreBarColor } from "@/lib/score-bars";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -17,6 +18,7 @@ const breakdownLabels: Array<[keyof NonNullable<import("@/lib/types").Analysis["
 ];
 
 export function AnalysisReportPage() {
+  usePageTitle("ATS check report");
   const { analysisId } = useParams();
   const analysis = useQuery({
     queryKey: ["analysis", analysisId],
@@ -29,7 +31,7 @@ export function AnalysisReportPage() {
   });
 
   if (analysis.isLoading) return <div className="py-20 text-center text-sm text-muted-foreground">Loading your analysis...</div>;
-  if (analysis.isError || !analysis.data) return <div className="py-20 text-center"><AlertTriangle className="mx-auto h-7 w-7 text-red-500" /><p className="mt-3 font-medium">This analysis could not be loaded.</p><Link to="/app/analyses" className="mt-4 inline-block"><Button variant="outline">Back to history</Button></Link></div>;
+  if (analysis.isError || !analysis.data) return <div className="py-20 text-center"><AlertTriangle className="mx-auto h-7 w-7 text-red-500" /><p className="mt-3 font-medium">This analysis could not be loaded.</p><Link to="/app/analyses" className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>Back to history</Link></div>;
 
   const data = analysis.data;
   const breakdown = data.scoreBreakdownJson;
@@ -45,7 +47,7 @@ export function AnalysisReportPage() {
       {isRunning ? (
         <Card className="border-teal-200 bg-teal-50/50"><CardContent className="flex flex-col items-center justify-center py-20 text-center"><CircleDashed className="h-10 w-10 animate-spin text-teal-600" /><h2 className="mt-5 text-xl font-semibold">Reading the details</h2><p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">dawn is checking structure, keywords, evidence, and role alignment. The report will update automatically.</p></CardContent></Card>
       ) : data.status === "FAILED" ? (
-        <Card className="border-red-200 bg-red-50"><CardContent className="py-12 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-red-500" /><h2 className="mt-4 text-xl font-semibold text-red-950">The analysis did not finish</h2><p className="mt-2 text-sm text-red-800/80">Error code: {data.errorCode || "ANALYSIS_FAILED"}. Check your AI provider configuration and try again.</p><Link to="/app/check" className="mt-5 inline-block"><Button variant="outline">Try another check</Button></Link></CardContent></Card>
+        <Card className="border-red-200 bg-red-50"><CardContent className="py-12 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-red-500" /><h2 className="mt-4 text-xl font-semibold text-red-950">The analysis did not finish</h2><p className="mt-2 text-sm text-red-800/80">Error code: {data.errorCode || "ANALYSIS_FAILED"}. Check your AI provider configuration and try again.</p><Link to="/app/check" className={cn(buttonVariants({ variant: "outline" }), "mt-5")}>Try another check</Link></CardContent></Card>
       ) : (
         <>
           <div className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
@@ -67,7 +69,7 @@ export function AnalysisReportPage() {
         </>
       )}
 
-      <div className="flex flex-wrap gap-3"><Link to={"/app/check?resumeId=" + data.resumeId}><Button><Radar className="h-4 w-4" /> Run another check</Button></Link></div>
+      <div className="flex flex-wrap gap-3"><Link to={"/app/check?resumeId=" + data.resumeId} className={buttonVariants()}><Radar className="h-4 w-4" /> Run another check</Link></div>
     </div>
   );
 }

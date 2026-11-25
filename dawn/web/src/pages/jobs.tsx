@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePageTitle } from "@/lib/use-page-title";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, Plus, Trash2, WandSparkles } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -11,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export function JobsPage() {
+  usePageTitle("Job descriptions");
   const queryClient = useQueryClient();
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: api.listJobs });
   const [showCreate, setShowCreate] = useState(false);

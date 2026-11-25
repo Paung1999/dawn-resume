@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { usePageTitle } from "@/lib/use-page-title";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { DawnLogo } from "@/components/dawn-logo";
@@ -9,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
+  usePageTitle(mode === "register" ? "Create account" : "Sign in");
   const isRegister = mode === "register";
   const { login, register } = useAuth();
   const navigate = useNavigate();
@@ -18,6 +21,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const [password, setPassword] = useState(isRegister && import.meta.env.DEV ? "DemoPass123!" : "");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,7 +40,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-5 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-5 py-12">
       <div className="w-full max-w-md">
         <Link to="/" className="mb-8 flex justify-center" aria-label="dawn home">
           <DawnLogo className="block w-32" />
@@ -54,18 +58,30 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               {isRegister && (
                 <div className="space-y-2">
                   <Label htmlFor="name">Name</Label>
-                  <Input id="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" required />
+                  <Input id="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" autoComplete="name" required />
                 </div>
               )}
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required />
+                <Input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" autoComplete={isRegister ? "email" : "username"} required />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" required />
+                <div className="relative">
+                  <Input id="password" type={showPassword ? "text" : "password"} minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" autoComplete={isRegister ? "new-password" : "current-password"} className="pr-12" required />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((shown) => !shown)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    aria-controls="password"
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                  </button>
+                </div>
               </div>
-              {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+              {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
               <Button className="w-full" size="lg" disabled={submitting}>
                 {submitting ? "Working..." : isRegister ? "Create account" : "Sign in"}
               </Button>
@@ -84,7 +100,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
 

@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { usePageTitle } from "@/lib/use-page-title";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -29,6 +30,7 @@ function formatBytes(bytes: number) {
 }
 
 export function CheckPage() {
+  usePageTitle("ATS Checker");
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

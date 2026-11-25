@@ -1,8 +1,10 @@
 import { useAuth } from "@/lib/auth";
+import { usePageTitle } from "@/lib/use-page-title";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function SettingsPage() {
+  usePageTitle("Settings");
   const { user, logout } = useAuth();
   return (
     <div className="max-w-3xl space-y-8">

@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, FileText, Radar, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { DawnLogo } from "@/components/dawn-logo";
 import { SCORE_BAR_FILL_CLASS, SCORE_BAR_TRACK_CLASS, scoreBarColor } from "@/lib/score-bars";
+import { usePageTitle } from "@/lib/use-page-title";
+import { cn } from "@/lib/utils";
 
 export function LandingPage() {
+  usePageTitle();
   return (
     <div className="min-h-screen bg-slate-950 text-white">
       <div className="absolute inset-0 overflow-hidden">
@@ -17,10 +20,10 @@ export function LandingPage() {
             <DawnLogo className="block w-28" />
           </div>
           <div className="flex items-center gap-3">
-            <Link className="text-sm text-slate-300 hover:text-white" to="/login">Sign in</Link>
-            <Button onClick={() => { window.location.href = "/register"; }} size="sm">
+            <Link className="rounded-lg px-2 py-2 text-sm text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300" to="/login">Sign in</Link>
+            <Link to="/register" className={cn(buttonVariants({ size: "sm" }), "bg-white text-slate-950 hover:bg-teal-100 hover:opacity-100 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950")}>
               Get started
-            </Button>
+            </Link>
           </div>
         </nav>
 
@@ -34,16 +37,12 @@ export function LandingPage() {
               Build a focused resume, compare it with a real job description, and get AI-powered recommendations that keep your experience truthful.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link to="/register">
-                <Button size="lg" className="bg-teal-300 text-slate-950 hover:bg-teal-200">
-                  Build your resume
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+              <Link to="/register" className={cn(buttonVariants({ size: "lg" }), "bg-teal-300 text-slate-950 hover:bg-teal-200 hover:opacity-100 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950")}>
+                Build your resume
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link to="/login">
-                <Button size="lg" variant="outline" className="border-slate-700 bg-transparent text-white hover:bg-white/10 hover:text-white">
-                  I already have an account
-                </Button>
+              <Link to="/login" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "border-slate-700 bg-transparent text-white hover:bg-white/10 hover:text-white focus-visible:ring-teal-300")}>
+                I already have an account
               </Link>
             </div>
             <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-400">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { scrollBehavior } from "@/lib/motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -44,8 +45,9 @@ import type {
 } from "@/lib/types";
 import { DEFAULT_PAGE_MARGIN } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { usePageTitle } from "@/lib/use-page-title";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -220,6 +222,7 @@ export function ResumeBuilderPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const stage = validStage(stageParam);
+  usePageTitle(`${stages.find((item) => item.key === stage)?.label ?? "Resume"} · Resume Builder`);
   const resume = useQuery({
     queryKey: ["builder-resume", resumeId],
     queryFn: () => api.getBuilderResume(resumeId!),
@@ -309,7 +312,7 @@ export function ResumeBuilderPage() {
       setFocusedPreviewSection(stagePreviewSection);
       if (window.innerWidth < 1280) return;
       window.requestAnimationFrame(() => {
-        document.getElementById(`builder-preview-section-${stagePreviewSection}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        document.getElementById(`builder-preview-section-${stagePreviewSection}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
       });
     };
     document.addEventListener("focusin", onFieldFocus);
@@ -401,7 +404,7 @@ export function ResumeBuilderPage() {
       secondFrame = window.requestAnimationFrame(() => {
         const target = document.getElementById(issueTargetId(issue));
         (target ?? fallbackIssueTarget(issue))?.focus();
-        (target ?? fallbackIssueTarget(issue))?.scrollIntoView({ behavior: "smooth", block: "center" });
+        (target ?? fallbackIssueTarget(issue))?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
       });
     });
     return () => { window.cancelAnimationFrame(frame); window.cancelAnimationFrame(secondFrame); };
@@ -450,7 +453,7 @@ export function ResumeBuilderPage() {
   }
 
   if (resume.isLoading || !content || !layout) return <div className="flex min-h-[560px] items-center justify-center gap-3 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin text-teal-700" /> Loading your builder...</div>;
-  if (resume.isError) return <div className="mx-auto max-w-xl py-16 text-center"><p className="eyebrow">Resume Builder</p><h1 className="mt-3 text-2xl font-semibold">This builder draft is unavailable.</h1><p className="mt-2 text-sm text-muted-foreground">It may have been archived or you may need to reload the page.</p><Link to="/app/resumes/new" className="mt-6 inline-flex"><Button>Start another resume</Button></Link></div>;
+  if (resume.isError) return <div className="mx-auto max-w-xl py-16 text-center"><p className="eyebrow">Resume Builder</p><h1 className="mt-3 text-2xl font-semibold">This builder draft is unavailable.</h1><p className="mt-2 text-sm text-muted-foreground">It may have been archived or you may need to reload the page.</p><Link to="/app/resumes/new" className={cn(buttonVariants(), "mt-6")}>Start another resume</Link></div>;
 
   const statusLabel = offline ? "Offline · Retry" : save.isPending ? "Saving..." : save.error ? "Save failed" : "Saved";
   const highlightSection = focusedPreviewSection ?? (stage === "heading" ? "heading" : foundationStages.includes(stage as FoundationStage) ? stage as FoundationStage : stage === "summary" ? "summary" : stage === "skills" ? "skills" : undefined);
@@ -479,7 +482,7 @@ export function ResumeBuilderPage() {
           </nav>
         </aside>
 
-        <main className={cn("min-w-0 bg-white", stage === "finalize" ? "px-3 py-7 sm:px-5 lg:px-7 xl:px-8 2xl:px-10" : "px-5 py-9 sm:px-8 lg:px-10 xl:px-14")}>
+        <div className={cn("min-w-0 bg-white", stage === "finalize" ? "px-3 py-7 sm:px-5 lg:px-7 xl:px-8 2xl:px-10" : "px-5 py-9 sm:px-8 lg:px-10 xl:px-14")}>
           <div className={cn("mx-auto", stage === "finalize" ? "w-full max-w-[1600px]" : "w-full max-w-5xl")}>
             {stage !== "finalize" && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3"><div><p className="text-sm font-semibold text-slate-900">Quick style</p><p className="text-xs text-slate-500">Adjust the resume typography and accent as you build.</p></div><div className="flex flex-wrap items-center gap-2"><select aria-label="Resume font" value={layout.typographyKey} onChange={(event) => setLayout({ ...layout, typographyKey: event.target.value as BuilderLayout["typographyKey"] })} className="h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm">{fontGroups.map((group) => <optgroup key={group} label={group}>{FONTS.filter((font) => font.group === group).map((font: FontDef) => <option key={font.key} value={font.key}>{font.note ? `${font.label} (${font.note})` : font.label}</option>)}</optgroup>)}</select><div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1" aria-label="Resume accent color">{accentOptions.map((option) => <button key={option.key} type="button" title={option.name} aria-label={`Set ${option.name} accent`} aria-pressed={layout.accentColor === option.key} onClick={() => setLayout({ ...layout, accentColor: option.key })} className={cn("h-6 w-6 rounded-full", option.swatch, layout.accentColor === option.key && "ring-2 ring-offset-2 ring-slate-700")} />)}</div><Button type="button" size="sm" variant={layout.boldBody ? "default" : "outline"} aria-pressed={layout.boldBody} onClick={() => setLayout({ ...layout, boldBody: !layout.boldBody })} className="font-bold">B</Button><Button type="button" variant="outline" onClick={() => setPreviewDialogOpen(true)}><Eye className="h-4 w-4" />Show preview</Button></div></div>}
             {stage === "heading" && <HeadingStage content={content} updateContent={setDraftContent} errors={validationErrors} language={layout.spellcheckLanguage} />}
@@ -493,7 +496,7 @@ export function ResumeBuilderPage() {
             {validationErrors.length > 0 && <p className="mt-3 text-right text-xs text-red-700" role="alert">Complete the highlighted details before continuing.</p>}
             {save.error && <p className="mt-2 text-right text-xs text-red-700">{save.error instanceof ApiError ? save.error.message : "Your edits are kept locally. Retry when the connection is ready."}</p>}
           </div>
-        </main>
+        </div>
 
         {stage !== "finalize" && previewDialogOpen && <BuilderPreviewDialog content={content} layout={layout} highlightSection={highlightSection} onClose={closePreviewDialog} />}
       </div>
@@ -594,7 +597,7 @@ function EducationStage({ content, updateContent, errors, language, focusRequest
     const frame = window.requestAnimationFrame(() => {
       const target = document.getElementById(issueTargetId(issue)) ?? fallbackIssueTarget(issue);
       target?.focus();
-      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [focusRequest, editingId]);
@@ -619,7 +622,7 @@ function ExperienceStage({ resumeId, content, updateContent, errors, language, f
     const frame = window.requestAnimationFrame(() => {
       const target = document.getElementById(issueTargetId(issue)) ?? fallbackIssueTarget(issue);
       target?.focus();
-      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      target?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [focusRequest, editingId]);

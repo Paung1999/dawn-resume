@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { usePageTitle } from "@/lib/use-page-title";
 import {
   accentOptions, filterTemplates, layoutForTemplate, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
 } from "@/components/template-gallery";
@@ -52,6 +53,7 @@ function TemplateCard({ template, selected, accent, onSelect, onAccentChange }: 
 }
 
 export function ResumeBuilderStartPage() {
+  usePageTitle("Choose a template");
   const navigate = useNavigate();
   const templates = galleryTemplates();
   const [filter, setFilter] = useState<TemplateFilter>("all");
@@ -77,8 +79,11 @@ export function ResumeBuilderStartPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-5 pt-10 sm:px-8 lg:px-12 lg:pt-14">
-      <div className="max-w-2xl">
+    <div className="mx-auto max-w-7xl px-5 pt-6 sm:px-8 lg:px-12 lg:pt-8">
+      <Link to="/app" className="-ml-2 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to overview
+      </Link>
+      <div className="mt-4 max-w-2xl lg:mt-6">
         <p className="eyebrow">Resume Builder</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Choose a template to start.</h1>
         <p className="mt-4 text-base leading-7 text-muted-foreground">Pick a look and a color, then dawn will guide you through your details. You can switch templates at any time and your content carries over.</p>

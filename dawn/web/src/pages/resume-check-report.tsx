@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePageTitle } from "@/lib/use-page-title";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -21,10 +22,10 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import type { ResumeCheck, ResumeCheckFinding, ResumeCheckItem, ResumeCheckSection } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { SCORE_BAR_FILL_CLASS, SCORE_BAR_TRACK_CLASS, scoreBarColor } from "@/lib/score-bars";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 type SectionKey = "documentSynopsisJson" | "dataIdentificationJson" | "lexicalAnalysisJson" | "semanticAnalysisJson";
@@ -326,6 +327,7 @@ function WhatResumeCommunicates({ data, semantic, recommendations }: { data: Res
 }
 
 export function ResumeCheckReportPage() {
+  usePageTitle("Resume check report");
   const { resumeCheckId } = useParams();
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState("");
@@ -360,7 +362,7 @@ export function ResumeCheckReportPage() {
   });
 
   if (check.isLoading) return <div className="py-20 text-center text-sm text-muted-foreground">Loading your resume report...</div>;
-  if (check.isError || !check.data) return <div className="py-20 text-center"><AlertTriangle className="mx-auto h-7 w-7 text-red-500" /><p className="mt-3 font-medium">This resume report could not be loaded.</p><Link to="/app/checker" className="mt-4 inline-block"><Button variant="outline">Back to Resume Checker</Button></Link></div>;
+  if (check.isError || !check.data) return <div className="py-20 text-center"><AlertTriangle className="mx-auto h-7 w-7 text-red-500" /><p className="mt-3 font-medium">This resume report could not be loaded.</p><Link to="/app/checker" className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>Back to Resume Checker</Link></div>;
 
   const data = check.data;
   const isRunning = data.status === "QUEUED" || data.status === "PROCESSING";
@@ -385,7 +387,7 @@ export function ResumeCheckReportPage() {
 
       {actionError && <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{actionError}</div>}
 
-      {isRunning ? <Card className="border-teal-200 bg-teal-50/50"><CardContent className="flex flex-col items-center justify-center py-24 text-center"><CircleDashed className="h-10 w-10 animate-spin text-teal-600" /><h2 className="mt-5 text-xl font-semibold">Reading the details</h2><p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">dawn is checking document structure, data identification, language, achievements, and skills. This page updates automatically.</p><Button className="mt-6" variant="outline" onClick={() => cancel.mutate()} disabled={data.status !== "QUEUED" || cancel.isPending}>{cancel.isPending ? "Cancelling..." : "Cancel check"}</Button></CardContent></Card> : data.status === "FAILED" ? <Card className="border-red-200 bg-red-50"><CardContent className="py-12 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-red-500" /><h2 className="mt-4 text-xl font-semibold text-red-950">The analysis did not finish</h2><p className="mt-2 text-sm text-red-800/80">Error code: {data.errorCode || "RESUME_CHECK_FAILED"}. You can retry after checking your AI provider configuration.</p><Button className="mt-5" variant="outline" onClick={() => retry.mutate()} disabled={retry.isPending}><RefreshCw className="h-4 w-4" />{retry.isPending ? "Retrying..." : "Retry check"}</Button></CardContent></Card> : data.status === "CANCELLED" ? <Card><CardContent className="py-12 text-center"><p className="font-medium">This check was cancelled.</p><Link to="/app/checker" className="mt-5 inline-block"><Button variant="outline">Start another check</Button></Link></CardContent></Card> : (() => {
+      {isRunning ? <Card className="border-teal-200 bg-teal-50/50"><CardContent className="flex flex-col items-center justify-center py-24 text-center"><CircleDashed className="h-10 w-10 animate-spin text-teal-600" /><h2 className="mt-5 text-xl font-semibold">Reading the details</h2><p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">dawn is checking document structure, data identification, language, achievements, and skills. This page updates automatically.</p><Button className="mt-6" variant="outline" onClick={() => cancel.mutate()} disabled={data.status !== "QUEUED" || cancel.isPending}>{cancel.isPending ? "Cancelling..." : "Cancel check"}</Button></CardContent></Card> : data.status === "FAILED" ? <Card className="border-red-200 bg-red-50"><CardContent className="py-12 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-red-500" /><h2 className="mt-4 text-xl font-semibold text-red-950">The analysis did not finish</h2><p className="mt-2 text-sm text-red-800/80">Error code: {data.errorCode || "RESUME_CHECK_FAILED"}. You can retry after checking your AI provider configuration.</p><Button className="mt-5" variant="outline" onClick={() => retry.mutate()} disabled={retry.isPending}><RefreshCw className="h-4 w-4" />{retry.isPending ? "Retrying..." : "Retry check"}</Button></CardContent></Card> : data.status === "CANCELLED" ? <Card><CardContent className="py-12 text-center"><p className="font-medium">This check was cancelled.</p><Link to="/app/checker" className={cn(buttonVariants({ variant: "outline" }), "mt-5")}>Start another check</Link></CardContent></Card> : (() => {
         const sections = sectionMeta.map((meta) => ({ meta, section: data[meta.key] })).filter((item): item is { meta: SectionMeta; section: ResumeCheckSection } => Boolean(item.section));
         const semantic = data.semanticAnalysisJson;
         const score = data.overallScore ?? 0;
@@ -429,7 +431,7 @@ export function ResumeCheckReportPage() {
           {recommendations.length > topRecommendations.length && <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-slate-50 text-slate-700"><Lightbulb className="h-4 w-4" /></div><div><p className="eyebrow">More opportunities</p><h2 className="mt-1 text-xl font-semibold tracking-tight">Additional findings from the review</h2></div></div><div className="mt-5 space-y-3">{recommendations.filter((finding) => !topRecommendations.some((top) => top.id === finding.id)).map((finding) => <FindingCard key={finding.id} finding={finding} />)}</div></section>}
 
           <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className="eyebrow">Before you apply</p><h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{topRecommendations.length ? score >= 80 ? `Your resume is in good shape, but ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement is" : "improvements are"} recommended.` : score >= 60 ? `Your resume has a workable foundation, with ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} recommended before you apply.` : `Address these ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} before you apply.` : score >= 80 ? "Your resume is in good shape. No urgent changes were identified." : "No urgent recommendations were returned for this report."}</h2><div className="mt-4 space-y-2">{topRecommendations.length ? topRecommendations.map((finding) => <div key={finding.id} className="flex items-start gap-2 text-sm text-slate-600"><Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><span>{finding.title}</span></div>) : <p className="text-sm text-muted-foreground">Keep your evidence specific and tailored to the role you want next.</p>}</div></div><div className="flex flex-col gap-3 sm:flex-row lg:flex-col"><Link to={`/app/checker?resumeId=${data.resumeId}`}><Button variant="outline" className="w-full sm:w-auto lg:w-full"><FileSearch className="h-4 w-4" /> Check another resume</Button></Link></div></div>
+            <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className="eyebrow">Before you apply</p><h2 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{topRecommendations.length ? score >= 80 ? `Your resume is in good shape, but ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement is" : "improvements are"} recommended.` : score >= 60 ? `Your resume has a workable foundation, with ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} recommended before you apply.` : `Address these ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} before you apply.` : score >= 80 ? "Your resume is in good shape. No urgent changes were identified." : "No urgent recommendations were returned for this report."}</h2><div className="mt-4 space-y-2">{topRecommendations.length ? topRecommendations.map((finding) => <div key={finding.id} className="flex items-start gap-2 text-sm text-slate-600"><Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" /><span>{finding.title}</span></div>) : <p className="text-sm text-muted-foreground">Keep your evidence specific and tailored to the role you want next.</p>}</div></div><div className="flex flex-col gap-3 sm:flex-row lg:flex-col"><Link to={`/app/checker?resumeId=${data.resumeId}`} className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-auto lg:w-full")}><FileSearch className="h-4 w-4" /> Check another resume</Link></div></div>
           </section>
         </>;
       })()}

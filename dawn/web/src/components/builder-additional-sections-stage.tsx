@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { scrollBehavior } from "@/lib/motion";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import type { BuilderAwardEntry, BuilderCertificationEntry, BuilderContent, BuilderProjectEntry, BuilderResumeIssue } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
@@ -95,7 +96,7 @@ export function BuilderAdditionalSectionsStage({
         const target = document.getElementById(targetId(focusRequest.issue, content))
           ?? document.querySelector<HTMLElement>("#additional-sections-stage button");
         target?.focus();
-        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+        target?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
       });
     });
     return () => { window.cancelAnimationFrame(frame); window.cancelAnimationFrame(secondFrame); };
