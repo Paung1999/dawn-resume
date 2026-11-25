@@ -138,6 +138,50 @@ export type AiBuilderSummarySuggestions = {
   reviewRequired: true;
 };
 
+// Resume import: the AI sorts an uploaded resume's text into Builder sections. Providers often send
+// null for missing values, so every field accepts null and is read as "not found". Extra keys are ignored.
+const aiImportText = z.string().nullish().transform((value) => value ?? undefined);
+const aiImportList = z.array(z.string()).nullish().transform((value) => value ?? []);
+
+export const aiResumeImportSchema = z.object({
+  contact: z.object({
+    name: aiImportText,
+    headline: aiImportText,
+    location: aiImportText,
+    phone: aiImportText,
+    email: aiImportText,
+    links: z.array(z.object({ label: aiImportText, url: aiImportText })).max(10).nullish()
+  }).nullish(),
+  summary: aiImportText,
+  experience: z.array(z.object({
+    title: aiImportText,
+    employer: aiImportText,
+    location: aiImportText,
+    startDate: aiImportText,
+    endDate: aiImportText,
+    current: z.boolean().nullish(),
+    bullets: aiImportList
+  })).max(50).nullish(),
+  education: z.array(z.object({
+    degree: aiImportText,
+    fieldOfStudy: aiImportText,
+    institution: aiImportText,
+    location: aiImportText,
+    startDate: aiImportText,
+    endDate: aiImportText,
+    details: aiImportText
+  })).max(30).nullish(),
+  skills: z.array(z.object({ category: aiImportText, items: aiImportList })).max(30).nullish(),
+  projects: z.array(z.object({ name: aiImportText, role: aiImportText, bullets: aiImportList })).max(30).nullish(),
+  certifications: z.array(z.object({ name: aiImportText, issuer: aiImportText, issueDate: aiImportText })).max(30).nullish(),
+  awards: z.array(z.object({ title: aiImportText, issuer: aiImportText, date: aiImportText, description: aiImportText })).max(30).nullish(),
+  languages: z.array(z.object({ language: aiImportText, proficiency: aiImportText })).max(30).nullish()
+});
+
+export type AiResumeImport = z.infer<typeof aiResumeImportSchema>;
+
+export type ResumeImportInput = { resumeText: string };
+
 export type BuilderAssistanceInput = {
   resumeText: string;
   personName?: string;
@@ -157,4 +201,6 @@ export interface ResumeAiProvider {
   suggestBuilderSkills(input: BuilderAssistanceInput): Promise<BuilderSkillSuggestionsResult>;
   generateBuilderSummarySuggestions(input: BuilderAssistanceInput): Promise<BuilderSummarySuggestionsResult>;
   suggestBuilderExperience(input: BuilderExperienceAssistanceInput): Promise<BuilderExperienceSuggestionsResult>;
+  /** Sorts uploaded resume text into Builder sections, copying text exactly. Results are grounded by the caller. */
+  structureResumeImport(input: ResumeImportInput): Promise<AiResumeImport>;
 }

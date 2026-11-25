@@ -11,6 +11,7 @@ import { buildPreviewSections, renderResumePlainText } from "./document";
 import { renderBuilderResumePdf } from "./pdf";
 import { normalizeBuilderSkillSuggestions, normalizeBuilderSummarySuggestions, normalizeBuilderExperienceSuggestions } from "./assistance";
 import { aiProvider } from "../../services/ai";
+import { withAiFallback } from "../../services/ai/fallback";
 import { MockResumeAiProvider } from "../../services/ai/mockProvider";
 import { assertSpellcheckRateLimit } from "./spellcheckRateLimit";
 import { assertResumeHealthRateLimit } from "./healthRateLimit";
@@ -51,23 +52,11 @@ const pdfExportUserRateLimit = rateLimit({
   handler: (_req, _res, next) => next(new AppError(429, "PDF_EXPORT_RATE_LIMITED", "Too many PDF exports. Please try again in a few minutes."))
 });
 
-type BuilderAssistanceSource = "provider" | "deterministic" | "deterministic-fallback";
-
-async function withBuilderFallback<T>(operation: string, requestId: string, providerCall: () => Promise<T>, fallbackCall: () => Promise<T>): Promise<{ result: T; source: BuilderAssistanceSource; notice?: string }> {
-  if (env.AI_PROVIDER === "mock") return { result: await fallbackCall(), source: "deterministic" as const };
-  try {
-    return { result: await providerCall(), source: "provider" as const };
-  } catch (error) {
-    if (error instanceof AppError && error.statusCode < 500) throw error;
-    const code = error instanceof AppError ? error.code : "AI_UNKNOWN_ERROR";
-    const reason = error instanceof AppError ? error.message : "The AI provider request failed.";
-    console.warn({ event: "resume_builder_ai_fallback", operation, requestId, code });
-    return {
-      result: await fallbackCall(),
-      source: "deterministic-fallback" as const,
-      notice: `${reason} Showing deterministic examples instead; review each one before using it.`
-    };
-  }
+async function withBuilderFallback<T>(operation: string, requestId: string, providerCall: () => Promise<T>, fallbackCall: () => Promise<T>) {
+  const response = await withAiFallback(operation, requestId, providerCall, fallbackCall);
+  return response.notice
+    ? { ...response, notice: `${response.notice} Showing deterministic examples instead; review each one before using it.` }
+    : response;
 }
 
 const createResumeSchema = z.object({

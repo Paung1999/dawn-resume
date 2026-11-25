@@ -30,7 +30,7 @@ type AwardEntry = ResumeContent["awards"][number];
 type LanguageEntry = ResumeContent["languages"][number];
 
 // Builder schema limits (api/src/modules/resumeBuilder/schema.ts).
-const LIMITS = {
+export const LIMITS = {
   short: 180,
   location: 160,
   date: 40,
@@ -52,7 +52,8 @@ const LIMITS = {
 // Small text helpers
 // ---------------------------------------------------------------------------
 
-class Clipper {
+/** Trims values to Builder limits and remembers whether anything was shortened. */
+export class Clipper {
   clipped = false;
   text(value: string | undefined, max: number) {
     const trimmed = value?.replace(/\s+/g, " ").trim();
@@ -442,7 +443,7 @@ function readAwards(lines: ResumeLine[], clip: Clipper) {
   return clip.list(entries, LIMITS.entries);
 }
 
-const PROFICIENCY: Array<[LanguageEntry["proficiency"], RegExp]> = [
+export const PROFICIENCY: Array<[LanguageEntry["proficiency"], RegExp]> = [
   ["native", /native|mother tongue|first language/i],
   ["fluent", /fluent|bilingual|advanced|proficient/i],
   ["professional", /professional|business|working/i],

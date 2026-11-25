@@ -1,6 +1,9 @@
 import {
   aiAnalysisResultSchema,
   aiResumeHealthResultSchema,
+  aiResumeImportSchema,
+  type AiResumeImport,
+  type ResumeImportInput,
   type BuilderAssistanceInput,
   type BuilderExperienceAssistanceInput,
   type AnalysisInput,
@@ -198,6 +201,11 @@ export class MockResumeAiProvider implements ResumeAiProvider {
     return {
       drafts
     };
+  }
+
+  async structureResumeImport(_input: ResumeImportInput): Promise<AiResumeImport> {
+    // The fixture structures nothing, so every section falls back to dawn's rule-based reading.
+    return aiResumeImportSchema.parse({});
   }
 
   async suggestBuilderExperience(input: BuilderExperienceAssistanceInput) {

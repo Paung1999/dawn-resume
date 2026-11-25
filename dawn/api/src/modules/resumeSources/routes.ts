@@ -9,7 +9,12 @@ import { authenticate } from "../../middleware/auth";
 import { extractResumeText, formatFromFilename, runWithResumeFileProcessing } from "../../services/resumeFile/extractor";
 import { assertDocxWithinLimits } from "../../services/resumeFile/docxLimits";
 import { readUpload, removeUpload, saveUpload } from "../../services/storage/localStorage";
+import { aiProvider } from "../../services/ai";
+import { withAiFallback } from "../../services/ai/fallback";
 import { AppError, asyncHandler } from "../../utils/errors";
+import { runMeteredAiCall } from "../aiWork/limits";
+import { parseResumeForBuilder } from "../resumeImport/parser";
+import { groundImportDraft, mergeImportDrafts } from "../resumeImport/grounding";
 
 const router = Router();
 router.use(authenticate);
@@ -37,6 +42,17 @@ const sourcePreviewUserRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   handler: (_req, _res, next) => next(new AppError(429, "RESUME_PREVIEW_RATE_LIMITED", "Too many document previews. Please try again later."))
+});
+
+const IMPORT_PREVIEWS_PER_USER_PER_HOUR = 20;
+
+const importPreviewUserRateLimit = rateLimit({
+  windowMs: UPLOAD_RATE_LIMIT_WINDOW_MS,
+  limit: IMPORT_PREVIEWS_PER_USER_PER_HOUR,
+  keyGenerator: (req) => `user:${req.userId}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "RESUME_IMPORT_RATE_LIMITED", "Too many resume imports. Please try again later."))
 });
 
 const upload = multer({
@@ -238,6 +254,41 @@ router.get("/:resumeId/source-preview", sourcePreviewUserRateLimit, asyncHandler
     warnings.push(`${result.omittedImages} image(s) were left out of the preview because the document's images are too large.`);
   }
   res.json({ format: file.format, html: result.converted.value, warnings });
+}));
+
+// Reads an uploaded resume into Builder sections for the user to review. Nothing is saved here; the
+// user creates the Builder resume afterwards with POST /v1/resumes.
+router.post("/:resumeId/builder-import/preview", importPreviewUserRateLimit, asyncHandler(async (req, res) => {
+  const resume = await prisma.resume.findFirst({
+    where: { id: String(req.params.resumeId), userId: req.userId!, sourceType: "IMPORTED", archivedAt: null }
+  });
+  if (!resume) throw new AppError(404, "RESUME_NOT_FOUND", "The uploaded resume was not found.");
+
+  const text = resume.plainText;
+  const rules = parseResumeForBuilder(text);
+  const response = await withAiFallback(
+    "builder-import",
+    req.id,
+    async () => {
+      const structured = await runMeteredAiCall(
+        req.userId!,
+        { operation: "builder.import", entityType: "Resume", entityId: resume.id },
+        () => aiProvider.structureResumeImport({ resumeText: text })
+      );
+      return mergeImportDrafts(rules, groundImportDraft(structured, text));
+    },
+    async () => ({ ...rules, aiSections: [] as string[] })
+  );
+
+  res.json({
+    sourceResume: { id: resume.id, name: resume.name },
+    draft: response.result.content,
+    unplaced: response.result.unplaced,
+    warnings: response.result.warnings,
+    aiSections: response.result.aiSections,
+    source: response.source,
+    ...(response.notice ? { notice: `${response.notice} dawn read your resume with its own rules instead.` } : {})
+  });
 }));
 
 export { router as resumeSourceRouter };

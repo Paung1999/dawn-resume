@@ -7,6 +7,8 @@ import {
   aiBuilderExperienceSuggestionsSchema,
   aiAnalysisResultSchema,
   aiResumeHealthResultSchema,
+  aiResumeImportSchema,
+  type ResumeImportInput,
   type BuilderAssistanceInput,
   type BuilderExperienceAssistanceInput,
   type AnalysisInput,
@@ -268,5 +270,36 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
       } })
     );
     return parseProviderOutput(aiBuilderExperienceSuggestionsSchema, output, "The AI provider returned invalid experience suggestions.");
+  }
+
+  async structureResumeImport(input: ResumeImportInput) {
+    const output = await this.complete(
+      [
+        "You are dawn's resume importer.",
+        "Sort the supplied resume text into the requested sections.",
+        "Copy every value exactly as it is written in the resume: same words, same spelling, same dates.",
+        "Never rephrase, summarize, translate, correct, or add anything. Leave a field null when the resume does not state it.",
+        "Each experience entry is one job: put its achievement or duty lines in bullets, one line per bullet.",
+        "Return only JSON matching the requested schema."
+      ].join(" "),
+      JSON.stringify({
+        resume: input.resumeText.slice(0, 20000),
+        outputSchema: {
+          contact: { name: "string|null", headline: "string|null", location: "string|null", phone: "string|null", email: "string|null", links: [{ label: "string|null", url: "string|null" }] },
+          summary: "string|null",
+          experience: [{ title: "string|null", employer: "string|null", location: "string|null", startDate: "string|null", endDate: "string|null", current: "boolean|null", bullets: ["string"] }],
+          education: [{ degree: "string|null", fieldOfStudy: "string|null", institution: "string|null", location: "string|null", startDate: "string|null", endDate: "string|null", details: "string|null" }],
+          skills: [{ category: "string|null", items: ["string"] }],
+          projects: [{ name: "string|null", role: "string|null", bullets: ["string"] }],
+          certifications: [{ name: "string|null", issuer: "string|null", issueDate: "string|null" }],
+          awards: [{ title: "string|null", issuer: "string|null", date: "string|null", description: "string|null" }],
+          languages: [{ language: "string|null", proficiency: "string|null" }]
+        }
+      })
+    );
+    // Parsed directly: this schema turns nulls into undefined, so its output type differs from its input type.
+    const parsed = aiResumeImportSchema.safeParse(output);
+    if (!parsed.success) throw new AppError(502, "AI_INVALID_OUTPUT", "The AI provider returned an invalid resume structure.");
+    return parsed.data;
   }
 }
