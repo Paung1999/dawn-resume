@@ -1,0 +1,127 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, Loader2 } from "lucide-react";
+import {
+  accentOptions, filterTemplates, layoutForTemplate, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
+} from "@/components/template-gallery";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { api, ApiError } from "@/lib/api";
+import { galleryTemplates, getTemplateDef, type TemplateDefinition, type TemplateKey } from "@/lib/template-registry";
+import { DEFAULT_BUILDER_LAYOUT, type BuilderLayout } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+type AccentKey = BuilderLayout["accentColor"];
+
+function TemplateCard({ template, selected, accent, onSelect, onAccentChange }: {
+  template: TemplateDefinition;
+  selected: boolean;
+  accent: AccentKey;
+  onSelect: () => void;
+  onAccentChange: (accent: AccentKey) => void;
+}) {
+  return (
+    <div className={cn("flex min-w-0 flex-col rounded-2xl border p-3 transition", selected ? "border-teal-600 bg-teal-50/70 ring-2 ring-teal-100" : "border-slate-200 bg-white hover:border-slate-400")}>
+      <button type="button" aria-pressed={selected} aria-label={`Choose the ${template.name} template`} onClick={onSelect} className="min-w-0 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500">
+        <TemplateThumbnail content={thumbnailContentFor(undefined, template)} layout={{ ...layoutForTemplate(DEFAULT_BUILDER_LAYOUT, template), accentColor: accent }} />
+        <span className="mt-3 flex items-start justify-between gap-2">
+          <span className="text-sm font-semibold text-slate-900">{template.name}</span>
+          {template.atsSafe && <Badge className="shrink-0 border-teal-200 bg-teal-50 text-[10px] text-teal-800">ATS-safe</Badge>}
+        </span>
+        {template.description && <span className="mt-1 block text-xs leading-5 text-slate-600">{template.description}</span>}
+        {!template.atsSafe && <span className="mt-1 block text-[11px] text-amber-700">Two-column layout — review ATS compatibility.</span>}
+      </button>
+      <div className="mt-auto flex items-center gap-2 pt-3" role="group" aria-label={`${template.name} color`}>
+        {accentOptions.map((option) => (
+          <button
+            key={option.key}
+            type="button"
+            title={option.name}
+            aria-label={`${template.name} in ${option.name}`}
+            aria-pressed={accent === option.key}
+            onClick={() => onAccentChange(option.key)}
+            className={cn("h-7 w-7 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2", option.swatch, accent === option.key && "ring-2 ring-slate-700 ring-offset-2")}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ResumeBuilderStartPage() {
+  const navigate = useNavigate();
+  const templates = galleryTemplates();
+  const [filter, setFilter] = useState<TemplateFilter>("all");
+  const [selectedKey, setSelectedKey] = useState<TemplateKey>(templates[0]!.key as TemplateKey);
+  const [accents, setAccents] = useState<Partial<Record<string, AccentKey>>>({});
+  const [name, setName] = useState("");
+  const selected = getTemplateDef(selectedKey);
+  const accentFor = (key: string) => accents[key] ?? DEFAULT_BUILDER_LAYOUT.accentColor;
+  const selectedAccent = accentOptions.find((option) => option.key === accentFor(selected.key));
+  const visibleTemplates = filterTemplates(templates, filter);
+
+  const create = useMutation({
+    mutationFn: () => api.createBuilderResume({
+      name: name.trim() || "Untitled resume",
+      layout: {
+        templateKey: selected.key as TemplateKey,
+        accentColor: accentFor(selected.key),
+        typographyKey: selected.defaultFont ?? DEFAULT_BUILDER_LAYOUT.typographyKey,
+        atsSafe: selected.atsSafe
+      }
+    }),
+    onSuccess: (resume) => navigate(`/app/resumes/${resume.id}/build/heading`)
+  });
+
+  return (
+    <div className="mx-auto max-w-7xl px-5 pt-10 sm:px-8 lg:px-12 lg:pt-14">
+      <div className="max-w-2xl">
+        <p className="eyebrow">Resume Builder</p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Choose a template to start.</h1>
+        <p className="mt-4 text-base leading-7 text-muted-foreground">Pick a look and a color, then dawn will guide you through your details. You can switch templates at any time and your content carries over.</p>
+      </div>
+
+      <div className="mt-8">
+        <TemplateFilterChips value={filter} onChange={setFilter} />
+      </div>
+
+      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {visibleTemplates.map((template) => (
+          <TemplateCard
+            key={template.key}
+            template={template}
+            selected={template.key === selected.key}
+            accent={accentFor(template.key)}
+            onSelect={() => setSelectedKey(template.key as TemplateKey)}
+            onAccentChange={(accent) => {
+              setAccents((current) => ({ ...current, [template.key]: accent }));
+              setSelectedKey(template.key as TemplateKey);
+            }}
+          />
+        ))}
+      </div>
+
+      <form
+        className="sticky bottom-4 z-20 mb-6 mt-8 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl shadow-slate-900/10 backdrop-blur sm:items-end sm:gap-4 sm:p-5"
+        onSubmit={(event) => { event.preventDefault(); create.mutate(); }}
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Selected</p>
+          <p className="mt-1 truncate text-base font-semibold text-slate-900" aria-live="polite">{selected.name}{selectedAccent ? ` · ${selectedAccent.name}` : ""}</p>
+          {create.error && <p className="mt-1 text-sm text-red-700">{create.error instanceof ApiError ? create.error.message : "Could not start the builder."}</p>}
+        </div>
+        {/* Optional, and editable later in the builder header, so phones skip it to keep this bar small. */}
+        <div className="hidden space-y-1.5 sm:block sm:w-72">
+          <Label htmlFor="builder-name">Resume name <span className="font-normal text-muted-foreground">(only you see this)</span></Label>
+          <Input id="builder-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Product engineer resume" autoComplete="off" />
+        </div>
+        <Button type="submit" size="lg" className="shrink-0" disabled={create.isPending}>
+          {create.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating draft...</> : <>Use {selected.name} <ArrowRight className="h-4 w-4" /></>}
+        </Button>
+      </form>
+    </div>
+  );
+}

@@ -1,92 +1,25 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowDown, ArrowUp, GripVertical, X } from "lucide-react";
-import { BuilderResumePaper, buildBuilderPreviewSections } from "@/components/builder-resume-paper";
+import { buildBuilderPreviewSections } from "@/components/builder-resume-paper";
+import {
+  accentOptions, filterTemplates, layoutForTemplate, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
+} from "@/components/template-gallery";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { galleryTemplates, getTemplateDef, type TemplateCategory, type TemplateDefinition, type TemplateKey } from "@/lib/template-registry";
-import { templateSamples } from "@/lib/template-samples";
+import { galleryTemplates, getTemplateDef, type TemplateKey } from "@/lib/template-registry";
 import { FONTS } from "@/lib/font-registry";
 import type { BuilderContent, BuilderLayout } from "@/lib/types";
 import { DEFAULT_PAGE_MARGIN } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export const accentOptions: Array<{ key: BuilderLayout["accentColor"]; name: string; swatch: string }> = [
-  { key: "navy", name: "Navy", swatch: "bg-slate-950" },
-  { key: "teal", name: "Teal", swatch: "bg-teal-600" },
-  { key: "slate", name: "Slate", swatch: "bg-slate-500" },
-  { key: "burgundy", name: "Burgundy", swatch: "bg-rose-900" },
-  { key: "forest", name: "Forest", swatch: "bg-emerald-800" }
-];
-
-const A4_WIDTH_PX = 794;
-
-function isPopulated(value: string | undefined) {
-  return Boolean(value?.trim());
-}
-
-function isResumeMostlyEmpty(content: BuilderContent) {
-  const contactValues = [
-    content.contact.name,
-    content.contact.headline,
-    content.contact.country,
-    content.contact.city,
-    content.contact.phone,
-    content.contact.email
-  ].filter(isPopulated).length + (content.contact.links?.length ?? 0);
-  const sections = buildBuilderPreviewSections(content, []);
-  return sections.length < 2 && contactValues < 3;
-}
-
-/** The layout a template is previewed with: the user's settings, with the template's own font. */
-function layoutForTemplate(layout: BuilderLayout, template: TemplateDefinition): BuilderLayout {
-  return { ...layout, templateKey: template.key as TemplateKey, typographyKey: template.defaultFont ?? layout.typographyKey };
-}
-
-/** The user's resume once it has enough content to judge a template by, otherwise the template's own sample resume. */
-function thumbnailContentFor(content: BuilderContent, template: TemplateDefinition) {
-  return isResumeMostlyEmpty(content) ? templateSamples[template.sample ?? "design"] : content;
-}
-
-/** First page of a template, scaled to fill the card width at A4 proportions. */
-const TemplateThumbnail = memo(function TemplateThumbnail({ content, layout }: { content: BuilderContent; layout: BuilderLayout }) {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.3);
-  useLayoutEffect(() => {
-    const frame = frameRef.current;
-    if (!frame) return;
-    const measure = () => { if (frame.clientWidth > 0) setScale(frame.clientWidth / A4_WIDTH_PX); };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div ref={frameRef} aria-hidden="true" className="template-thumbnail pointer-events-none relative w-full min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white" style={{ aspectRatio: "210 / 297" }}>
-      <div className="absolute left-0 top-0" style={{ width: A4_WIDTH_PX, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-        <BuilderResumePaper content={content} layout={layout} />
-      </div>
-    </div>
-  );
-});
-
-type TemplateFilter = "all" | "ats-safe" | TemplateCategory;
-
-const templateFilters: Array<{ key: TemplateFilter; label: string }> = [
-  { key: "all", label: "All" },
-  { key: "ats-safe", label: "ATS-safe" },
-  { key: "classic", label: "Classic" },
-  { key: "modern", label: "Modern" },
-  { key: "minimal", label: "Minimal" }
-];
-
 function TemplateGalleryDialog({ content, layout, onClose, onSelect }: { content: BuilderContent; layout: BuilderLayout; onClose: () => void; onSelect: (templateKey: TemplateKey) => void }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<TemplateFilter>("all");
-  const templates = galleryTemplates(layout.templateKey).filter((template) => filter === "all" || (filter === "ats-safe" ? template.atsSafe : template.category === filter));
+  const templates = filterTemplates(galleryTemplates(layout.templateKey), filter);
 
   useEffect(() => {
     const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -136,11 +69,7 @@ function TemplateGalleryDialog({ content, layout, onClose, onSelect }: { content
           <Button type="button" size="icon" variant="ghost" aria-label="Close template gallery" onClick={onClose}><X className="h-5 w-5" /></Button>
         </div>
         <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
-          <div className="flex flex-wrap gap-2" aria-label="Filter templates">
-            {templateFilters.map((option) => (
-              <button key={option.key} type="button" aria-pressed={filter === option.key} onClick={() => setFilter(option.key)} className={cn("rounded-full border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500", filter === option.key ? "border-teal-600 bg-teal-50 text-teal-900" : "border-slate-200 text-slate-600 hover:border-slate-400")}>{option.label}</button>
-            ))}
-          </div>
+          <TemplateFilterChips value={filter} onChange={setFilter} />
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {templates.map((template) => {
               const selected = layout.templateKey === template.key;

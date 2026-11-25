@@ -57,6 +57,8 @@ Executive, Sidebar, Timeline and Bold Header are hand-built components in `web/s
 - `sample`: which fictional resume from `web/src/lib/template-samples.ts` the thumbnail shows while the user's own resume is mostly empty.
 - `hidden`: retires a template from the gallery. Resumes that already use it keep rendering and exporting, and the gallery still shows it to those users, marked as retired.
 
+New resumes start at `/app/resumes/new` (`web/src/pages/resume-builder-start.tsx`), where the user picks a template and accent color before the guided stages. The resume is created with that template, color and the template's `defaultFont`. The start page and the builder's gallery share their thumbnail and filter code in `web/src/components/template-gallery.tsx`.
+
 The Sidebar template marks its columns with `data-flow-main` and `data-flow-aside` so the preview's page-break guide in `paper-preview.tsx` follows the main column and still counts a long side column.
 
 ## Make templates feel designed, not generated

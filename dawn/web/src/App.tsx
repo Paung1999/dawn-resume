@@ -11,7 +11,8 @@ import { LandingPage } from "@/pages/landing";
 import { ResumeCheckerPage } from "@/pages/resume-checker";
 import { ResumeCheckReportPage } from "@/pages/resume-check-report";
 import { SettingsPage } from "@/pages/settings";
-import { ResumeBuilderPage, ResumeBuilderStartPage } from "@/pages/resume-builder";
+import { ResumeBuilderPage } from "@/pages/resume-builder";
+import { ResumeBuilderStartPage } from "@/pages/resume-builder-start";
 import { ResumePrintPage } from "@/pages/resume-print";
 
 function ProtectedRoute() {

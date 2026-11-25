@@ -11,7 +11,6 @@ import {
   ChevronDown,
   ChevronUp,
   Eye,
-  FilePlus2,
   Lightbulb,
   Loader2,
   Plus,
@@ -25,7 +24,8 @@ import { api, ApiError } from "@/lib/api";
 import { BuilderResumePaper } from "@/components/builder-resume-paper";
 import { BuilderAdditionalSectionsStage } from "@/components/builder-additional-sections-stage";
 import { BuilderFinalizeActions } from "@/components/builder-finalize-actions";
-import { BuilderFinalizeDesign, accentOptions } from "@/components/builder-finalize-design";
+import { BuilderFinalizeDesign } from "@/components/builder-finalize-design";
+import { accentOptions } from "@/components/template-gallery";
 import { BuilderFinalizeHealth } from "@/components/builder-finalize-health";
 import { BuilderFinalizeIssues } from "@/components/builder-finalize-issues";
 import { BuilderFinalizePreview } from "@/components/builder-finalize-preview";
@@ -213,49 +213,6 @@ function fallbackIssueTarget(issue: BuilderResumeIssue) {
   if (issue.location.step === "additional") return document.querySelector<HTMLElement>("#additional-sections-stage button");
   if (issue.location.step === "summary") return document.getElementById("builder-summary");
   return document.getElementById("builder-headline");
-}
-
-export function ResumeBuilderStartPage() {
-  const navigate = useNavigate();
-  const [name, setName] = useState("");
-  const create = useMutation({
-    mutationFn: () => api.createBuilderResume({ name: name.trim() || "Untitled resume" }),
-    onSuccess: (resume) => navigate(`/app/resumes/${resume.id}/build/heading`)
-  });
-
-  return (
-    <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 lg:px-12 lg:py-16">
-      <div className="max-w-2xl">
-        <p className="eyebrow">Resume Builder</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Build your resume from the facts that matter.</h1>
-        <p className="mt-4 text-base leading-7 text-muted-foreground">dawn will guide you through your contact details, education, and experience. Your draft stays editable as you move between stages.</p>
-      </div>
-
-      <Card className="mt-10 overflow-hidden border-slate-900 bg-slate-950 text-white">
-        <CardContent className="grid gap-10 p-7 md:grid-cols-[1.1fr_0.9fr] md:p-10">
-          <div className="flex flex-col justify-between gap-10">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-semibold"><DawnLogo className="block w-32" /><span>builder</span></div>
-              <h2 className="mt-6 max-w-xl text-3xl font-semibold tracking-tight">A calm, guided foundation for a stronger resume.</h2>
-              <p className="mt-4 max-w-xl text-sm leading-6 text-slate-300">Start with a blank resume. You can revisit each foundation stage, reorder entries, and see the saved document take shape alongside your work.</p>
-            </div>
-            <div className="grid gap-3 text-sm text-slate-300 sm:grid-cols-3">
-              {stages.slice(0, 3).map((stage, index) => <div key={stage.key} className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 text-xs text-teal-300">{index + 1}</span>{stage.label}</div>)}
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-white p-6 text-slate-950 shadow-xl shadow-black/20 md:p-8">
-            <div className="flex items-center gap-3"><FilePlus2 className="h-5 w-5 text-teal-700" /><div><p className="font-semibold">Start a blank resume</p><p className="text-xs text-muted-foreground">Choose an internal name for your draft.</p></div></div>
-            <form className="mt-7 space-y-5" onSubmit={(event) => { event.preventDefault(); create.mutate(); }}>
-              <div className="space-y-2"><Label htmlFor="builder-name">Resume name</Label><Input id="builder-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Product engineer resume" autoComplete="off" /><p className="text-xs text-muted-foreground">This owner-facing label will not appear on the resume.</p></div>
-              {create.error && <p className="text-sm text-red-700">{create.error instanceof ApiError ? create.error.message : "Could not start the builder."}</p>}
-              <Button type="submit" size="lg" className="w-full" disabled={create.isPending}>{create.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating draft...</> : <>Start building <ArrowRight className="h-4 w-4" /></>}</Button>
-            </form>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
 }
 
 export function ResumeBuilderPage() {

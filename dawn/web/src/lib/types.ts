@@ -109,6 +109,24 @@ export type BuilderCustomSection = { id: string; title: string; entries: Builder
 
 export const DEFAULT_PAGE_MARGIN = { top: 18, bottom: 18, left: 16, right: 16 } as const;
 
+/** Mirrors defaultResumeLayout in api/src/modules/resumeBuilder/schema.ts. Used to preview templates before a resume exists. */
+export const DEFAULT_BUILDER_LAYOUT: BuilderLayout = {
+  templateKey: "classic",
+  accentColor: "navy",
+  typographyKey: "inter",
+  boldBody: false,
+  densityKey: "comfortable",
+  sectionSpacing: 16,
+  paragraphSpacing: 4,
+  lineSpacing: 1.35,
+  pageMargin: { ...DEFAULT_PAGE_MARGIN },
+  spellcheckLanguage: "en-US",
+  ignoredSpellcheckRules: [],
+  spellcheckDictionaryWords: [],
+  sectionOrder: ["summary", "experience", "education", "skills", "projects", "certifications", "awards", "languages"],
+  atsSafe: true
+};
+
 export type BuilderContent = {
   contact: BuilderContact;
   summary: string;
