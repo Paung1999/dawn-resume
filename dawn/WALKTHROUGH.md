@@ -35,6 +35,7 @@ The frontend is at `http://localhost:5173`; the API is at `http://localhost:4000
    - On the report for a Builder resume, **Tailor a copy for this job** lists the job's missing keywords, required ones first. Confirm the skills you really have, or use an AI rewording of one of your bullets. A rewording is offered only if it adds no numbers or names that aren't already in the bullet. dawn creates a separate copy for that job; the original resume is not changed.
    - Check the copy with **Check against <job>** from the Builder banner. The report's **Your checks for this job** card charts every check against that job and shows what changed since the previous one.
    - Track each job on **Applications**: change its stage from the dropdown, open **Details** to record the resume you sent (dawn keeps that exact version), the applied and follow-up dates, and notes, and see the stage timeline. Follow-ups that are due show a badge, have their own filter, and appear on the Overview. Tracking is manual; dawn does not read your email.
+   - From an application, **Write cover letter** drafts a short letter from your resume. Without an AI provider dawn starts from a template that uses only your real role, results, and the job keywords your resume already has; with one, every sentence is checked and anything not in your resume is removed. Edit it in one text box beside a live preview in your resume's font and colour, then **Copy text** or **Download PDF**.
 6. In **Resume Checker**, upload or select an existing PDF, DOCX, or TXT resume. Run a standalone resume health check without needing a job description. The report covers document synopsis, identified data, lexical analysis, and semantic analysis.
 7. Open **Analysis history** to revisit job-match results. An analysis includes explainable scoring and recommendations based on resume and job alignment.
 8. Use **Settings** to choose a light or dark theme, change your name, set career preferences (target role, experience level, industry), change your password, or sign out. The Builder's AI suggestions use the career preferences when your resume doesn't say. Changing your password signs out your other devices. **Delete account** asks for your password and the word DELETE, then permanently removes the account, every resume and version, uploaded files, saved jobs, and check reports.
@@ -49,6 +50,7 @@ The frontend is at `http://localhost:5173`; the API is at `http://localhost:4000
 | Resume uploads | PDF, DOCX, and TXT upload and text extraction |
 | Import to Builder | Rule-based reading of an upload into Builder sections, optional grounded AI structuring, and a review page before a new Builder resume is created |
 | Job matching | Saved job descriptions and asynchronous resume-to-job analyses for uploaded and Builder resumes |
+| Cover letters | One letter per application: a fact-only template or grounded AI draft, a live preview, copy text, and PDF export in the resume's style |
 | Application tracking | A stage for every saved job (Saved, Applied, Interview, Offer, Rejected, Withdrawn), applied and follow-up dates, notes, the exact resume version sent, a stage timeline, and an Overview summary |
 | Tailoring | Tailored copies of a Builder resume for one job, with confirmed skills and grounded AI bullet rewording, plus score progress across checks for the same job |
 | Resume Checker | Asynchronous standalone resume health checks, reports, retry, and cancellation APIs |
@@ -67,6 +69,7 @@ The frontend is at `http://localhost:5173`; the API is at `http://localhost:4000
 | `/app/resumes/import/:sourceResumeId` | Review an uploaded resume before importing it into the Builder |
 | `/app/resumes/:resumeId/build/:stage` | Guided resume editor |
 | `/app/jobs` | Applications: saved jobs and their stages (`?stage=` filters, e.g. `followups`) |
+| `/app/jobs/:jobId/cover-letter` | Write, preview, copy, and download the cover letter for an application |
 | `/app/check` | Resume-to-job ATS analysis setup |
 | `/app/analyses` and `/app/analyses/:analysisId` | Analysis history and report |
 | `/app/analyses/:analysisId/tailor` | Make a tailored copy of a checked Builder resume |
