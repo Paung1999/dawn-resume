@@ -155,7 +155,7 @@ from the user's real experience bullets.
 | 3 | ✅ Done: Tailor Resume to a Job (4.1) + Version Compare (4.3) | Closes the "score → improve → re-score" loop. |
 | 4 | ✅ Done: Settings: account delete, password change, preferences (3.4) | Expected basics and a privacy requirement. |
 | 5 | ✅ Done: Application Tracker (4.6) + Cover Letter (4.5). Later follow-up: "Paste an email" to suggest stage changes | Turns dawn into a full job-search workspace. |
-| 6 | Web tests + split `resume-builder.tsx` (3.3) | Do alongside steps 1–5 to keep quality high as the app grows. |
+| 6 | ✅ Done: Web tests + split `resume-builder.tsx` (3.3). Later follow-up: end-to-end browser tests | Do alongside steps 1–5 to keep quality high as the app grows. |
 
 ---
 
