@@ -7,16 +7,9 @@ import { cn, formatDate } from "@/lib/utils";
 import type { Analysis } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { compareChecks } from "@/lib/check-progress";
 
-type BreakdownKey = keyof NonNullable<Analysis["scoreBreakdownJson"]>;
-
-export const BREAKDOWN_LABELS: Array<[BreakdownKey, string]> = [
-  ["keywordAlignment", "Keyword alignment"],
-  ["skillsEvidence", "Skills evidence"],
-  ["achievementsClarity", "Achievements and clarity"],
-  ["structureReadability", "Structure and readability"],
-  ["jobCoverage", "Job coverage"]
-];
+export { BREAKDOWN_LABELS } from "@/lib/check-progress";
 
 function checkName(analysis: Analysis) {
   return `${analysis.resume?.name ?? "Resume"}${analysis.resumeVersion ? ` · v${analysis.resumeVersion.versionNumber}` : ""}`;
@@ -120,14 +113,7 @@ export function JobProgressCard({ analysis }: { analysis: Analysis }) {
 
   if (history.isLoading || history.isError || currentIndex === -1) return null;
 
-  const previousMatched = new Set((previous?.matchedKeywordsJson ?? []).map((term) => term.toLowerCase()));
-  const newlyMatched = previous ? (analysis.matchedKeywordsJson ?? []).filter((term) => !previousMatched.has(term.toLowerCase())) : [];
-  const stillMissing = analysis.missingKeywordsJson?.length ?? 0;
-  const breakdownChanges = previous && analysis.scoreBreakdownJson && previous.scoreBreakdownJson
-    ? BREAKDOWN_LABELS
-        .map(([key, label]) => ({ label, change: (analysis.scoreBreakdownJson![key] ?? 0) - (previous.scoreBreakdownJson![key] ?? 0) }))
-        .filter((item) => item.change !== 0)
-    : [];
+  const { scoreChange, newlyMatched, stillMissing, breakdownChanges } = compareChecks(analysis, previous);
 
   return (
     <Card>
@@ -145,7 +131,7 @@ export function JobProgressCard({ analysis }: { analysis: Analysis }) {
               <div className="rounded-xl bg-surface-muted p-4 text-sm">
                 <p className="font-medium">Since your previous check <span className="font-normal text-muted-foreground">({checkName(previous)})</span></p>
                 <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Overall score</dt><dd><Change value={(analysis.overallScore ?? 0) - (previous.overallScore ?? 0)} /></dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Overall score</dt><dd><Change value={scoreChange ?? 0} /></dd></div>
                   {breakdownChanges.map((item) => <div key={item.label} className="flex justify-between gap-3"><dt className="text-muted-foreground">{item.label}</dt><dd><Change value={item.change} /></dd></div>)}
                 </dl>
                 <p className="mt-3 text-muted-foreground">{newlyMatched.length ? "Newly matched:" : "No newly matched keywords."} {newlyMatched.length > 0 && <span className="inline-flex flex-wrap gap-1.5 align-middle">{newlyMatched.map((term) => <Badge key={term} className="border-brand-border bg-accent text-accent-foreground">{term}</Badge>)}</span>}</p>

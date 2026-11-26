@@ -5,33 +5,15 @@ import { AlertTriangle, ArrowLeft, ArrowRight, FileText, Info, Loader2, Sparkles
 import { api, ApiError } from "@/lib/api";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
-import { DEFAULT_BUILDER_LAYOUT, type BuilderArrivalState, type BuilderContent, type BuilderImportPreview } from "@/lib/types";
+import { DEFAULT_BUILDER_LAYOUT, type BuilderArrivalState, type BuilderImportPreview } from "@/lib/types";
 import { galleryTemplates, getTemplateDef, type TemplateKey } from "@/lib/template-registry";
+import { selectedContent } from "@/lib/import-selection";
 import { layoutForTemplate, TemplateThumbnail } from "@/components/template-gallery";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-type ListSection = "experience" | "education" | "skills" | "projects" | "certifications" | "awards" | "languages";
-
-/** Builds the content to save, leaving out the sections and entries the user unticked. */
-function selectedContent(draft: BuilderContent, excluded: Set<string>): BuilderContent {
-  const keep = <T extends { id: string }>(section: ListSection, entries: T[]) =>
-    excluded.has(section) ? [] : entries.filter((entry) => !excluded.has(`${section}:${entry.id}`));
-  return {
-    ...draft,
-    summary: excluded.has("summary") ? "" : draft.summary,
-    experience: keep("experience", draft.experience),
-    education: keep("education", draft.education),
-    skills: keep("skills", draft.skills),
-    projects: keep("projects", draft.projects),
-    certifications: keep("certifications", draft.certifications),
-    awards: keep("awards", draft.awards),
-    languages: keep("languages", draft.languages)
-  };
-}
 
 function joinParts(parts: Array<string | undefined | false>, separator = " · ") {
   return parts.filter(Boolean).join(separator);
