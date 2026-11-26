@@ -68,6 +68,15 @@ enum ResumeCheckJobStatus {
   CANCELLED
 }
 
+enum ApplicationStatus {
+  SAVED
+  APPLIED
+  INTERVIEW
+  OFFER
+  REJECTED
+  WITHDRAWN
+}
+
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -78,13 +87,14 @@ model User {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
-  preferences     UserPreference?
-  refreshTokens   RefreshToken[]
-  resumes         Resume[]
-  resumeChecks    ResumeCheck[]
-  jobDescriptions JobDescription[]
-  analyses        Analysis[]
-  auditEvents     AuditEvent[]
+  preferences       UserPreference?
+  refreshTokens     RefreshToken[]
+  resumes           Resume[]
+  resumeChecks      ResumeCheck[]
+  jobDescriptions   JobDescription[]
+  analyses          Analysis[]
+  auditEvents       AuditEvent[]
+  applicationEvents ApplicationEvent[]
 }
 
 model UserPreference {
@@ -111,23 +121,24 @@ model RefreshToken {
 }
 
 model Resume {
-  id           String           @id @default(cuid())
-  userId       String
-  name         String
-  sourceType   ResumeSourceType @default(BUILDER)
-  contentJson  Json
-  layoutJson   Json?
+  id                    String           @id @default(cuid())
+  userId                String
+  name                  String
+  sourceType            ResumeSourceType @default(BUILDER)
+  contentJson           Json
+  layoutJson            Json?
   resumeHealthCacheJson Json?
-  plainText    String           @db.Text
-  status       ResumeStatus     @default(DRAFT)
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
-  archivedAt   DateTime?
-  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  versions     ResumeVersion[]
-  analyses     Analysis[]
-  resumeChecks ResumeCheck[]
-  files        ResumeFile[]
+  plainText             String           @db.Text
+  status                ResumeStatus     @default(DRAFT)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+  archivedAt            DateTime?
+  user                  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  versions              ResumeVersion[]
+  analyses              Analysis[]
+  resumeChecks          ResumeCheck[]
+  files                 ResumeFile[]
+  sentTo                JobDescription[] @relation("SentResume")
 
   @@index([userId, updatedAt])
   @@index([userId, status])
@@ -152,18 +163,19 @@ model ResumeFile {
 }
 
 model ResumeVersion {
-  id            String        @id @default(cuid())
+  id            String           @id @default(cuid())
   resumeId      String
   versionNumber Int
   label         String?
   contentJson   Json
   layoutJson    Json?
-  plainText     String        @db.Text
-  createdAt     DateTime      @default(now())
+  plainText     String           @db.Text
+  createdAt     DateTime         @default(now())
   createdBy     String?
-  resume        Resume        @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  resume        Resume           @relation(fields: [resumeId], references: [id], onDelete: Cascade)
   analyses      Analysis[]
   resumeChecks  ResumeCheck[]
+  sentTo        JobDescription[] @relation("SentResumeVersion")
 
   @@unique([resumeId, versionNumber])
   @@index([resumeId, createdAt])
@@ -183,7 +195,34 @@ model JobDescription {
   user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   analyses       Analysis[]
 
+  // Application tracking: every saved job is an application that starts at SAVED.
+  applicationStatus   ApplicationStatus  @default(SAVED)
+  statusChangedAt     DateTime           @default(now())
+  appliedAt           DateTime?
+  followUpAt          DateTime?
+  applicationNotes    String?            @db.Text
+  sentResumeId        String?
+  sentResumeVersionId String?
+  sentResume          Resume?            @relation("SentResume", fields: [sentResumeId], references: [id], onDelete: SetNull)
+  sentResumeVersion   ResumeVersion?     @relation("SentResumeVersion", fields: [sentResumeVersionId], references: [id], onDelete: SetNull)
+  applicationEvents   ApplicationEvent[]
+
   @@index([userId, updatedAt])
+  @@index([userId, applicationStatus])
+}
+
+/// A stage change on a job application, shown as the application's timeline.
+model ApplicationEvent {
+  id               String             @id @default(cuid())
+  userId           String
+  jobDescriptionId String
+  fromStatus       ApplicationStatus?
+  toStatus         ApplicationStatus
+  createdAt        DateTime           @default(now())
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobDescription   JobDescription     @relation(fields: [jobDescriptionId], references: [id], onDelete: Cascade)
+
+  @@index([jobDescriptionId, createdAt])
 }
 
 model Analysis {

@@ -1,10 +1,10 @@
-import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { processAnalysis } from "./service";
+import { snapshotVersion } from "../resumeBuilder/versions";
 import { SCORING_VERSION } from "../../services/analysis/scoring";
 import { AppError, asyncHandler } from "../../utils/errors";
 import { assertAiDailyQuota, MAX_AI_WORK_ATTEMPTS, recordAiUsage, reserveAiWork, runMeteredAiCall } from "../aiWork/limits";
@@ -42,50 +42,6 @@ async function getOwnedAnalysis(userId: string, analysisId: string) {
   return analysis;
 }
 
-type CheckedResume = {
-  id: string;
-  sourceType: "BUILDER" | "IMPORTED";
-  contentJson: Prisma.JsonValue;
-  layoutJson: Prisma.JsonValue | null;
-  plainText: string;
-};
-
-/**
- * Returns the resume version a check should use. Uploads are checked as uploaded. A Builder resume is
- * a draft that keeps changing, so when its text differs from the latest saved version dawn saves a new
- * version first; every check is then tied to the exact text that was scored.
- */
-export async function versionToCheck(resume: CheckedResume, jobTitle: string, userId: string) {
-  const latest = await prisma.resumeVersion.findFirst({ where: { resumeId: resume.id }, orderBy: { versionNumber: "desc" } });
-  if (resume.sourceType !== "BUILDER" || (latest && latest.plainText === resume.plainText)) return latest;
-
-  try {
-    return await prisma.$transaction(async (tx) => {
-      const newest = await tx.resumeVersion.findFirst({
-        where: { resumeId: resume.id },
-        orderBy: { versionNumber: "desc" },
-        select: { versionNumber: true }
-      });
-      return tx.resumeVersion.create({
-        data: {
-          resumeId: resume.id,
-          versionNumber: (newest?.versionNumber ?? 0) + 1,
-          label: `Checked against ${jobTitle}`.slice(0, 120),
-          contentJson: resume.contentJson as Prisma.InputJsonValue,
-          layoutJson: (resume.layoutJson ?? Prisma.JsonNull) as Prisma.InputJsonValue,
-          plainText: resume.plainText,
-          createdBy: userId
-        }
-      });
-    });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      throw new AppError(409, "RESUME_VERSION_CONFLICT", "The resume changed while it was being checked. Try again.");
-    }
-    throw error;
-  }
-}
-
 router.post("/", asyncHandler(async (req, res) => {
   const input = createAnalysisSchema.parse(req.body);
   await assertAiDailyQuota(req.userId!);
@@ -101,7 +57,7 @@ router.post("/", asyncHandler(async (req, res) => {
 
   const version = input.resumeVersionId
     ? await prisma.resumeVersion.findFirst({ where: { id: input.resumeVersionId, resumeId: resume.id } })
-    : await versionToCheck(resume, job.title, req.userId!);
+    : await snapshotVersion(resume, `Checked against ${job.title}`, req.userId!);
   if (!version) throw new AppError(400, "RESUME_VERSION_NOT_FOUND", "The resume has no analyzable version.");
 
   const reservation = reserveAiWork();
