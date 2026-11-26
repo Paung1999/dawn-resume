@@ -1,0 +1,37 @@
+import { useEffect, useState } from "react";
+import { scrollBehavior } from "@/lib/motion";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
+import type { BuilderContent, BuilderEducationEntry, BuilderLayout, BuilderResumeIssue } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { makeId, educationEntryError, issueTargetId, fallbackIssueTarget, moveItem } from "@/components/builder-stage-rules";
+import { Field, StageIntro } from "@/components/builder-stage-layout";
+
+export function EducationStage({ content, updateContent, errors, language, focusRequest }: { content: BuilderContent; updateContent: (updater: (current: BuilderContent) => BuilderContent) => void; errors: string[]; language: BuilderLayout["spellcheckLanguage"]; focusRequest: { issue: BuilderResumeIssue; token: number } | null }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  useEffect(() => {
+    const entryId = focusRequest?.issue.location.entryId;
+    if (focusRequest?.issue.location.step === "education" && entryId && editingId !== entryId) setEditingId(entryId);
+  }, [focusRequest, editingId]);
+  useEffect(() => {
+    const issue = focusRequest?.issue;
+    if (issue?.location.step !== "education" || !issue.location.entryId || editingId !== issue.location.entryId) return;
+    const frame = window.requestAnimationFrame(() => {
+      const target = document.getElementById(issueTargetId(issue)) ?? fallbackIssueTarget(issue);
+      target?.focus();
+      target?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusRequest, editingId]);
+  const update = (id: string, patch: Partial<BuilderEducationEntry>) => updateContent((current) => ({ ...current, education: current.education.map((entry) => entry.id === id ? { ...entry, ...patch } : entry) }));
+  const add = () => { const id = makeId("education"); updateContent((current) => ({ ...current, education: [...current.education, { id }] })); setEditingId(id); };
+  const remove = (id: string) => { updateContent((current) => ({ ...current, education: current.education.filter((entry) => entry.id !== id) })); if (editingId === id) setEditingId(null); };
+  const move = (index: number, direction: -1 | 1) => updateContent((current) => ({ ...current, education: moveItem(current.education, index, direction) }));
+
+  return <StageIntro eyebrow="Step 2 of 7" title="What education should employers see?" description="Add degrees, training, or other study that supports the roles you want next." tip="Only the details you save here appear in the document. Prompts about missing details stay in the builder." errors={errors}><div className="space-y-4">{content.education.map((entry, index) => { const error = educationEntryError(entry); const isEditing = editingId === entry.id; return <Card key={entry.id} className="border-border"><CardHeader className="flex-row items-start justify-between gap-4 pb-4"><div className="min-w-0"><Badge className={cn("border-border", error ? "bg-warning-soft text-warning" : "bg-surface-muted text-muted-foreground")}>Education {index + 1}</Badge><CardTitle className="mt-3 truncate text-base">{entry.degree || entry.institution || "New education entry"}</CardTitle><CardDescription className="mt-1">{entry.institution && entry.degree ? `${entry.institution}${entry.location ? ` · ${entry.location}` : ""}` : error || "Add the saved details you want employers to see."}</CardDescription>{error && <p className="mt-2 text-xs text-warning" role="status">Needs attention: {error}</p>}</div><div className="flex shrink-0 gap-1"><Button type="button" size="sm" variant="outline" onClick={() => setEditingId(isEditing ? null : entry.id)} aria-expanded={isEditing}>{isEditing ? <><ChevronUp className="h-4 w-4" /> Hide</> : <><ChevronDown className="h-4 w-4" /> Edit</>}</Button><Button type="button" size="icon" variant="ghost" aria-label="Move education up" onClick={() => move(index, -1)} disabled={index === 0}><ArrowUp className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label="Move education down" onClick={() => move(index, 1)} disabled={index === content.education.length - 1}><ArrowDown className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label="Delete education" onClick={() => remove(entry.id)}><Trash2 className="h-4 w-4 text-danger" /></Button></div></CardHeader>{isEditing && <CardContent className="grid gap-4 border-t pt-5 sm:grid-cols-2"><Field id={`${entry.id}-degree`} label="Degree or qualification"><Input id={`${entry.id}-degree`} value={entry.degree ?? ""} onChange={(event) => update(entry.id, { degree: event.target.value })} placeholder="Bachelor of Science" /></Field><Field id={`${entry.id}-institution`} label="Institution"><Input id={`${entry.id}-institution`} value={entry.institution ?? ""} onChange={(event) => update(entry.id, { institution: event.target.value })} placeholder="University name" /></Field><Field id={`${entry.id}-field`} label="Field of study"><Input id={`${entry.id}-field`} value={entry.fieldOfStudy ?? ""} onChange={(event) => update(entry.id, { fieldOfStudy: event.target.value })} placeholder="Computer science" /></Field><Field id={`${entry.id}-location`} label="Location"><Input id={`${entry.id}-location`} value={entry.location ?? ""} onChange={(event) => update(entry.id, { location: event.target.value })} placeholder="City, country" /></Field><Field id={`${entry.id}-start`} label="Start date"><Input id={`${entry.id}-start`} value={entry.startDate ?? ""} onChange={(event) => update(entry.id, { startDate: event.target.value })} placeholder="2019" /></Field><Field id={`${entry.id}-end`} label="End date"><Input id={`${entry.id}-end`} value={entry.inProgress ? "" : entry.endDate ?? ""} disabled={entry.inProgress} onChange={(event) => update(entry.id, { endDate: event.target.value })} placeholder="2023" /></Field><label className="flex items-center gap-2 text-sm text-subtle sm:col-span-2"><input type="checkbox" checked={entry.inProgress ?? false} onChange={(event) => update(entry.id, { inProgress: event.target.checked })} className="h-4 w-4 rounded border-input text-brand focus:ring-ring" /> This education is in progress</label><div className="space-y-2 sm:col-span-2"><Label htmlFor={`${entry.id}-details`}>Coursework, honors, or description <span className="font-normal text-muted-foreground">(optional)</span></Label><Textarea id={`${entry.id}-details`} className="min-h-24" value={entry.details ?? ""} onChange={(event) => update(entry.id, { details: event.target.value })} placeholder="Relevant coursework, honors, or a short description" spellCheck lang={language} /></div></CardContent>}</Card>; })}<button type="button" onClick={add} className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-input p-5 text-sm font-semibold text-brand transition hover:border-ring hover:bg-accent"><Plus className="h-4 w-4" /> Add another education</button></div></StageIntro>;
+}
