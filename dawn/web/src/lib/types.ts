@@ -364,6 +364,24 @@ export type JobDescription = {
   sentResumeVersion?: { versionNumber: number; label?: string | null } | null;
   /** The best finished check against this job. */
   bestCheck?: { analysisId: string; score: number } | null;
+  coverLetter?: { id: string; updatedAt: string } | null;
+};
+
+export type CoverLetter = { id: string; body: string; resumeId?: string | null; updatedAt: string };
+
+/** Name, contact line, and look at the top of a cover letter, taken from the resume it's based on. */
+export type CoverLetterSender = {
+  name: string;
+  contactLine: string;
+  typographyKey: string;
+  accentColor: string;
+};
+
+export type CoverLetterDraft = {
+  body: string;
+  source: "provider" | "deterministic" | "deterministic-fallback";
+  removedSentences: number;
+  notice?: string;
 };
 
 export type ApplicationEvent = {

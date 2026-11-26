@@ -16,6 +16,8 @@ import { ResumeBuilderPage } from "@/pages/resume-builder";
 import { ResumeBuilderStartPage } from "@/pages/resume-builder-start";
 import { ResumeImportPage } from "@/pages/resume-import";
 import { ResumeTailorPage } from "@/pages/resume-tailor";
+import { CoverLetterPage } from "@/pages/cover-letter";
+import { CoverLetterPrintPage } from "@/pages/cover-letter-print";
 import { ResumePrintPage } from "@/pages/resume-print";
 
 function ProtectedRoute() {
@@ -36,6 +38,7 @@ export function App() {
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route path="/print/resume/:resumeId" element={<ResumePrintPage />} />
+      <Route path="/print/cover-letter/:jobId" element={<CoverLetterPrintPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/app" element={<DashboardPage />} />
@@ -43,6 +46,7 @@ export function App() {
           <Route path="/app/resumes/import/:sourceResumeId" element={<ResumeImportPage />} />
           <Route path="/app/resumes/:resumeId/build/:stage" element={<ResumeBuilderPage />} />
           <Route path="/app/jobs" element={<JobsPage />} />
+          <Route path="/app/jobs/:jobId/cover-letter" element={<CoverLetterPage />} />
           <Route path="/app/check" element={<CheckPage />} />
           <Route path="/app/checker" element={<ResumeCheckerPage />} />
           <Route path="/app/checker/:resumeCheckId" element={<ResumeCheckReportPage />} />

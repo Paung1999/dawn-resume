@@ -1,4 +1,7 @@
 import type {
+  CoverLetter,
+  CoverLetterDraft,
+  CoverLetterSender,
   ApplicationEvent,
   ApplicationUpdate,
   UserPreferences,
@@ -345,6 +348,33 @@ export const api = {
 
   deleteJob: (id: string) =>
     request<void>("/v1/jobs/" + id, { method: "DELETE" }),
+
+  getCoverLetter: (jobId: string) =>
+    request<{ letter: CoverLetter | null; job: { id: string; title: string; company?: string | null }; suggestedResumeId: string | null }>("/v1/cover-letters/" + jobId),
+
+  getCoverLetterSender: (jobId: string, resumeId: string) =>
+    request<{ sender: CoverLetterSender }>(`/v1/cover-letters/${jobId}/sender?resumeId=${encodeURIComponent(resumeId)}`).then((data) => data.sender),
+
+  draftCoverLetter: (jobId: string, resumeId: string) =>
+    request<CoverLetterDraft>("/v1/cover-letters/" + jobId + "/draft", { method: "POST", body: JSON.stringify({ resumeId }) }),
+
+  saveCoverLetter: (jobId: string, input: { body: string; resumeId?: string | null }) =>
+    request<{ letter: CoverLetter }>("/v1/cover-letters/" + jobId, { method: "PUT", body: JSON.stringify(input) }).then((data) => data.letter),
+
+  deleteCoverLetter: (jobId: string) =>
+    request<void>("/v1/cover-letters/" + jobId, { method: "DELETE" }),
+
+  exportCoverLetterPdf: (jobId: string) =>
+    requestBlob("/v1/cover-letters/" + jobId + "/export/pdf", { method: "POST" }),
+
+  getCoverLetterPrintData: async (jobId: string, token: string) => {
+    const response = await fetch(`${API_URL}/v1/cover-letters/${encodeURIComponent(jobId)}/print-data?token=${encodeURIComponent(token)}`, {
+      headers: { accept: "application/json" },
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error("This print link is invalid or has expired.");
+    return await response.json() as { body: string; date: string; job: { title: string; company?: string | null }; sender: CoverLetterSender };
+  },
 
   getJob: (id: string) =>
     request<{ job: JobDescription; events: ApplicationEvent[] }>("/v1/jobs/" + id),
