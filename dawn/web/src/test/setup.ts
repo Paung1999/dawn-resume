@@ -22,6 +22,12 @@ for (const name of ["localStorage", "sessionStorage"] as const) {
   }
 }
 
+// The simulated browser has <dialog> but not its modal methods, which the confirm dialog uses.
+if (typeof HTMLDialogElement.prototype.showModal !== "function") {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) { this.setAttribute("open", ""); };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) { this.removeAttribute("open"); };
+}
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
