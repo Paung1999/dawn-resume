@@ -95,6 +95,7 @@ model User {
   analyses          Analysis[]
   auditEvents       AuditEvent[]
   applicationEvents ApplicationEvent[]
+  coverLetters      CoverLetter[]
 }
 
 model UserPreference {
@@ -139,6 +140,7 @@ model Resume {
   resumeChecks          ResumeCheck[]
   files                 ResumeFile[]
   sentTo                JobDescription[] @relation("SentResume")
+  coverLetters          CoverLetter[]
 
   @@index([userId, updatedAt])
   @@index([userId, status])
@@ -206,9 +208,26 @@ model JobDescription {
   sentResume          Resume?            @relation("SentResume", fields: [sentResumeId], references: [id], onDelete: SetNull)
   sentResumeVersion   ResumeVersion?     @relation("SentResumeVersion", fields: [sentResumeVersionId], references: [id], onDelete: SetNull)
   applicationEvents   ApplicationEvent[]
+  coverLetter         CoverLetter?
 
   @@index([userId, updatedAt])
   @@index([userId, applicationStatus])
+}
+
+/// The cover letter for one job application. The text is plain, with blank lines between paragraphs.
+model CoverLetter {
+  id               String         @id @default(cuid())
+  userId           String
+  jobDescriptionId String         @unique
+  resumeId         String?
+  body             String         @db.Text
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobDescription   JobDescription @relation(fields: [jobDescriptionId], references: [id], onDelete: Cascade)
+  resume           Resume?        @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+
+  @@index([userId, updatedAt])
 }
 
 /// A stage change on a job application, shown as the application's timeline.
