@@ -341,6 +341,8 @@ export type ResumeVersion = {
   createdBy?: string | null;
 };
 
+export type ApplicationStatus = "SAVED" | "APPLIED" | "INTERVIEW" | "OFFER" | "REJECTED" | "WITHDRAWN";
+
 export type JobDescription = {
   id: string;
   userId: string;
@@ -351,6 +353,32 @@ export type JobDescription = {
   metadataJson?: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
+  // Application tracking. Dates are stored as midnight UTC; use the first 10 characters as the date.
+  applicationStatus: ApplicationStatus;
+  statusChangedAt: string;
+  appliedAt?: string | null;
+  followUpAt?: string | null;
+  applicationNotes?: string | null;
+  sentResumeId?: string | null;
+  sentResume?: { id: string; name: string; sourceType: "BUILDER" | "IMPORTED" } | null;
+  sentResumeVersion?: { versionNumber: number; label?: string | null } | null;
+  /** The best finished check against this job. */
+  bestCheck?: { analysisId: string; score: number } | null;
+};
+
+export type ApplicationEvent = {
+  id: string;
+  fromStatus?: ApplicationStatus | null;
+  toStatus: ApplicationStatus;
+  createdAt: string;
+};
+
+export type ApplicationUpdate = {
+  status?: ApplicationStatus;
+  appliedAt?: string | null;
+  followUpAt?: string | null;
+  notes?: string | null;
+  sentResumeId?: string | null;
 };
 
 export type Recommendation = {

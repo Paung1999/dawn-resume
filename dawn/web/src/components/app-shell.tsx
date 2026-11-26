@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const links = [
   { to: "/app", label: "Overview", icon: Gauge, end: true },
-  { to: "/app/jobs", label: "Job descriptions", icon: BriefcaseBusiness },
+  { to: "/app/jobs", label: "Applications", icon: BriefcaseBusiness },
   { to: "/app/check", label: "ATS Checker", icon: Radar },
   { to: "/app/checker", label: "Resume Checker", icon: FileSearch },
   { to: "/app/resumes/new", label: "Resume Builder", icon: FilePenLine },

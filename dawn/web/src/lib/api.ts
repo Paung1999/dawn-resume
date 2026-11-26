@@ -1,4 +1,6 @@
 import type {
+  ApplicationEvent,
+  ApplicationUpdate,
   UserPreferences,
   BuilderImportPreview,
   TailorSuggestions,
@@ -343,6 +345,15 @@ export const api = {
 
   deleteJob: (id: string) =>
     request<void>("/v1/jobs/" + id, { method: "DELETE" }),
+
+  getJob: (id: string) =>
+    request<{ job: JobDescription; events: ApplicationEvent[] }>("/v1/jobs/" + id),
+
+  updateApplication: (id: string, input: ApplicationUpdate) =>
+    request<{ job: JobDescription }>("/v1/jobs/" + id + "/application", {
+      method: "PATCH",
+      body: JSON.stringify(input)
+    }).then((data) => data.job),
 
   deleteBuilderResume: (id: string) =>
     request<void>("/v1/resumes/" + id, { method: "DELETE" }),
