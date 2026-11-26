@@ -162,7 +162,8 @@ describe("listing and viewing applications", () => {
     expect(mocks.jobDescription.findMany).toHaveBeenCalledWith(expect.objectContaining({
       include: {
         sentResume: { select: { id: true, name: true, sourceType: true } },
-        sentResumeVersion: { select: { versionNumber: true, label: true } }
+        sentResumeVersion: { select: { versionNumber: true, label: true } },
+        coverLetter: { select: { id: true, updatedAt: true } }
       }
     }));
     expect(mocks.analysis.findMany).toHaveBeenCalledWith(expect.objectContaining({

@@ -10,6 +10,7 @@ import { resumeBuilderRouter } from "./modules/resumeBuilder/routes";
 import { jobRouter } from "./modules/jobs/routes";
 import { analysisRouter } from "./modules/analyses/routes";
 import { resumeCheckRouter } from "./modules/resumeChecks/routes";
+import { coverLetterRouter } from "./modules/coverLetters/routes";
 import { isAllowedWebOrigin } from "./security/csrf";
 
 export const app = express();
@@ -39,6 +40,7 @@ app.use("/v1/resume-sources", resumeSourceRouter);
 app.use("/v1/jobs", jobRouter);
 app.use("/v1/analyses", analysisRouter);
 app.use("/v1/resume-checks", resumeCheckRouter);
+app.use("/v1/cover-letters", coverLetterRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

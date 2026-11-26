@@ -30,7 +30,8 @@ async function getOwnedJob(userId: string, jobId: string) {
 // Application details shown with every job.
 const applicationInclude = {
   sentResume: { select: { id: true, name: true, sourceType: true } },
-  sentResumeVersion: { select: { versionNumber: true, label: true } }
+  sentResumeVersion: { select: { versionNumber: true, label: true } },
+  coverLetter: { select: { id: true, updatedAt: true } }
 } satisfies Prisma.JobDescriptionInclude;
 
 /** The highest-scoring finished check for each job, so the list can show and link the best match. */
