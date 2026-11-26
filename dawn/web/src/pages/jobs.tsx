@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing, BriefcaseBusiness, Check, ChevronDown, Loader2, Plus, Radar, Trash2 } from "lucide-react";
+import { BellRing, BriefcaseBusiness, Check, ChevronDown, FileText, Loader2, PenLine, Plus, Radar, Trash2 } from "lucide-react";
 import { usePageTitle } from "@/lib/use-page-title";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -105,6 +105,7 @@ function ApplicationDetails({ job, uploads, builderResumes, promptForResume, onS
         {save.isSuccess && <p role="status" className="flex items-center gap-2 text-sm text-brand"><Check className="h-4 w-4" aria-hidden="true" />Saved.</p>}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" size="sm" disabled={save.isPending}>{save.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving...</> : "Save details"}</Button>
+          <Link to={`/app/jobs/${encodeURIComponent(job.id)}/cover-letter`} className={buttonVariants({ variant: "outline", size: "sm" })}><PenLine className="h-4 w-4" /> {job.coverLetter ? "Edit cover letter" : "Write cover letter"}</Link>
           <Link to={`/app/check?jobId=${encodeURIComponent(job.id)}`} className={buttonVariants({ variant: "outline", size: "sm" })}><Radar className="h-4 w-4" /> Check a resume against this job</Link>
           <Button type="button" variant="ghost" size="sm" className="ml-auto text-muted-foreground hover:bg-danger-soft hover:text-danger" onClick={onRemove}><Trash2 className="h-4 w-4" /> Remove</Button>
         </div>
@@ -184,6 +185,7 @@ function ApplicationRow({ job, uploads, builderResumes, onRemove }: {
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
             {details.length > 0 ? <span>{details.join(" · ")}</span> : <span>Not applied yet</span>}
             <FollowUpBadge job={job} />
+            {job.coverLetter && <Link to={`/app/jobs/${encodeURIComponent(job.id)}/cover-letter`} className="inline-flex items-center rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground"><FileText className="mr-1 h-3 w-3" aria-hidden="true" />Cover letter</Link>}
           </div>
           {changeStage.error && <p role="alert" className="mt-2 text-sm text-danger">{changeStage.error instanceof ApiError ? changeStage.error.message : "Could not change the stage."}</p>}
           <button
