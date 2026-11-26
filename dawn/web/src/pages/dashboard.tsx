@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
 import { DashboardResumes } from "@/components/dashboard-resumes";
+import { DashboardApplications } from "@/components/dashboard-applications";
 
 export function DashboardPage() {
   usePageTitle("Overview");
@@ -51,6 +52,8 @@ export function DashboardPage() {
 
       {/* minmax(0,1fr) stops long truncated names from widening the column past the screen. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <DashboardApplications />
+
         <DashboardResumes />
 
         <Card>
