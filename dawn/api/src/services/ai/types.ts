@@ -199,6 +199,22 @@ export const aiKeywordBulletsSchema = z.object({
 
 export type AiKeywordBullets = z.infer<typeof aiKeywordBulletsSchema>;
 
+// Cover letters: the AI writes the body paragraphs only. The caller grounds every sentence.
+export type CoverLetterInput = {
+  resumeText: string;
+  jobTitle: string;
+  company?: string;
+  jobText: string;
+  /** Job keywords the resume already contains. */
+  matchedKeywords: string[];
+};
+
+export const aiCoverLetterSchema = z.object({
+  paragraphs: z.array(z.string()).max(8).nullish().transform((value) => value ?? [])
+});
+
+export type AiCoverLetter = z.infer<typeof aiCoverLetterSchema>;
+
 export type BuilderAssistanceInput = {
   resumeText: string;
   personName?: string;
@@ -224,4 +240,6 @@ export interface ResumeAiProvider {
   structureResumeImport(input: ResumeImportInput): Promise<AiResumeImport>;
   /** Rewords existing bullets to use the job's terms. Results are grounded by the caller. */
   suggestKeywordBullets(input: KeywordBulletsInput): Promise<AiKeywordBullets>;
+  /** Drafts cover letter body paragraphs. Every sentence is grounded by the caller. */
+  draftCoverLetter(input: CoverLetterInput): Promise<AiCoverLetter>;
 }

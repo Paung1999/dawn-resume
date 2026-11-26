@@ -9,6 +9,8 @@ import {
   aiResumeHealthResultSchema,
   aiResumeImportSchema,
   aiKeywordBulletsSchema,
+  aiCoverLetterSchema,
+  type CoverLetterInput,
   type ResumeImportInput,
   type KeywordBulletsInput,
   type BuilderAssistanceInput,
@@ -304,6 +306,32 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
     // Parsed directly: this schema turns nulls into undefined, so its output type differs from its input type.
     const parsed = aiResumeImportSchema.safeParse(output);
     if (!parsed.success) throw new AppError(502, "AI_INVALID_OUTPUT", "The AI provider returned an invalid resume structure.");
+    return parsed.data;
+  }
+
+  async draftCoverLetter(input: CoverLetterInput) {
+    const output = await this.complete(
+      [
+        "You are dawn's cover letter assistant.",
+        "Write the body of a short cover letter: 3 or 4 paragraphs, each 1 to 3 sentences, in plain text.",
+        "Do not include a greeting, a sign-off, a date, an address, or the person's name.",
+        "Use only facts written in the resume: its roles, employers, skills, education, and results, with their exact numbers.",
+        "Never add numbers, tools, software, employers, clients, schools, certifications, or achievements that are not in the resume.",
+        "You may name the job title and the company. Do not claim experience with anything the job asks for unless the resume shows it.",
+        "Write in the first person, specific and plain. Avoid filler such as passionate, results-driven, dynamic, or synergy. No placeholders.",
+        "Return only JSON matching the requested schema."
+      ].join(" "),
+      JSON.stringify({
+        resume: input.resumeText.slice(0, 20000),
+        jobTitle: input.jobTitle,
+        company: input.company,
+        jobDescription: input.jobText.slice(0, 12000),
+        keywordsTheResumeAlreadyShows: input.matchedKeywords,
+        outputSchema: { paragraphs: ["string"] }
+      })
+    );
+    const parsed = aiCoverLetterSchema.safeParse(output);
+    if (!parsed.success) throw new AppError(502, "AI_INVALID_OUTPUT", "The AI provider returned an invalid cover letter.");
     return parsed.data;
   }
 

@@ -6,6 +6,8 @@ import {
   type ResumeImportInput,
   type AiKeywordBullets,
   type KeywordBulletsInput,
+  type AiCoverLetter,
+  type CoverLetterInput,
   type BuilderAssistanceInput,
   type BuilderExperienceAssistanceInput,
   type AnalysisInput,
@@ -208,6 +210,11 @@ export class MockResumeAiProvider implements ResumeAiProvider {
   async structureResumeImport(_input: ResumeImportInput): Promise<AiResumeImport> {
     // The fixture structures nothing, so every section falls back to dawn's rule-based reading.
     return aiResumeImportSchema.parse({});
+  }
+
+  async draftCoverLetter(_input: CoverLetterInput): Promise<AiCoverLetter> {
+    // The fixture writes nothing, so dawn's template letter is used.
+    return { paragraphs: [] };
   }
 
   async suggestKeywordBullets(_input: KeywordBulletsInput): Promise<AiKeywordBullets> {
