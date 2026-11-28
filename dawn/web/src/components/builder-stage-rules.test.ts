@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  bulletNeedsDetails, completionPercent, emailError, moveItem, phoneError, stageComplete, stageHasContent, urlError, validStage, validateStage
+  bulletNeedsDetails, completionPercent, emailError, experienceSuggestionRequest, moveItem, phoneError, stageComplete, stageHasContent, urlError, validStage, validateStage
 } from "@/components/builder-stage-rules";
 import type { BuilderContent } from "@/lib/types";
 
@@ -110,5 +110,14 @@ describe("moving entries", () => {
     expect(moveItem(["a", "b", "c"], 1, 1)).toEqual(["a", "c", "b"]);
     expect(moveItem(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);
     expect(moveItem(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("AI bullet request", () => {
+  it("sends the role details and written bullets, leaving blanks out", () => {
+    expect(experienceSuggestionRequest({ id: "e1", title: " Accountant ", employer: "abc", employmentType: "", current: true, bullets: ["Reconciled bank accounts", "  ", ""] }))
+      .toEqual({ jobTitle: "Accountant", employer: "abc", employmentType: undefined, current: true, bullets: ["Reconciled bank accounts"] });
+    expect(experienceSuggestionRequest({ id: "e2", bullets: [] }))
+      .toEqual({ jobTitle: undefined, employer: undefined, employmentType: undefined, current: undefined, bullets: undefined });
   });
 });

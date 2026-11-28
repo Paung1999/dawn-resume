@@ -277,23 +277,37 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
   }
 
   async suggestBuilderExperience(input: BuilderExperienceAssistanceInput) {
-    const jobTitle = input.jobTitle?.trim().slice(0, 60) || "unspecified position";
-    const employer = input.employer?.trim().slice(0, 60) || "unspecified employer";
+    const jobTitle = input.jobTitle?.trim().slice(0, 120) || undefined;
+    const employer = input.employer?.trim().slice(0, 120) || undefined;
     const output = await this.complete(
       [
         "You are dawn's resume-building assistant.",
-        "Suggest up to five adaptable achievement bullet drafts for the single supplied experience entry.",
-        "Use only its job title and employer as context; no resume or other experience data is provided or may be assumed.",
-        "Do not repeat or insert the employer, job title, location, or dates in bullet text.",
-        "Write concise, natural resume bullets with varied openings. Avoid generic AI phrasing.",
-        "Do not claim specific duties, tools, metrics, or outcomes that were not supplied.",
-        "Never use bracketed or braced placeholders, XX%, TBD, or lorem. If there is not enough factual context for a truthful bullet, return no suggestion for it.",
-        "Every suggestion requires user review. Return only JSON matching the requested schema."
+        "Suggest three to five achievement bullet drafts for the supplied experience entry. The user reviews each one and adds only the ones that are true for them.",
+        "Base each bullet on work that people with this job title commonly do, shaped by the industry, experience level, employment type, and anything relevant in the supplied resume.",
+        "Prefer duties that match skills or tools already named in the resume. Do not repeat or closely reword the entry's existing bullets.",
+        "Start each bullet with a strong action verb written in the entry's tense (past or present). Vary the openings and keep each bullet to one sentence.",
+        "Do not invent numbers, percentages, money amounts, team sizes, tool or software names, client names, or outcomes that are not in the supplied resume.",
+        "Do not insert the employer, job title, location, or dates in bullet text, and do not use personal pronouns.",
+        "Never use bracketed or braced placeholders, XX%, TBD, or lorem.",
+        "In each rationale, say briefly what the user should confirm before adding it.",
+        "Return an empty suggestions list only when no job title is supplied. Return only JSON matching the requested schema."
       ].join(" "),
-      JSON.stringify({ experienceEntry: { jobTitle, employer }, outputSchema: {
-        suggestions: [{ text: "20-280 character bullet draft", rationale: "why it may fit and what to verify" }],
-        summary: "short review reminder"
-      } })
+      JSON.stringify({
+        experienceEntry: {
+          jobTitle,
+          employer,
+          employmentType: input.employmentType || undefined,
+          tense: input.current ? "present" : "past",
+          existingBullets: input.existingBullets?.length ? input.existingBullets : undefined
+        },
+        industry: input.industry,
+        experienceLevel: input.experienceLevel,
+        resume: input.resumeText,
+        outputSchema: {
+          suggestions: [{ text: "20-280 character bullet draft", rationale: "short note on what to confirm" }],
+          summary: "one short sentence reminding the user to keep only bullets that describe their own work"
+        }
+      })
     );
     return parseProviderOutput(aiBuilderExperienceSuggestionsSchema, output, "The AI provider returned invalid experience suggestions.");
   }

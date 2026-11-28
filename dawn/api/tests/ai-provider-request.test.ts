@@ -75,4 +75,32 @@ describe("OpenAI-compatible provider requests", () => {
       code: "AI_REQUEST_TOO_LARGE"
     });
   });
+
+  it("sends the experience entry with resume context and asks for role-typical bullets", async () => {
+    fetchMock.mockResolvedValueOnce(answer(JSON.stringify({
+      suggestions: [{ text: "Prepared monthly financial statements for review.", rationale: "Confirm you prepared these." }],
+      summary: "Keep only bullets that describe your own work."
+    })));
+
+    const result = await new OpenAiCompatibleProvider().suggestBuilderExperience({
+      jobTitle: "Accountant",
+      employer: "abc",
+      current: false,
+      existingBullets: ["Reconciled bank accounts."],
+      resumeText: "Skills: Xero",
+      industry: "Banking",
+      experienceLevel: "Mid"
+    });
+
+    const [system, user] = sentBody().messages.map((message: { content: string }) => message.content);
+    expect(system).toContain("commonly do");
+    expect(system).not.toContain("return no suggestion");
+    expect(JSON.parse(user)).toMatchObject({
+      experienceEntry: { jobTitle: "Accountant", employer: "abc", tense: "past", existingBullets: ["Reconciled bank accounts."] },
+      industry: "Banking",
+      experienceLevel: "Mid",
+      resume: "Skills: Xero"
+    });
+    expect(result.suggestions).toHaveLength(1);
+  });
 });

@@ -227,6 +227,16 @@ export type BuilderAssistanceInput = {
 export type BuilderExperienceAssistanceInput = {
   jobTitle?: string;
   employer?: string;
+  employmentType?: string;
+  /** True when the person still works in this role, so bullets can use the present tense. */
+  current?: boolean;
+  /** Bullets already written for this entry. Suggestions must not repeat them. */
+  existingBullets?: string[];
+  /** The rest of the resume, for grounding details such as skills and tools. */
+  resumeText?: string;
+  industry?: string;
+  /** From the user's career preferences, e.g. "Senior". Context only, not a claim about the user. */
+  experienceLevel?: string;
 };
 
 export interface ResumeAiProvider {

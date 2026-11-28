@@ -124,11 +124,15 @@ export function normalizeBuilderSummarySuggestions(
 export function normalizeBuilderExperienceSuggestions(output: unknown, input: BuilderExperienceAssistanceInput = {}): AiBuilderExperienceSuggestions {
   try {
     const parsed = aiBuilderExperienceSuggestionsSchema.parse(output);
-    const content = suggestionContent({ experience: [{ id: "ai-experience", title: input.jobTitle, employer: input.employer, current: true, bullets: parsed.suggestions.map(({ text }) => text) }] });
+    const existingBullets = (input.existingBullets ?? []).filter((bullet) => bullet.trim());
+    // Existing bullets go first so a suggestion that repeats one is reported as the duplicate.
+    const content = suggestionContent({ experience: [{ id: "ai-experience", title: input.jobTitle, employer: input.employer, current: true, bullets: [...existingBullets, ...parsed.suggestions.map(({ text }) => text)] }] });
     const rejectedIndexes = new Set(validateResume(content)
       .filter((issue) => issue.location.field.startsWith("bullets["))
-      .map((issue) => Number(issue.location.field.match(/\[(\d+)\]/)?.[1])));
+      .map((issue) => Number(issue.location.field.match(/\[(\d+)\]/)?.[1]) - existingBullets.length));
+    const known = new Set(numberTokens([input.resumeText, input.jobTitle, input.employer, input.employmentType, ...existingBullets].filter(Boolean).join(" ")));
     const suggestions = parsed.suggestions.filter(({ text }, index) => !rejectedIndexes.has(index)
+      && numberTokens(text).every((token) => known.has(token))
       && passesResumeValidation(suggestionContent({ experience: [{ id: "ai-experience", title: input.jobTitle, employer: input.employer, current: true, bullets: [text] }] })));
     return { ...parsed, suggestions, reviewRequired: true };
   } catch (error) {

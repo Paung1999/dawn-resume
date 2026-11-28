@@ -73,6 +73,18 @@ export function experienceEntryError(entry: BuilderExperienceEntry): string | un
   return undefined;
 }
 
+/** The entry details sent with an AI bullet request: what the role is, and the bullets it already has. */
+export function experienceSuggestionRequest(entry: BuilderExperienceEntry) {
+  const bullets = (entry.bullets ?? []).map((bullet) => bullet.trim()).filter(Boolean);
+  return {
+    jobTitle: entry.title?.trim() || undefined,
+    employer: entry.employer?.trim() || undefined,
+    employmentType: entry.employmentType?.trim() || undefined,
+    current: entry.current || undefined,
+    bullets: bullets.length ? bullets : undefined
+  };
+}
+
 export function validateStage(stage: StageKey, content: BuilderContent) {
   if (stage === "heading") {
     const errors = [

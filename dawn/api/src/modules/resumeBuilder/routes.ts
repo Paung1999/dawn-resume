@@ -11,7 +11,7 @@ import { buildPreviewSections, renderResumePlainText } from "./document";
 import { renderBuilderResumePdf } from "./pdf";
 import { normalizeBuilderSkillSuggestions, normalizeBuilderSummarySuggestions, normalizeBuilderExperienceSuggestions } from "./assistance";
 import { aiProvider } from "../../services/ai";
-import type { BuilderAssistanceInput } from "../../services/ai/types";
+import type { BuilderAssistanceInput, BuilderExperienceAssistanceInput } from "../../services/ai/types";
 import { withAiFallback } from "../../services/ai/fallback";
 import { MockResumeAiProvider } from "../../services/ai/mockProvider";
 import { assertSpellcheckRateLimit } from "./spellcheckRateLimit";
@@ -94,7 +94,10 @@ const builderAssistanceSchema = z.object({
 
 const builderExperienceAssistanceSchema = z.object({
   jobTitle: z.string().trim().max(120).optional(),
-  employer: z.string().trim().max(120).optional()
+  employer: z.string().trim().max(120).optional(),
+  employmentType: z.string().trim().max(80).optional(),
+  current: z.boolean().optional(),
+  bullets: z.array(z.string().trim().max(500)).max(30).optional()
 }).strict();
 
 const validateResumeRequestSchema = z.object({ content: resumeContentSchema }).strict();
@@ -403,7 +406,17 @@ router.post("/:resumeId/ai/summary-suggestions", asyncHandler(async (req, res) =
 
 router.post("/:resumeId/ai/experience-suggestions", asyncHandler(async (req, res) => {
   const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
-  const assistanceInput = builderExperienceAssistanceSchema.parse(req.body ?? {});
+  const { bullets, ...entry } = builderExperienceAssistanceSchema.parse(req.body ?? {});
+  const { content } = parseStoredResume(resume);
+  // Same resume and career-preference context the skill and summary suggestions get.
+  const { resumeText, industry, experienceLevel } = await assistanceInputFor(req.userId!, content, {});
+  const assistanceInput: BuilderExperienceAssistanceInput = {
+    ...entry,
+    existingBullets: (bullets ?? []).filter(Boolean),
+    resumeText,
+    industry,
+    experienceLevel
+  };
   const response = await withBuilderFallback(
     "experience-suggestions",
     req.id,

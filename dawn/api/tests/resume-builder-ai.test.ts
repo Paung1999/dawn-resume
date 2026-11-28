@@ -94,6 +94,28 @@ describe("resume builder AI assistance", () => {
     ]);
   });
 
+  it("keeps role-typical experience suggestions but drops repeats of existing bullets and unsupported numbers", () => {
+    const result = normalizeBuilderExperienceSuggestions({
+      summary: "Keep only bullets that describe your own work.",
+      suggestions: [
+        { text: "Prepared monthly financial statements and supporting schedules.", rationale: "Confirm you prepared these." },
+        { text: "Reconciled bank and ledger accounts each month.", rationale: "Repeats an existing bullet." },
+        { text: "Cut month-end close time by 30% through new checklists.", rationale: "Invented metric." },
+        { text: "Recorded invoices for 12 entities in Xero.", rationale: "Supported by the resume." }
+      ]
+    }, {
+      jobTitle: "Accountant",
+      employer: "abc",
+      existingBullets: ["Reconciled bank and ledger accounts every month."],
+      resumeText: "Skills: Xero, IFRS. Managed books for 12 entities."
+    });
+
+    expect(result.suggestions.map((suggestion) => suggestion.text)).toEqual([
+      "Prepared monthly financial statements and supporting schedules.",
+      "Recorded invoices for 12 entities in Xero."
+    ]);
+  });
+
   it("maps malformed provider output to a safe AI error", () => {
     expect(() => normalizeBuilderSummarySuggestions({ drafts: [{ text: "too short" }] }, input))
       .toThrow("invalid summary suggestions");

@@ -298,7 +298,7 @@ export const api = {
       body: JSON.stringify(input)
     }),
 
-  getBuilderExperienceSuggestions: (id: string, input: { jobTitle?: string; employer?: string } = {}) =>
+  getBuilderExperienceSuggestions: (id: string, input: { jobTitle?: string; employer?: string; employmentType?: string; current?: boolean; bullets?: string[] } = {}) =>
     request<BuilderExperienceSuggestions>("/v1/resumes/" + id + "/ai/experience-suggestions", {
       method: "POST",
       body: JSON.stringify(input)
