@@ -1,79 +1,120 @@
-# dawn ATS Checker Feature Specification
+# dawn ATS Checker
 
-Status: Draft
+Status: Implemented (job-match scoring v2)
+Feature type: Resume-to-job match check
+Related features: [Resume Builder](resume-builder.md), [Resume Checker](resume-checker.md), [Applications](applications-and-cover-letters.md)
 
-## Purpose
+## 1. Purpose
 
-The ATS Checker evaluates an existing resume against a job description. It is an upload-and-analysis feature, not the resume creation editor.
+The ATS Checker scores how well one resume matches one job description and explains the score. It works with uploaded resumes and Builder resumes. For a general health check without a job, use the [Resume Checker](resume-checker.md).
 
-## Primary flow
+The score is advice, not a prediction of how any employer's ATS will behave.
 
-1. User chooses **ATS Checker**.
-2. User uploads a PDF, DOCX, or TXT resume.
-3. The API validates the file, stores the original securely, extracts text and basic structure, and creates an analysis-ready snapshot.
-4. The web app displays the uploaded resume in a preview panel before analysis. The extracted text or parsing warnings must be visible when the source file cannot be rendered reliably.
-5. User adds a job description by pasting text, uploading a text-readable file, or selecting an existing job description.
-6. User starts the check.
-7. The API runs deterministic ATS checks and the AI analysis asynchronously.
-8. The report displays the score, evidence, findings, and recommendations.
+## 2. Flow
 
-## Resume upload requirements
+1. The user opens **ATS Checker** (`/app/check`).
+2. They choose a resume. Saved resumes are grouped as **Uploaded** and **Built in dawn**, or they upload a new PDF, DOCX, or TXT file. A preview shows the resume before the check.
+3. They choose a saved job from **Applications** or paste a new job description, which is saved as a job.
+4. **Check my resume** starts a background check and opens the report, which updates as the check runs.
 
-- Accept PDF, DOCX, and TXT in the first release unless a confirmed product decision narrows this list.
-- Validate MIME type, extension, file size, page count where applicable, and extractable text.
-- Preserve the original file and never overwrite it with an AI-generated version.
-- Show filename, file type, page count when available, extraction status, and parsing warnings.
-- Let the user replace or remove an uploaded file before starting a check.
-- Store extracted text and structured extraction separately from the source file.
-- Never execute or trust content from an uploaded file as instructions.
+The Builder's **Check against a job** opens this page with the Builder resume already selected. `/app/check?resumeId=…&jobId=…` preselects both.
 
-## Preview requirements
+### 2.1 Uploads
 
-- Show a faithful PDF preview when the uploaded file is a PDF.
-- Show a page-like document preview or extracted-text preview for DOCX/TXT.
-- Make it clear whether the user is viewing the original file or extracted text.
-- Highlight missing text, unsupported layout, unreadable symbols, and likely parsing-order problems.
-- The user must be able to continue to analysis only after the upload has reached a valid ready state.
+- PDF, DOCX, and TXT are accepted, up to `MAX_UPLOAD_BYTES` (10 MB by default) and `MAX_RESUME_PAGES` (10 by default). Uploads are limited to 10 per user per hour.
+- The original file is stored and never changed. Extracted text is stored separately.
+- PDFs are read by position on the page, so a sidebar, a two-column layout, or right-aligned dates come out in reading order.
+- Uploaded text is treated as data, never as instructions to the AI.
 
-## Analysis output
+### 2.2 Builder resumes
 
-The report must include:
+A check is always tied to an immutable resume version. For a Builder resume, dawn saves a new version labelled "Checked against <job title>" when the draft differs from its latest saved version. Empty drafts are rejected.
 
-- Overall score from 0–100.
-- Keyword alignment, skills/evidence, experience alignment, clarity/achievements, structure/readability, and job coverage sub-scores.
-- Matched keywords with the resume evidence that matched them.
-- Missing or weakly supported keywords, clearly distinguished from suggestions.
-- Section detection results and missing/weak sections.
-- Formatting and ATS-readability findings.
-- Prioritized recommendations with severity, affected section, explanation, and suggested next action.
-- A clear distinction between facts extracted from the resume and AI-generated advice.
+## 3. Scoring (v2)
 
-The score must combine deterministic checks with AI-assisted extraction and recommendations. AI must not invent experience, education, skills, dates, employers, metrics, or achievements.
+Every check stores its `scoringVersion`, so older reports stay explainable.
 
-## States and failure handling
+### 3.1 Reading the job
 
-- `idle`: no resume selected.
-- `uploading`: source file is being uploaded.
-- `extracting`: text/structure extraction is running.
-- `ready`: preview and extracted content are available.
-- `queued`, `processing`, `completed`, `failed`, `cancelled`: analysis lifecycle.
-- Allow retry for transient extraction/provider failures.
-- Preserve a failed analysis record with a safe user-facing error and request ID.
+- Multi-word phrases such as "machine learning" are matched as one term.
+- Synonyms count as the same term, for example "JS" and "JavaScript".
+- Terms are weighted by where they appear: required (3), general (2), or preferred (1).
+- Benefits and about-us text, duty verbs, and words like "qualification" are ignored.
+- The job text is scored as pasted, with its line breaks, so headings like "Requirements" and "Benefits" are recognised.
 
-## Suggested API capabilities
+### 3.2 Sub-scores
 
-- `POST /v1/resumes/uploads` — upload or create an imported resume source.
-- `GET /v1/resumes/:resumeId/preview` — obtain a protected preview/download URL or extracted preview data.
-- `POST /v1/analyses` — start a check using an imported or structured resume snapshot and a job description.
-- `GET /v1/analyses/:analysisId` — retrieve report and evidence.
-- `POST /v1/analyses/:analysisId/retry` — retry an eligible failed analysis.
-- `POST /v1/resumes/:resumeId/convert-to-builder` — explicit, reviewable conversion of extracted content into structured builder content.
+| Sub-score | Weight | What it measures |
+| --- | ---: | --- |
+| Keyword alignment | 35% | Share of the weighted job keywords found in the resume |
+| Skills evidence | 20% | Whether the job's skills are shown in work or projects (full credit) or only listed (partial credit) |
+| Achievements and clarity | 15% | Experience and project lines that start with an action verb and include a measurable result, without weak openings like "Responsible for" |
+| Structure and readability | 15% | Contact details, summary, experience, education, and skills sections (80%), plus a sensible length of 200–1,000 words (20%) |
+| Job coverage | 15% | Share of the job's required and general lines that the resume covers at least half of |
 
-## Acceptance criteria
+No sub-score includes free points.
 
-- A user can upload a resume and see it before checking.
-- A user cannot start a check while the upload or extraction is invalid.
-- The analysis is tied to an immutable resume snapshot and job-description snapshot.
-- A completed report shows both score and explainable findings.
-- The original upload remains available after analysis.
-- A user can explicitly convert parsed content into the Resume Builder without losing the original upload.
+### 3.3 AI blend
+
+The AI receives the resume text, the job text, and the deterministic signals (matched and missing keywords, required gaps, section checks, and scores). It returns its own score, sub-scores, matched and missing keywords, and recommendations, all schema-validated.
+
+The final overall score and each sub-score are **40% deterministic and 60% AI**. The deterministic result is also saved with the report. If the AI fails, the check fails with a safe error code and can be retried (up to three attempts).
+
+## 4. Report
+
+`/app/analyses/:analysisId` shows:
+
+- The overall match score and the five sub-scores.
+- Matched keywords: terms the resume already supports.
+- Missing keywords, split into **Required by the job**, other gaps, and **Nice to have**.
+- Prioritized recommendations.
+- **Your checks for this job**: a score line for every check of this job (the original resume and its tailored copies), with what changed since the previous one: overall and sub-score changes, newly matched keywords, and how many are still missing.
+
+Actions on the report:
+
+- **Tailor a copy for this job** for a Builder resume, or **Edit in Builder to tailor** for an upload.
+- **Run another check**, which keeps the same job selected.
+
+`/app/analyses` lists past reports.
+
+## 5. Tailoring
+
+`/app/analyses/:analysisId/tailor` makes a separate copy of a checked Builder resume for one job. It is never applied to the original.
+
+1. dawn lists the job's missing keywords, required ones first. It leaves out terms the check already matched and skills the resume already lists.
+2. For each keyword the user can:
+   - Choose **I have this skill. Add it to my Skills.**, pick a skill group, and edit how it is written.
+   - Choose **Reword an experience bullet** to use an AI rewording of one of their bullets.
+3. **Create tailored copy** applies only the chosen changes to the checked version and opens the copy in the Builder. Its banner offers **Check against <job>**.
+
+An AI rewording is kept only if it:
+
+- Contains the keyword.
+- Adds no numbers, percent signs, or currency signs.
+- Names no tool, employer, or other capitalized word that isn't already in the bullet or the keyword.
+
+Without an AI provider, only the Skills option is shown. If the AI fails, keywords still come back with a notice. Tailoring suggestions count as AI usage and are limited to 20 per user per hour.
+
+## 6. States
+
+Checks move through `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`, and `CANCELLED`. They run as database-backed jobs with retry, cancel, and recovery of work interrupted by a restart. A failed check keeps a safe error code. Checks count toward the user's daily AI limit (`AI_DAILY_QUOTA`).
+
+## 7. API
+
+| Route | Purpose |
+| --- | --- |
+| `POST /v1/resume-sources/uploads` | Upload a resume (multipart field `file`) |
+| `GET /v1/resume-sources`, `GET /v1/resume-sources/:resumeId/preview` | List uploads and preview one |
+| `GET`, `POST /v1/jobs` | List or save job descriptions |
+| `POST /v1/analyses` | `{ resumeId, jobDescriptionId, resumeVersionId? }`; returns `202 Accepted` |
+| `GET /v1/analyses` | List checks, optionally by `jobDescriptionId` or `resumeId`, with resume name, version, and job title |
+| `GET /v1/analyses/:analysisId`, `GET /v1/analyses/:analysisId/status` | Report and progress |
+| `POST /v1/analyses/:analysisId/retry`, `POST /v1/analyses/:analysisId/cancel` | Retry a failed check or cancel a queued one |
+| `POST /v1/analyses/:analysisId/tailor/suggestions` | Keywords to add, skill groups, AI rewordings, and the checked version's content (nothing is saved) |
+| `POST /v1/resumes` with `tailoredFromAnalysisId` | Create the tailored copy |
+
+## 8. Not built yet
+
+- A rules-only report when the AI fails. Today the check fails and can be retried.
+- Importing a job description from a URL.
+- Showing the uploaded file's parsing problems (such as unreadable symbols) highlighted on the preview.

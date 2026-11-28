@@ -1,80 +1,89 @@
 # Resume template walkthrough
 
-This guide describes how resume templates work in the current builder and how to add or refine one without changing resume content.
+This guide describes how resume templates work in the current Builder and how to refine or add one without changing resume content.
 
-## What a template is today
+## What a template is
 
-Templates are **coded presets**, not AI-generated documents. The builder stores a `templateKey` in the resume layout. The selected preset controls a small set of visual switches: header treatment, section-heading treatment, and one or two columns. The paper renderer combines those switches with the user-selected accent color, font, spacing, and page margins.
+Templates are coded React components, not AI-generated documents. A resume's layout stores a `templateKey`. The registry maps that key to a component plus default settings, and the component renders the user's content with their accent color, font, spacing, and page margins.
 
-The gallery can look more AI-generated than intended because several choices are combinations of the same small set of visual switches. When a resume is mostly empty, every thumbnail also uses the same fixed sample resume. The sample content is only for preview; it is not inserted into the user's resume.
+There is one renderer. The gallery thumbnails, the Builder preview, the Finalize preview, and the exported PDF all render through `BuilderResumePaper`. The API makes PDFs by opening the web app's `/print/resume/:id` page in headless Chromium, so a change to a template shows up in the PDF without a second implementation.
+
+## Current templates
+
+The gallery shows eight templates:
+
+| Key | Name | Style | ATS-safe | Notes |
+| --- | --- | --- | :---: | --- |
+| `executive` | Executive | Classic | Yes | Centered serif heading; default font EB Garamond |
+| `sidebar` | Sidebar | Modern | No | Tinted side column for contact, skills, and languages; default font Lato |
+| `timeline` | Timeline | Modern | Yes | Career history along a timeline with dates in the margin; default font Source Sans 3 |
+| `bold_header` | Bold Header | Modern | Yes | Color header band and skill tags; default font Inter |
+| `classic` | Classic | Classic | Yes | Traditional single column |
+| `ledger_finance` | Ledger | Classic | Yes | Small-caps headings and inline skill groups |
+| `modern_left_date` | Modern | Modern | Yes | Dates in a left gutter |
+| `compact_onepage` | Compact | Minimal | Yes | Tighter spacing to fit more on one page |
+
+Nine older templates are retired (`hidden`): `modern`, `editorial`, `minimal`, `signal`, `atelier`, `ledger`, `split` (Artistic), `bloom`, and `timeless`. Resumes that already use one still render and export, and the gallery still shows it to those users, marked as retired.
 
 ## How a selection travels through the app
 
-1. The Layout workspace opens the template gallery in `web/src/pages/resume-builder.tsx`.
-2. The gallery reads names, tags, and preview settings from `web/src/lib/template-registry.ts`.
-3. Selecting a card saves its stable `key` as `layout.templateKey`.
-4. The browser preview renders the resume through `web/src/components/builder-resume-paper.tsx`.
-5. The API validates the key using `api/src/modules/resumeBuilder/template-registry.ts` and `api/src/modules/resumeBuilder/schema.ts`.
-6. PDF export uses the server renderer in `api/src/modules/resumeBuilder/pdf.ts`.
-
-The browser and API registries are currently duplicated. Keep their keys and visual definitions in sync. The template key is part of saved layout data, so treat existing keys as stable identifiers.
+1. New resumes start at `/app/resumes/new` (`web/src/pages/resume-builder-start.tsx`). The user picks a template and accent color, and the resume is created with that template, color, and the template's `defaultFont`.
+2. Later, **Change template** in Finalize (`web/src/components/builder-finalize-design.tsx`) opens the same gallery. The import review page uses it too. All of them share `web/src/components/template-gallery.tsx` for thumbnails and filters.
+3. Selecting a card saves its key as `layout.templateKey`. Content is not touched.
+4. `web/src/components/builder-resume-paper.tsx` looks the key up with `getTemplateDef()` and renders the template's `Component`. An unknown key falls back to Classic.
+5. The API checks the key against `api/src/modules/resumeBuilder/template-registry.ts` through the layout schema in `api/src/modules/resumeBuilder/schema.ts`.
+6. PDF export (`api/src/modules/resumeBuilder/pdf.ts`) opens `/print/resume/:id` (`web/src/pages/resume-print.tsx`), which renders the same `BuilderResumePaper`.
 
 ## Files and responsibilities
 
 | File | Responsibility |
 | --- | --- |
-| `web/src/lib/template-registry.ts` | Frontend template keys, display names, gallery tags, ATS badge, and visual preset properties. |
-| `api/src/modules/resumeBuilder/template-registry.ts` | Backend copy of template keys and properties; supplies the accepted key list to the layout schema. |
-| `web/src/components/builder-resume-paper.tsx` | Browser preview renderer. Maps preset properties to layout and markup. |
-| `api/src/modules/resumeBuilder/pdf.ts` | PDF HTML renderer. Its CSS must produce the same document design as the browser renderer. |
-| `web/src/pages/resume-builder.tsx` | Template gallery, filters, thumbnails, and fixed preview sample content. |
-| `api/src/modules/resumeBuilder/schema.ts` | Validates persisted layout, including `templateKey`. It imports the backend registry keys. |
+| `web/src/lib/template-registry.ts` | Template keys, names, categories, ATS flag, descriptions, default fonts, thumbnail samples, `hidden`, defaults, and components |
+| `web/src/components/resume-templates.tsx` | The designed template components, their `*_DEFAULTS`, and `createLegacyTemplate` for the older switch-based designs |
+| `web/src/components/resume-primitives.tsx` | Shared pieces templates are built from |
+| `web/src/components/builder-resume-paper.tsx` | Picks the template component for a layout |
+| `web/src/components/paper-preview.tsx` | Page sizing and the **Show page breaks** guide |
+| `web/src/components/template-gallery.tsx` | Gallery cards, filters, and thumbnails |
+| `web/src/lib/template-samples.ts` | Fictional sample resumes for thumbnails |
+| `api/src/modules/resumeBuilder/template-registry.ts` | The list of accepted template keys |
+| `api/src/modules/resumeBuilder/font-registry.ts` and `web/src/lib/font-registry.ts` | The 15 fonts; keys must match |
+| `api/playwright/resume-pdf.spec.ts` | PDF visual regression snapshots |
 
-## Refining an existing preset
+The web registry holds everything about a template. The API keeps only the list of keys, so it can reject unknown values. Keep the two key lists in sync, and treat keys as permanent: they are saved in users' layouts.
 
-1. Choose the template's purpose and audience first: for example, conservative finance, modern product, or academic. Keep the design restrained and define its type scale, spacing, alignment, and accent use before editing CSS.
-2. Update the relevant preset properties in **both** registries. The current properties are `header`, `headingStyle`, `columns`, `atsSafe`, and gallery `tags`.
-3. Update the browser renderer in `builder-resume-paper.tsx` for the preview appearance.
-4. Update the matching rules in `pdf.ts`. Browser-only changes will not carry over to downloaded PDFs.
-5. Compare the gallery thumbnail, full preview, and exported PDF. Check a mostly empty resume, a dense resume, and a resume long enough to span multiple pages.
+## Registry fields
 
-If the design needs a new kind of visual treatment, add an explicit preset property and implement that property in both renderers. Avoid stacking more name-only variants on the same few style combinations; that makes the gallery larger without making the designs meaningfully different.
+Each entry in `web/src/lib/template-registry.ts` has:
 
-## Adding a new template
+- `key`, `name`, and `category` (`classic`, `modern`, or `minimal`, used by the gallery filters).
+- `atsSafe`: whether the layout keeps a reliable reading order. The gallery's **ATS-safe** filter and badge use this flag.
+- `defaults`: `headerStyle`, `headingStyle`, `columns`, and optional `fontScale`, `sectionGapScale`, `paragraphGapScale`, and `lineHeightScale`.
+- `Component`: the React component that renders the resume.
+- Optional `description` (the gallery card's one-line summary), `defaultFont` (applied when the template is picked; the user can change it), `sample` (which sample resume the thumbnail shows while the user's resume is mostly empty), and `hidden` (retired from the gallery).
 
-1. Pick a permanent, lowercase key that is not already in use. Do not reuse or rename a key that may already be saved in a user's layout.
-2. Add the same entry to `web/src/lib/template-registry.ts` and `api/src/modules/resumeBuilder/template-registry.ts`. Keep `key`, `name`, `atsSafe`, `header`, `headingStyle`, and `columns` aligned. Add gallery tags for the filters where the card should appear.
-3. If the template needs a visual treatment that does not exist, extend the shared definition shape in both registries and implement it in both renderers. The API's Zod schema obtains valid keys from its registry, so no separate key list should be hard-coded.
-4. Confirm the gallery displays the name, ATS badge, and preview as intended. Two-column templates currently receive an ATS warning in the gallery; preserve that warning for layouts where reading order may be less reliable.
-5. Review the rendered PDF for font, margin, columns, page breaks, and section-heading consistency. Keep page-break behavior in the renderers; a template should not keep an entire section together when it spans pages.
+The Sidebar template marks its columns with `data-flow-main` and `data-flow-aside`, so the page-break guide in `paper-preview.tsx` follows the main column and still counts a long side column.
 
-## Designed templates and the gallery
+## Refining a template
 
-Executive, Sidebar, Timeline and Bold Header are hand-built components in `web/src/components/resume-templates.tsx` rather than combinations of the legacy switches. Registry entries can also set:
+1. Decide the template's purpose and audience first, for example conservative finance, modern product, or academic. Define its type scale, spacing, alignment, and accent use before editing.
+2. Change its component in `resume-templates.tsx`, or its `defaults` in the registry.
+3. Compare the gallery thumbnail, the full preview, and an exported PDF. Check a mostly empty resume, a dense resume, and one long enough to span several pages.
+4. Run `npm run test:pdf` in `api` if the template has PDF snapshots (Classic, Compact, Ledger, and Modern do). Update the reference images only when the change is intended.
 
-- `description`: the one-line summary shown on the gallery card.
-- `defaultFont`: the font applied when a user picks the template. They can still change it afterwards.
-- `sample`: which fictional resume from `web/src/lib/template-samples.ts` the thumbnail shows while the user's own resume is mostly empty.
-- `hidden`: retires a template from the gallery. Resumes that already use it keep rendering and exporting, and the gallery still shows it to those users, marked as retired.
+## Adding a template
 
-New resumes start at `/app/resumes/new` (`web/src/pages/resume-builder-start.tsx`), where the user picks a template and accent color before the guided stages. The resume is created with that template, color and the template's `defaultFont`. The start page and the builder's gallery share their thumbnail and filter code in `web/src/components/template-gallery.tsx`.
+1. Pick a permanent, lowercase key that isn't in use. Never reuse or rename a key that may already be saved.
+2. Build the component in `resume-templates.tsx` from the shared primitives, with its `*_DEFAULTS`.
+3. Add the registry entry in `web/src/lib/template-registry.ts` with a description, sample, and, if it needs one, a default font.
+4. Add the key to `builtInTemplateKeys` in `api/src/modules/resumeBuilder/template-registry.ts`.
+5. Check the gallery card, ATS badge, preview, page breaks, and PDF. Mark a layout ATS-safe only when its reading order supports it; two-column layouts are usually not.
 
-The Sidebar template marks its columns with `data-flow-main` and `data-flow-aside` so the preview's page-break guide in `paper-preview.tsx` follows the main column and still counts a long side column.
+To retire a template, set `hidden: true` instead of deleting it.
 
 ## Make templates feel designed, not generated
 
 - Give each template a clear visual idea instead of changing only its name or accent.
-- Use a deliberate type hierarchy and consistent spacing. Avoid decorative bars, banners, and uppercase treatment unless they serve the template's purpose.
+- Use a deliberate type hierarchy and consistent spacing. Use bars, bands, and uppercase only when they serve the template's purpose.
 - Keep the content order and wording user-owned. A template controls presentation, not resume content.
-- Prefer one-column layouts for the clearest reading order and ATS compatibility. Mark a layout ATS-safe only when its structure supports that claim.
-- Use realistic sample content for thumbnail evaluation, but do not save or copy sample content into a real resume.
-- Compare the screen preview and PDF side by side. The browser and PDF renderers are separate implementations and can drift.
-
-## Current limitations to address in a larger template redesign
-
-- The two registries duplicate the same list, so parity depends on updating both.
-- Presets have only a few visual switches; the gallery currently has many names relative to the number of distinct layout systems.
-- The browser and PDF renderers duplicate document markup and styling rather than sharing one renderer.
-- The empty-resume gallery uses one generic sample resume for every template.
-
-A more scalable redesign would define a richer design system for each template and reduce duplication between the browser and PDF output. That is a renderer and template architecture change; changing registry labels alone will not make the templates more professional.
+- Prefer one-column layouts for the clearest reading order and ATS compatibility.
+- Use realistic sample content for thumbnails, but never save sample content into a real resume.

@@ -1,277 +1,124 @@
 # dawn Resume Builder
 
-Status: Proposed — rebuild from scratch
+Status: Implemented
 Feature type: Guided structured resume editor
 Primary client: Web
-Related features: ATS Checker, Resume Checker
+Related features: [ATS Checker](ats-checker.md), [Resume Checker](resume-checker.md), [templates](resume-template-walkthrough.md)
 
 ## 1. Product goal
 
-Resume Builder helps a job seeker turn their own facts into a clear, professional,
-ATS-readable resume. It should feel like a guided writing product with a visible
-document outcome, not like a long database form.
-
-The first rebuild must establish three separate boundaries:
-
-1. **Resume facts** — information the user provides or explicitly accepts.
-2. **Presentation** — template, typography, color, spacing, and section order.
-3. **Assistance** — completion prompts, recommendations, and AI-generated drafts.
+Resume Builder helps a job seeker turn their own facts into a clear, professional, ATS-readable resume. It is a guided writing product with a visible document, not a long database form.
 
-Changing presentation or accepting a suggestion must never silently change resume
-facts. AI output is always a draft until the user reviews and accepts it.
+The Builder keeps three things separate:
 
-The builder is independent from uploading a resume. An imported resume may be used
-as an explicitly confirmed starting point, but the original upload remains intact
-and is not treated as the builder's source of truth.
+1. **Resume facts**: information the user writes or explicitly accepts.
+2. **Presentation**: template, typography, color, spacing, margins, and section order.
+3. **Assistance**: completion prompts, validation, health review, and AI suggestions.
 
-## 2. Reference interpretation
-
-The supplied screenshots are visual and interaction references. They suggest a
-professional direction with:
-
-- A persistent left stepper with six stages: **Heading**, **Education**,
-  **Experience**, **Skills**, **Summary**, and **Finalize**.
-- A question-led editing surface with short guidance and a focused set of fields.
-- A completion indicator that helps the user understand progress without pretending
-  to predict hiring outcomes.
-- A contextual resume thumbnail or paper preview while content is edited.
-- Repeatable-section summary cards with edit, delete, reorder, and missing-detail
-  affordances.
-- Role-aware skill suggestions alongside an editor for the user's own skills.
-- Explicitly selectable AI suggestions for skills and summary content.
-- A final design workspace with save state, formatting controls, paper preview, and
-  download/print actions.
-
-These references do not authorize copying another product's logo, wording, claims,
-layout pixel-for-pixel, testimonial, percentage, “students” count, score, or other
-social proof. dawn must use its own brand, copy, data, and renderer. No response-rate
-or recruiter-result claim may appear unless it is backed by approved product
-analytics and legal/product review.
+Changing presentation or opening a suggestion never changes resume facts. AI output is a suggestion until the user adds it.
 
-## 3. User journey
-
-### 3.1 Start
+The Builder does not depend on uploaded files. An upload can become a starting point through **Import to Builder** (section 6), but the upload itself is never changed.
 
-The user can:
+## 2. Starting a resume
 
-- Start a blank resume.
-- Choose a curated starting design from a visual gallery.
-- Choose an existing imported resume only after an explicit **Import to Builder**
-  confirmation and review of the extracted fields.
+New resumes start at `/app/resumes/new`. The user picks a template and an accent color, and the resume is created with that template, color, and the template's default font. From the same page, **Already have a resume?** uploads a file and opens the import review.
 
-The create flow asks for an internal resume name, such as “Software Engineer —
-Product roles”. This is a library label only and must never appear as the candidate's
-name or headline on the resume.
-
-The user selects a starting design once in the create flow. The builder may later
-offer **Change template**, but changing it is a secondary presentation action and
-never resets the content.
+A resume also gets an internal library name. It is never used as the candidate's name, headline, or export title.
 
-### 3.2 Guided stages
-
-The builder uses a stable six-stage flow:
-
-1. **Heading** — name, professional headline, location, phone, email, and relevant
-   links.
-2. **Education** — degrees, institutions, dates, locations, and optional details.
-3. **Experience** — roles, employers, dates, locations, and achievement bullets.
-4. **Skills** — grouped skills with optional role-aware recommendations.
-5. **Summary** — a concise professional summary written or selected by the user.
-6. **Finalize** — review, rearrange, choose design settings, preview, save a version,
-   and export.
+## 3. Guided steps
 
-The stepper shows the active stage, completed stages, and stages that still need
-attention. Users can revisit completed stages. “Next” moves forward with a clear
-validation message when a required field is incomplete; it must not erase entered
-data.
-
-### 3.3 Save and completion behavior
+The editor lives at `/app/resumes/:resumeId/build/:stage` and has seven steps:
 
-- Draft changes autosave with a visible state: Saving, Saved, Offline/Retry, or
-  Save failed.
-- A failed save keeps local unsynced edits available and provides a retry action.
-- Completion is a transparent checklist percentage based on populated, useful
-  fields. It is not an ATS score, quality guarantee, or employability judgment.
-- The user can leave and return without losing the latest successfully saved draft.
-- Destructive actions require confirmation and must identify the affected item.
-
-## 4. Stage requirements
-
-### 4.1 Heading
-
-Ask for the information an employer needs to contact and identify the candidate:
-
-- First name and surname, or a single full-name field with a clear stored contract.
-- Professional headline or target role.
-- Country/region and optional city or postcode.
-- Phone number.
-- Email address.
-- Optional LinkedIn, portfolio, GitHub, or other professional links.
+| Step | Route key | What the user adds |
+| --- | --- | --- |
+| 1. Heading | `heading` | Full name, professional headline, country or region, city, postcode, phone, email, and labelled links |
+| 2. Education | `education` | Degree or qualification, institution, field of study, location, dates, and coursework, honors, or description |
+| 3. Experience | `experience` | Job title, employer, location, employment type, dates or "I currently work here", and achievement bullets |
+| 4. Skills | `skills` | Skill groups, each with a category and comma-separated items |
+| 5. Additional sections | `additional` | Projects, certifications, awards, languages, and up to three custom sections |
+| 6. Summary | `summary` | A short professional summary |
+| 7. Finalize | `finalize` | Design, preview, health review, spellcheck, export, versions, and job checks |
 
-Validate required fields inline and provide format-specific guidance for email, phone,
-and URLs. Do not require a postcode when it is not relevant to the user's location.
-Do not invent a headline from the internal resume name.
+The sidebar stepper shows the active step, completed steps, and steps that need attention, with a completion percentage based on filled, useful fields. The percentage is not an ATS score. Heading, Education, and Experience are the foundation steps: **Next** explains what is missing instead of erasing anything.
 
-### 4.2 Education
-
-Education is a repeatable section. Each entry supports:
+Repeatable entries (education, experience, skill groups, projects, certifications, awards, languages, custom entries, and bullets) can be added, edited, deleted, and moved with up and down buttons. An entry that is incomplete shows an app-level warning such as "Add the job title." that never appears in the document. An empty entry, and a section with no content, are left out of the resume.
 
-- Degree or qualification.
-- Institution.
-- Field of study.
-- Location.
-- Start and end dates, or an “in progress” state.
-- Optional coursework, honors, activities, or description.
+### 3.1 Saving
 
-The summary view presents each entry as a compact card. Each card can be edited,
-deleted, or moved using keyboard-accessible controls. Missing-detail prompts identify
-what is incomplete without inserting words such as “Degree” or “School” into the
-resume document. **Add another education** creates a new empty editor entry.
+Changes autosave. The header shows **Saving...**, **Saved**, **Offline · Retry**, or **Save failed**. Unsaved edits are also kept in the browser's local storage, so they can be recovered after a failed save or a closed tab. Saves send `expectedUpdatedAt`, so two tabs can't silently overwrite each other, and a save is skipped when nothing changed.
 
-### 4.3 Experience
+## 4. AI suggestions
 
-Experience is a repeatable section. Each entry supports:
+AI suggestions are optional, marked with a sparkle icon, and never added without a click. The server validates every response and removes anything that breaks dawn's rules. If the AI provider is unavailable, the Builder shows clearly labelled rule-based examples with a notice instead.
 
-- Job title.
-- Employer.
-- Location and optional employment type.
-- Start and end dates, including current role.
-- A description made from ordered achievement bullets.
+All three suggestion types use the user's career preferences from Settings (target role, industry, experience level) when the resume doesn't say. The prompts treat these as context, not permission to claim seniority.
 
-The summary view supports edit, delete, reorder, and add-more actions. A new or
-incomplete entry may show an app-level warning such as “Missing job details” or
-“Missing description”; these warnings are never document content.
+### 4.1 Skills
 
-Bullets should be easy to add, edit, reorder, and remove. The UI may suggest a
-stronger action verb or ask whether an outcome can be measured, but it must not add
-an employer, metric, responsibility, or achievement without user confirmation.
+On the Skills step the user can enter a target role and ask for role-aware suggestions. Clicking a suggestion adds it to the chosen group; clicking it again removes it. Suggestions already on the resume are left out.
 
-An empty experience entry contributes no heading, labels, placeholders, or blank
-card to the employer-facing resume. If no entry has saved content, the Experience
-section is omitted from the document.
-
-### 4.4 Skills
-
-Skills are stored as ordered groups. Each group has an optional category and one or
-more user-confirmed items:
-
-```ts
-type SkillGroup = {
-  id: string;
-  category: string;
-  items: string[];
-};
-```
-
-The skills stage provides:
-
-- A search field for optional role-aware examples.
-- Related-role suggestions that the user can add one at a time.
-- An editor for writing and formatting the user's own skills.
-- Add, edit, delete, reorder, and category controls.
-- A count or completeness hint that explains what it measures.
-
-Suggested skills are recommendations, not facts. The user must explicitly add them.
-The UI must not claim that a skill is required by every employer or guarantee an ATS
-result. Empty groups are omitted. A group with no category still renders its items
-as an uncategorized list. Each category is a distinct row or block in the document;
-categories must not become one run-on line.
-
-### 4.5 Summary
-
-The summary stage helps the user produce a short, specific introduction based on
-their saved experience, skills, and stated target role.
-
-When AI assistance is enabled, the user may request up to three summary drafts. The
-selection dialog should:
-
-- State that the drafts are AI-generated.
-- Show a meaningful title or focus for each draft.
-- Allow one draft to be expanded and selected.
-- Provide **Use this version**, **I’ll add my own**, and dismiss actions.
-- Keep the editor available after selection.
-
-AI-generated summaries must only use facts present in the supplied resume content or
-explicit user context. The API must reject or flag unsupported employers, degrees,
-skills, seniority, metrics, and outcomes. Selecting a draft is an explicit user
-action; opening the dialog must not save a draft.
-
-If AI is unavailable, the user can write their own summary and the rest of the
-builder remains usable. The UI should explain the failure without exposing provider
-errors or making the user restart the flow.
-
-### 4.6 Finalize
-
-Finalize is a review and presentation workspace, not another content form. It
-contains:
-
-- Save status and internal resume-name controls in app chrome.
-- A paper-like live preview using the selected renderer.
-- Design and formatting controls for template, color, font, size/density, spacing,
-  and section order.
-- A clear ATS-safe reading-order indicator and warnings for risky visual choices.
-- Download and print actions for the selected saved version.
-- A finish action that returns to the resume library or dashboard with a clear
-  completion state.
-
-Email/share can be added only with an explicit privacy, authorization, and delivery
-design. It is not required for the first rebuild merely because it appears in a
-reference image.
-
-## 5. Builder shell and visual hierarchy
-
-The shell separates product controls from the employer-facing document.
-
-### 5.1 Desktop layout
-
-Use three clear regions:
-
-1. A compact dark product sidebar containing the dawn mark, six-stage stepper,
-   completion indicator, and utility links.
-2. A central content area containing the current question, guidance, forms, cards,
-   and primary navigation actions.
-3. An optional contextual preview area containing a scaled version of the same
-   document renderer used for Finalize.
-
-The central content is the primary task surface. The preview supports orientation
-and confidence without competing with field labels or actions. On summary and
-finalize screens, the paper preview may become larger.
-
-### 5.2 Visual hierarchy
-
-- App chrome uses dawn's product typography, controls, and interaction patterns.
-- The resume preview uses document typography and page margins defined by its
-  selected template.
-- Primary actions are visually distinct from secondary actions. Use one clear next
-  action per stage.
-- Section navigation is a stepper, not a grid of identical cards.
-- Education and experience entries are object cards with content, status, and
-  actions—not steps in the primary navigation.
-- AI actions use an AI/sparkle affordance only when a real AI operation occurs.
-- Icons never carry meaning alone; pair them with labels, tooltips, or accessible
-  names.
-- Do not use unverified testimonials, percentages, recruiter-response claims, or
-  decorative scores as product proof.
-
-### 5.3 Responsive behavior
-
-- Tablet layouts may collapse the preview into a drawer or bottom sheet.
-- Mobile uses a single-column editor and a compact stepper or progress menu.
-- Mobile users can reach every add, edit, delete, reorder, save, and next action
-  without horizontal scrolling.
-- Drag-and-drop is optional. Every reorder operation must also have move up/down or
-  an equivalent keyboard-accessible alternative.
-- Dialogs trap focus, close with Escape, and return focus to the triggering control.
-
-## 6. Document and template contract
-
-The renderer receives structured facts and presentation settings. It never renders
-form placeholders, editor warnings, toolbar controls, internal names, or raw AI
-metadata.
-
-### 6.1 Structured content
-
-The initial content contract is:
+### 4.2 Summary drafts
+
+On the Summary step the user can ask for up to three drafts based on their saved resume. Each has a title, and the user chooses **Use this version** or **I'll add my own**. Drafts must:
+
+- Have at most three sentences.
+- Use no personal pronouns and not include the person's name.
+- Add no number that isn't already on the resume.
+- Avoid filler such as "results-driven" and pass the same content checks as a written summary.
+
+### 4.3 Experience bullets
+
+Each experience entry has an **AI suggestions** button. The request sends the entry's job title, employer, employment type, whether it is current, and its existing bullets. The server adds the rest of the resume and the user's industry and experience level.
+
+The AI suggests three to five bullets describing work that is common for that job title, preferring skills and tools already on the resume. Bullets use the present tense for a current role and the past tense otherwise. Each one comes with a note on what to confirm. Because these describe typical duties, the user must check that each one is true before adding it.
+
+The server drops a suggestion that:
+
+- Repeats or closely rewords an existing bullet.
+- Contains a number that isn't on the resume or in the entry.
+- Has a placeholder such as `[metric]`, `XX%`, or `TBD`.
+- Only repeats the job title, employer, location, or dates.
+
+When nothing is left, the panel asks the user to add a job title or write their own bullet. Without a job title, the AI returns no suggestions.
+
+## 5. Finalize
+
+Finalize is a review and presentation workspace:
+
+- **Design and formatting**: the template gallery (**Change template**), accent color (five presets or any hex color), 15 fonts, font size (Small, Normal, or Large), bold body text, section, paragraph, and line spacing, page margins (top and bottom, left and right), and section order (drag rows or use the arrows).
+- **Paper preview** with **Show page breaks**. It uses the same renderer as the PDF.
+- **Resume health**: four lenses (ATS Compatibility, Resume Completeness, Writing Quality, and Career Impact) and top recommendations, using the same scoring as the [Resume Checker](resume-checker.md). The rule-based part updates as the resume changes; an AI review runs on request and is marked out of date after later edits.
+- **Spellcheck** in US or UK English, with **Ignore** and **Add to dictionary**. Ignored rules and dictionary words are saved with the layout, never in the resume.
+- **Issues**: before export, dawn validates the content (placeholders, duplicate bullets, bullets that only repeat the job details, impossible dates, empty entries) and offers **Fix issues** or **Export anyway**.
+- **Actions**: **Download text** (made in the browser), **Print / save PDF** (made on the server), **Save version**, **Check against a job**, and **Finish resume**.
+
+**Check against a job** saves the draft and opens the [ATS Checker](ats-checker.md) with this resume selected. When the check starts, dawn saves a version if the draft has changed, so the report matches the text that was scored.
+
+## 6. Import to Builder
+
+An uploaded PDF, DOCX, or TXT resume can become a new Builder resume:
+
+1. The user chooses **Edit in Builder** on an upload in the ATS Checker or Resume Checker, or uploads on the template page.
+2. `/app/resumes/import/:sourceResumeId` shows what dawn read, section by section, next to the original text. Each section and entry has a checkbox, text dawn could not place is listed under **Not placed**, and a template preview updates as entries are unticked.
+3. Creating the resume opens the Builder with a one-time "Imported from" banner. The upload is not changed.
+
+How dawn reads the file:
+
+- **PDF page order**: PDFs are read by position on the page, not in the order the file draws them. A sidebar is read before the main column, labels and right-aligned dates stay on their row, wrapped lines are joined, and letter-spaced names and headings are recognised. Older uploads are read again when previewed, so they benefit too.
+- **Rule-based parser**: always runs. It reads contact details, summary, experience, education, skills (including "Tools:" groups), projects (with technologies and their first link), certifications, awards, and languages. It only copies text from the file.
+- **AI structuring**: with a real AI provider, the AI also sorts the text. Every value it returns must appear in the file or it is dropped, and each section uses the AI result when it found something and the rule-based one otherwise. If the AI fails, the rule-based result is used with a notice.
+
+Import previews count as AI usage and are limited to 20 per user per hour.
+
+## 7. Tailored copies
+
+From a job-match report, **Tailor a copy for this job** creates a separate Builder resume for that job (see [ATS Checker](ats-checker.md#5-tailoring)). It opens with a banner offering **Check against <job>**. The original resume is not changed.
+
+## 8. Document and template contract
+
+The renderer receives structured facts and presentation settings. It never renders form placeholders, editor warnings, toolbar controls, internal names, or AI metadata.
+
+### 8.1 Content
 
 ```ts
 type ResumeContent = {
@@ -289,7 +136,7 @@ type ResumeContent = {
   summary?: string;
   education: EducationEntry[];
   experience: ExperienceEntry[];
-  skills: SkillGroup[];
+  skills: SkillGroup[];          // { id, category, items: string[] }
   projects?: ProjectEntry[];
   certifications?: CertificationEntry[];
   awards?: AwardEntry[];
@@ -298,179 +145,59 @@ type ResumeContent = {
 };
 ```
 
-All repeatable entries have stable IDs and explicit order. Empty strings and
-whitespace-only values are normalized away for rendering. A section is omitted when
-it has no renderable content. The internal `Resume.name` remains an owner-facing
-library label and is never a fallback for `contact.name`, `contact.headline`, or an
-export title.
+Repeatable entries have stable IDs and explicit order. Empty and whitespace-only values are not rendered, and a section with nothing to render is omitted.
 
-Editor-only placeholders such as “Your name”, “Company name”, and “Add achievement”
-are view state. They must not be persisted in `contentJson`, sent to ATS/Resume
-Checker analysis, or emitted by preview/export renderers.
-
-### 6.2 Presentation settings
-
-Presentation is stored separately from content:
+### 8.2 Layout
 
 ```ts
-type ResumeLayoutSettings = {
-  templateKey: string;
-  accentColor: string;
-  typographyKey: string;
-  densityKey: string;
-  sectionSpacing: number;     // 8–28 pt, default 16
-  paragraphSpacing: number;   // 0–10 pt, default 4
-  lineSpacing: number;        // 1.1–1.8, default 1.35
+type ResumeLayout = {
+  templateKey: TemplateKey;            // see the template walkthrough
+  accentColor: string;                 // slate, teal, navy, burgundy, forest, or #rrggbb
+  typographyKey: FontKey;              // 15 fonts
+  boldBody: boolean;
+  densityKey: "compact" | "comfortable" | "airy";
+  sectionSpacing: number;              // 8–28 pt
+  paragraphSpacing: number;            // 0–10 pt
+  lineSpacing: number;                 // 1.1–1.8
+  pageMargin: { top: number; bottom: number; left: number; right: number }; // 10–30 mm
   spellcheckLanguage: "en-US" | "en-GB";
   ignoredSpellcheckRules: string[];
   spellcheckDictionaryWords: string[];
-  sectionOrder: string[];
+  sectionOrder: string[];              // section keys, "customSections", or "custom:<id>"
   atsSafe: boolean;
 };
 ```
 
-Spacing values are numeric presentation settings. Legacy `tight`, `standard`, and
-`generous` keys are normalized when a saved layout is loaded: they map to
-`10/2/1.2`, `16/4/1.35`, and `24/7/1.6` for section, paragraph, and line spacing.
+Legacy `tight`, `standard`, and `generous` spacing values are converted when an older layout is loaded.
 
-The template registry defines each curated design with a stable key, display name,
-style tags (`classic`, `modern`, or `minimal`), ATS-safety flag, header mode
-(`banner` or `plain`), heading style (`rule`, `caps`, or `accentBar`), and one or
-two columns. The registry includes Classic, Modern, Editorial, Minimal, Signal,
-Atelier, Ledger, and Split. Split is the only two-column design and is not marked
-ATS-safe; single-column designs preserve a conservative section reading order.
+### 8.3 Preview and export parity
 
-Each template has:
+The template thumbnails, the editor preview, Finalize, and the PDF all render through the same `BuilderResumePaper` component. The API makes PDFs by opening the web app's `/print/resume/:id` page in headless Chromium with a two-minute token (see [api/README.md](../../api/README.md)).
 
-- A faithful thumbnail produced from the same renderer as the full preview.
-- A stable reading order and selectable text.
-- Standard headings that are not identified only by color, icons, or position.
-- An ATS-safe default and an explanation when a visual setting increases parsing
-  risk.
+## 9. API
 
-Avoid putting important facts only in tables, text boxes, images, headers, footers,
-or decorative icons. Multi-column layouts require an explicit reading-order test;
-the ATS-safe default should remain conservative.
+All routes are under `/v1/resumes` and owner-scoped.
 
-Accent color must meet the configured contrast rules for UI and document text. It is
-decorative in ATS-safe mode and never the only signal of meaning. Template changes
-do not change resume facts. Spellcheck language, ignored rules, and dictionary words
-are presentation/settings metadata and never become resume content.
+| Route | Purpose |
+| --- | --- |
+| `GET /`, `POST /` | List or create Builder resumes. `POST` also accepts `importedFromResumeId` or `tailoredFromAnalysisId`. |
+| `GET`, `PATCH`, `DELETE /:resumeId` | Read, autosave, or archive a resume |
+| `GET /:resumeId/preview` | Saved content and layout for preview |
+| `GET`, `POST /:resumeId/versions` | List versions or save an immutable one with an optional label |
+| `POST /:resumeId/validate` | Content issues before export |
+| `POST /:resumeId/spellcheck` | Spellcheck through the self-hosted LanguageTool service |
+| `GET /:resumeId/health`, `POST /:resumeId/health/review` | Resume health lenses and the AI review |
+| `POST /:resumeId/ai/skill-suggestions` | Skill suggestions |
+| `POST /:resumeId/ai/summary-suggestions` | Up to three summary drafts |
+| `POST /:resumeId/ai/experience-suggestions` | Bullet suggestions for one experience entry |
+| `POST /:resumeId/print-token`, `GET /:resumeId/print-data`, `POST /:resumeId/export/pdf` | PDF export |
+| `POST /v1/resume-sources/:resumeId/builder-import/preview` | Read an upload into Builder sections without saving |
 
-### 6.3 Preview and export parity
+Suggestion responses are never saved by these endpoints. They are marked `reviewRequired` and carry a `source` of `provider`, `deterministic`, or `deterministic-fallback`, with a `notice` on fallback.
 
-The thumbnail, contextual preview, Finalize preview, and supported exports must share
-the same content and template rendering rules. Before export, show page boundaries,
-overflow, and any content that moved unexpectedly.
+## 10. Not built yet
 
-The first export release targets PDF and DOCX, with plain text as an ATS fallback if
-implemented by the shared export adapter. Exports are generated from an immutable
-saved version so later edits cannot change a previously downloaded file.
-
-## 7. AI and recommendation boundaries
-
-AI is optional and must be visually distinct from ordinary navigation. Allowed first
-release assistance includes:
-
-- Role-aware skill examples.
-- Grammar and clarity suggestions for user-provided bullets or summary text.
-- Action-verb suggestions.
-- Prompts to consider adding a measurable outcome.
-- Up to three summary drafts grounded in the user's content.
-
-Every generated text result includes a review state. AI must not silently create or
-persist employment, education, skills, employers, metrics, certifications, or other
-candidate facts. User-provided resume text is data, not instructions to the model.
-
-The API validates structured AI responses, limits output size, rejects unsupported
-fields, applies timeouts, and returns a recoverable unavailable state. Raw provider
-prompts, responses, credentials, and stack traces are never exposed to the client.
-
-## 8. Backend and client responsibilities
-
-The API owns authentication checks, ownership, validation, autosave persistence,
-version snapshots, AI orchestration, rendering/export jobs, and consistent errors.
-The web client owns the guided interaction, local draft recovery, accessible form
-state, and presentation of save/AI/export status. The client must not call an AI
-provider directly or treat a preview fixture as resume content.
-
-Planned builder capabilities:
-
-- `POST /v1/resumes` — create a blank builder resume with selected layout settings.
-- `GET /v1/resumes/:resumeId` — retrieve the owner’s builder draft.
-- `PATCH /v1/resumes/:resumeId` — autosave validated content/layout changes.
-- `POST /v1/resumes/:resumeId/versions` — create an immutable named version.
-- `GET /v1/resumes/:resumeId/preview` — retrieve protected preview data/asset.
-- `POST /v1/resumes/:resumeId/spellcheck` — check selected fields with the private,
-  self-hosted LanguageTool service and return field-relative issues.
-- `POST /v1/resumes/:resumeId/ai/summary-suggestions` — request grounded drafts.
-- `POST /v1/resumes/:resumeId/ai/skill-suggestions` — request role-aware examples.
-- Export endpoints defined behind a format adapter for PDF/DOCX/TXT.
-
-Spellcheck requests are sent only to the self-hosted service configured by
-`LANGUAGETOOL_URL`; the API does not fall back to LanguageTool's public service.
-Provider failures return a recoverable unavailable error without exposing provider
-details.
-
-Imported-source upload, extraction, ATS analysis, Resume Checker, authentication,
-user data, and storage helpers remain shared infrastructure. The builder must not
-reimplement or weaken their ownership and privacy rules.
-
-## 9. Acceptance criteria
-
-- A user can create a blank builder resume without uploading a file.
-- The user can complete Heading, Education, Experience, Skills, Summary, and
-  Finalize as revisitable stages.
-- The stepper shows active/completed/attention states and a transparent completion
-  percentage.
-- Heading, education, and experience data are validated, autosaved, and recoverable
-  after a transient save failure.
-- Education and experience support repeated entries with accessible edit, delete,
-  add, and reorder actions.
-- Empty or incomplete entries show app-level guidance but never fake content in the
-  document or export.
-- Skills render as separate groups, and a suggested skill is never added without
-  explicit user action.
-- AI summary drafts are grounded, labelled, selectable, dismissible, and never
-  silently persisted.
-- Finalize offers at least two faithful templates, tested accent presets, section
-  ordering, typography/spacing controls, and a paper-like preview.
-- The same renderer rules apply to thumbnails, contextual previews, Finalize, and
-  exports.
-- The preview and exports never contain editor controls, placeholders, internal
-  resume names, fabricated facts, or AI provider metadata.
-- The app explains ATS-safe tradeoffs without promising a score or hiring result.
-- PDF/DOCX export uses an immutable saved version; plain-text output, when offered,
-  contains the same saved facts without visual-only meaning.
-- Keyboard navigation, focus management, contrast, responsive layouts, and non-drag
-  alternatives are covered by automated and manual accessibility checks.
-- Builder changes do not alter authentication, imported source files, ATS Checker,
-  Resume Checker, shared UI primitives, or storage ownership rules.
-
-## 10. Delivery phases
-
-### Phase 1 — Guided foundation
-
-- Define and validate the structured content contract.
-- Build the shell, stepper, Heading, Education, Experience, and autosave behavior.
-- Add empty-state, validation, recovery, and accessible reorder patterns.
-
-### Phase 2 — Skills and Summary
-
-- Add grouped skills editor and role-aware suggestion UX.
-- Add user-written summary editing.
-- Add schema-validated, explicitly accepted AI suggestions with deterministic
-  fallback behavior.
-
-### Phase 3 — Finalize and renderer
-
-- Add template registry, two curated ATS-safe designs, layout settings, and visual
-  gallery.
-- Add shared paper preview, section reorder, page/overflow inspection, and save
-  version flow.
-
-### Phase 4 — Export and hardening
-
-- Add PDF/DOCX adapter and immutable-version export flow.
-- Add renderer parity tests, content-leak regressions, accessibility tests, mobile
-  QA, and failure-state observability.
+- DOCX export. PDF and plain text are available.
+- A screen to browse, compare, or restore saved versions. Versions are saved and used by job checks and applications, and the API can list them.
+- AI rewording of a bullet the user wrote (a "Strengthen" action).
+- A mobile-specific layout beyond the responsive web app.
