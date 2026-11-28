@@ -6,10 +6,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   findFirst: vi.fn(),
   structureResumeImport: vi.fn(),
-  runMeteredAiCall: vi.fn((_userId: string, _usage: unknown, call: () => Promise<unknown>) => call())
+  runMeteredAiCall: vi.fn((_userId: string, _usage: unknown, call: () => Promise<unknown>) => call()),
+  readUpload: vi.fn(),
+  extractResumeText: vi.fn()
 }));
 
 vi.mock("../src/db", () => ({ prisma: { resume: { findFirst: mocks.findFirst } } }));
+vi.mock("../src/services/storage/localStorage", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../src/services/storage/localStorage")>(),
+  readUpload: mocks.readUpload
+}));
+vi.mock("../src/services/resumeFile/extractor", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../src/services/resumeFile/extractor")>(),
+  extractResumeText: mocks.extractResumeText
+}));
 vi.mock("../src/services/ai", () => ({ aiProvider: { structureResumeImport: mocks.structureResumeImport } }));
 vi.mock("../src/modules/aiWork/limits", () => ({ runMeteredAiCall: mocks.runMeteredAiCall }));
 
@@ -69,9 +79,31 @@ describe("POST /v1/resume-sources/:resumeId/builder-import/preview", () => {
     const response = await preview(await startServer(), "other-user");
 
     expect(response.status).toBe(404);
-    expect(mocks.findFirst).toHaveBeenCalledWith({
+    expect(mocks.findFirst).toHaveBeenCalledWith(expect.objectContaining({
       where: { id: "upload-1", userId: "other-user", sourceType: "IMPORTED", archivedAt: null }
-    });
+    }));
+  });
+
+  it("reads a stored PDF again so older uploads use the current reader", async () => {
+    env.AI_PROVIDER = "mock";
+    mocks.findFirst.mockResolvedValue({ ...uploadedResume, files: [{ format: "PDF", storageKey: "import-user/file.pdf" }] });
+    mocks.readUpload.mockResolvedValue(Buffer.from("%PDF"));
+    mocks.extractResumeText.mockResolvedValue({ format: "PDF", text: "Mya Thandar\n\nEXPERIENCE\nAuditor | Beta Ltd | 2022 - 2024", pageCount: 1, warnings: [] });
+    const body = await (await preview(await startServer(), "import-user")).json();
+
+    expect(mocks.readUpload).toHaveBeenCalledWith("import-user/file.pdf");
+    expect(body.sourceText).toBe("Mya Thandar\n\nEXPERIENCE\nAuditor | Beta Ltd | 2022 - 2024");
+    expect(body.draft.experience[0]).toMatchObject({ title: "Auditor", employer: "Beta Ltd" });
+  });
+
+  it("uses the stored text when the PDF cannot be read again", async () => {
+    env.AI_PROVIDER = "mock";
+    mocks.findFirst.mockResolvedValue({ ...uploadedResume, files: [{ format: "PDF", storageKey: "import-user/missing.pdf" }] });
+    mocks.readUpload.mockRejectedValue(new Error("missing file"));
+    const body = await (await preview(await startServer(), "import-user")).json();
+
+    expect(body.sourceText).toBe(uploadedResume.plainText);
+    expect(body.draft.experience[0]).toMatchObject({ title: "Accountant", employer: "Acme Ltd" });
   });
 
   it("reads with dawn's rules when the mock provider is configured, without calling the AI", async () => {
@@ -83,6 +115,7 @@ describe("POST /v1/resume-sources/:resumeId/builder-import/preview", () => {
     expect(response.status).toBe(200);
     expect(body.source).toBe("deterministic");
     expect(body.sourceResume).toEqual({ id: "upload-1", name: "mya-resume" });
+    expect(body.sourceText).toBe(uploadedResume.plainText);
     expect(body.draft.contact).toMatchObject({ name: "Mya Thandar", email: "mya@example.com" });
     expect(body.draft.experience[0]).toMatchObject({ title: "Accountant", employer: "Acme Ltd", startDate: "2019", endDate: "2021" });
     expect(mocks.structureResumeImport).not.toHaveBeenCalled();

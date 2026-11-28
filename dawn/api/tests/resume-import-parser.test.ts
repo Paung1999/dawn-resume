@@ -44,6 +44,42 @@ Certified Public Accountant — AICPA (2021)
 LANGUAGES
 Burmese (Native), English (Fluent), Japanese`;
 
+// A developer resume as dawn's PDF reader returns it: wrapped lines joined, labels beside their values.
+const projectResume = `Jane Doe
+jane@example.com
+
+SKILLS
+Frontend :: React, JavaScript (ES6+), Redux Toolkit / RTK Query
+Tools   :: Git, AI coding assistants (scaffolding and debugging, with manual review)
+
+PROJECTS
+Shop App: Book E-commerce Platform | React, TypeScript, Node.js, PostgreSQL, JWT
+Built a full-stack book-selling app with a React client.
+Implemented cart and checkout.
+Demo Live: https://shop.example.app/ | Client: github.com/jane/shop-client
+Posted: Social-Media-Style Blog | React, Express, Prisma
+Built a blog with an Express API.
+
+EDUCATION
+JavaScript + React, Example Training Center | Completed September 2026`;
+
+// A two-column template: letter-spaced headings, contact details in the sidebar under a heading.
+const sidebarResume = `Jane Doe
+Electrical Engineer
+S K I L L S
+• Electrical Troubleshooting
+• PLC Programming
+jane@example.com
++66 94 257 6384
+W O R K   E X P E R I E N C E
+Service Engineer
+Burco Marine Co., Ltd | Yangon | 2023 - 2025
+Duties and Responsibilities
+• Provided field and workshop overhaul services.
+E D U C A T I O N
+Bachelor of Engineering (Electrical Power)
+Example Technological University`;
+
 describe("uploaded resume import parser", () => {
   it("reads contact details from the lines above the first heading", () => {
     const { contact } = parseResumeForBuilder(accountantResume).content;
@@ -155,6 +191,48 @@ describe("uploaded resume import parser", () => {
 
     expect(result.content.experience[0].bullets?.[0].length).toBeLessThanOrEqual(1200);
     expect(result.warnings.join(" ")).toContain("shortened");
+  });
+
+  it("reads projects whose titles list their technologies, with the first link as the project link", () => {
+    const { projects } = parseResumeForBuilder(projectResume).content;
+
+    expect(projects.map((project) => [project.name, project.technologies, project.url, project.bullets.length])).toEqual([
+      ["Shop App: Book E-commerce Platform", ["React", "TypeScript", "Node.js", "PostgreSQL", "JWT"], "https://shop.example.app", 3],
+      ["Posted: Social-Media-Style Blog", ["React", "Express", "Prisma"], undefined, 1]
+    ]);
+    expect(projects[0].bullets[2]).toBe("Demo Live: https://shop.example.app/ | Client: github.com/jane/shop-client");
+  });
+
+  it("keeps brackets and commas inside a skill, and reads Tools: inside Skills as a group", () => {
+    const { skills } = parseResumeForBuilder(projectResume).content;
+
+    expect(skills.map((group) => [group.category, group.items])).toEqual([
+      ["Frontend", ["React", "JavaScript (ES6+)", "Redux Toolkit / RTK Query"]],
+      ["Tools", ["Git", "AI coding assistants (scaffolding and debugging, with manual review)"]]
+    ]);
+  });
+
+  it("reads a completion date and a training centre in education", () => {
+    const { education } = parseResumeForBuilder(projectResume).content;
+
+    expect(education[0]).toMatchObject({ degree: "JavaScript + React", institution: "Example Training Center", endDate: "September 2026" });
+  });
+
+  it("reads letter-spaced headings and contact details placed under a sidebar heading", () => {
+    const { content } = parseResumeForBuilder(sidebarResume);
+
+    expect(content.contact).toMatchObject({ name: "Jane Doe", email: "jane@example.com", phone: "+66 94 257 6384" });
+    expect(content.skills[0].items).toEqual(["Electrical Troubleshooting", "PLC Programming"]);
+    expect(content.experience).toHaveLength(1);
+    expect(content.experience[0]).toMatchObject({ title: "Service Engineer", employer: "Burco Marine Co., Ltd", startDate: "2023", endDate: "2025" });
+    expect(content.experience[0].bullets).toEqual(["Provided field and workshop overhaul services."]);
+    expect(content.education[0]).toMatchObject({ degree: "Bachelor of Engineering (Electrical Power)", institution: "Example Technological University" });
+  });
+
+  it("does not take a referee's email when the resume already has one at the top", () => {
+    const { contact } = parseResumeForBuilder("Jane Doe\njane@example.com\n\nCERTIFICATIONS\nCPA\nReferee: john@example.org").content;
+
+    expect(contact.email).toBe("jane@example.com");
   });
 
   it("always returns content the Builder accepts", () => {

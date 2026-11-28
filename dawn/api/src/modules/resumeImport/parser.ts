@@ -41,6 +41,7 @@ export const LIMITS = {
   skillItem: 120,
   skillItems: 50,
   skillCategory: 100,
+  technologies: 30,
   entries: 30,
   experienceEntries: 50,
   links: 10,
@@ -68,10 +69,21 @@ export class Clipper {
   }
 }
 
-const SEPARATOR_EDGES = /^[\s|,;:–—\-()]+|[\s|,;:–—\-()]+$/g;
+const SEPARATOR_EDGES = /^[\s|,;:–—\-]+|[\s|,;:–—\-]+$/g;
 
+/**
+ * Trims separators from the ends of a value. A bracket at an end goes only when its partner is not
+ * in the value, so "JavaScript (ES6+)" keeps its ")" but "AICPA ()" (a date taken out) loses both.
+ */
 function tidy(value: string) {
-  return value.replace(SEPARATOR_EDGES, "").replace(/\s{2,}/g, " ").trim();
+  let result = value.replace(/\(\s*[|,;:–—-]*\s*\)/g, " ").replace(/\s{2,}/g, " ");
+  for (let previous = ""; previous !== result;) {
+    previous = result;
+    result = result.replace(SEPARATOR_EDGES, "");
+    if (result.startsWith("(") && !result.includes(")")) result = result.slice(1);
+    if (result.endsWith(")") && !result.includes("(")) result = result.slice(0, -1);
+  }
+  return result.trim();
 }
 
 function wordCount(value: string) {
@@ -95,7 +107,7 @@ const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.
 const DATE = `(?:${MONTH}\\s*'?\\d{2,4}|\\d{1,2}[/.-]\\d{4}|(?:19|20)\\d{2})`;
 const CURRENT = "(?:present|current|now|today|ongoing|date)";
 const RANGE_PATTERN = new RegExp(`(${DATE})\\s*(?:-|\\u2013|\\u2014|to|until|till)\\s*(${DATE}|${CURRENT})`, "i");
-const SINGLE_DATE_PATTERN = new RegExp(`(?:expected\\s+|graduated\\s+|issued\\s+)?(${DATE})`, "i");
+const SINGLE_DATE_PATTERN = new RegExp(`(?:(?:expected|graduated|graduation|issued|completed|completion|awarded|finished):?\\s+)?(${DATE})`, "i");
 
 type DateRange = { startDate?: string; endDate?: string; current?: boolean };
 
@@ -120,7 +132,7 @@ function takeSingleDate(text: string): { date?: string; rest: string } {
 // ---------------------------------------------------------------------------
 
 const COMPANY_WORDS = /\b(ltd|limited|inc|llc|llp|plc|corp|corporation|co\.|company|group|bank|labs?|pte|gmbh|holdings|partners|associates|agency|studio|consulting|services|solutions|technologies|ministry|department|hospital)\b/i;
-const SCHOOL_WORDS = /\b(university|college|institute|school|academy|polytechnic|conservatory)\b/i;
+const SCHOOL_WORDS = /\b(university|college|institute|school|academy|polytechnic|conservatory|centre|center)\b/i;
 const DEGREE_WORDS = /\b(bachelor|master|associate|diploma|certificate|doctor|phd|ph\.d|mba|bba|b\.?\s?a\.?|b\.?\s?s\.?c?\.?|b\.?\s?com|b\.?\s?eng|m\.?\s?a\.?|m\.?\s?s\.?c?\.?|m\.?\s?com|m\.?\s?eng|ged|high school|a levels?|o levels?)\b/i;
 
 /** Splits a header line into its parts on the strongest separator present. */
@@ -216,11 +228,43 @@ function findPhone(text: string) {
   });
 }
 
+/** True for a URL-shaped match that is clearly a link, so "Node.js" in a headline stays text. */
+function looksLikeLink(match: string) {
+  if (match.includes("@")) return false;
+  return /^(https?:\/\/|www\.)/i.test(match) || match.includes("/") || /\.(com|org|net|io|dev|me|co|app|page|site|info)$/i.test(match);
+}
+
+function linksIn(text: string) {
+  return (text.match(URL_PATTERN) ?? []).filter(looksLikeLink);
+}
+
+function toUrl(match: string) {
+  try {
+    return new URL(/^https?:\/\//i.test(match) ? match : `https://${match}`).toString().replace(/\/$/, "");
+  } catch {
+    return undefined;
+  }
+}
+
+/** "Demo: https://… | Code: github.com/…" — a line of links with short labels. */
+function isLinkLine(text: string) {
+  const links = linksIn(text);
+  if (!links.length) return false;
+  const labels = links.reduce((rest, link) => rest.replace(link, " "), text).replace(/[|:]/g, " ");
+  return wordCount(labels) <= 6;
+}
+
 function linkLabel(url: URL) {
   const host = url.hostname.replace(/^www\./, "");
   if (host.endsWith("linkedin.com")) return "LinkedIn";
   if (host.endsWith("github.com")) return "GitHub";
   return "Website";
+}
+
+/** A short line holding an email, a phone number, or a LinkedIn address. */
+function isContactDetailLine(text: string) {
+  if (wordCount(text) > 10) return false;
+  return EMAIL_PATTERN.test(text) || Boolean(findPhone(text)) || /linkedin\.com\/in\//i.test(text);
 }
 
 function readContact(lines: ResumeLine[], clip: Clipper) {
@@ -242,10 +286,7 @@ function readContact(lines: ResumeLine[], clip: Clipper) {
       contact.phone = clip.text(phone, 60);
       rest = rest.replace(phone, " ");
     }
-    for (const match of rest.match(URL_PATTERN) ?? []) {
-      // Only treat it as a link when it clearly is one, so "Node.js" in a headline stays text.
-      const looksLikeLink = /^(https?:\/\/|www\.)/i.test(match) || match.includes("/") || /\.(com|org|net|io|dev|me|co|app|page|site|info)$/i.test(match);
-      if (match.includes("@") || !looksLikeLink) continue;
+    for (const match of linksIn(rest)) {
       try {
         const url = new URL(/^https?:\/\//i.test(match) ? match : `https://${match}`);
         if (links.length < LIMITS.links) links.push({ label: linkLabel(url), url: url.toString().replace(/\/$/, "") });
@@ -285,8 +326,11 @@ function assignTitleAndEmployer(parts: string[]) {
   return { title: first, employer: second, location: third };
 }
 
+/** Labels such as "Duties and Responsibilities:" introduce a job's bullets; they are not a new job. */
+const BULLET_LABEL = /^(?:(?:key|main|major) )?(?:duties|responsibilities|achievements|accomplishments)(?: (?:and|&) (?:duties|responsibilities|achievements|accomplishments))?\s*:?$/i;
+
 function readExperience(lines: ResumeLine[], clip: Clipper) {
-  const { blocks, orphans } = groupBlocks(lines);
+  const { blocks, orphans } = groupBlocks(lines.filter((line) => !BULLET_LABEL.test(line.text)));
   const entries: ExperienceEntry[] = blocks.map((block, index) => {
     const parts = block.header.flatMap(headerParts);
     const { title, employer, location } = assignTitleAndEmployer(parts);
@@ -361,8 +405,23 @@ function readEducation(lines: ResumeLine[], clip: Clipper) {
   return { entries: clip.list(entries, LIMITS.entries), orphans };
 }
 
+/** Splits a list on commas, semicolons, bars, and bullets, but not inside brackets. */
 function splitItems(text: string) {
-  return text.split(/\s*[,;|•·]\s*/).map(tidy).filter(Boolean);
+  const items: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const char of text) {
+    if (char === "(" || char === "[") depth += 1;
+    if ((char === ")" || char === "]") && depth > 0) depth -= 1;
+    if (depth === 0 && /[,;|•·]/.test(char)) {
+      items.push(current);
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  items.push(current);
+  return items.map(tidy).filter(Boolean);
 }
 
 function readSkills(lines: ResumeLine[], clip: Clipper) {
@@ -397,18 +456,60 @@ function readSkills(lines: ResumeLine[], clip: Clipper) {
   return { groups: clip.list(deduped, LIMITS.entries), unplaced };
 }
 
+/** "Technologies: React, Node.js" and similar lines list a project's tools. */
+const TECH_LINE = /^(?:tech(?:nologies|nology| stack)?|stack|built with|tools(?: used)?)\s*:\s*/i;
+const PROJECT_TITLE_SEPARATOR = /\s+\|\s+|\s+[–—]\s+/;
+
+function isProjectHeader(line: ResumeLine) {
+  if (line.bulleted || isLinkLine(line.text) || TECH_LINE.test(line.text)) return false;
+  if (isHeaderLine(line)) return true;
+  // "Name | React, Node.js, …" is a title however many technologies follow it. A first word with a
+  // colon is a name ("Posted: Blog app"), not a verb starting a bullet ("Posted weekly updates").
+  const [name, ...rest] = line.text.split(PROJECT_TITLE_SEPARATOR);
+  const startsLikeBullet = startsWithActionVerb(name) && !/^\S+:/.test(name);
+  return rest.length > 0 && wordCount(name) <= 8 && !startsLikeBullet && !/[.!?]$/.test(name) && looksLikeTitleLine(name);
+}
+
+/** "React, TypeScript, Vite": two or more short items. */
+function isTechList(part: string) {
+  const items = splitItems(part);
+  return items.length >= 2 && items.every((item) => wordCount(item) <= 4);
+}
+
 function readProjects(lines: ResumeLine[], clip: Clipper) {
-  const { blocks, orphans } = groupBlocks(lines);
+  const { blocks, orphans } = groupBlocks(lines, isProjectHeader);
   const entries: ProjectEntry[] = blocks.map((block, index) => {
-    const [name, role] = block.header.flatMap(headerParts);
+    const [name, ...others] = block.header.flatMap(headerParts);
+    const technologies: string[] = [];
+    const roles: string[] = [];
+    for (const part of others) {
+      if (isTechList(part)) technologies.push(...splitItems(part));
+      else roles.push(part);
+    }
+
+    const bullets: string[] = [];
+    let url: string | undefined;
+    for (const line of block.body) {
+      const techLabel = line.match(TECH_LINE)?.[0];
+      if (techLabel) {
+        technologies.push(...splitItems(line.slice(techLabel.length)));
+        continue;
+      }
+      // The first link becomes the project's link; the line stays a bullet so other links are kept.
+      url ??= linksIn(line).map(toUrl).find(Boolean);
+      bullets.push(line);
+    }
+
+    const uniqueTechnologies = [...new Map(technologies.map((item) => [item.toLowerCase(), item])).values()];
     return {
       id: `project-${index + 1}`,
       name: clip.text(name, LIMITS.short) ?? "",
-      role: clip.text(role, LIMITS.short),
+      role: clip.text(roles.join(" | "), LIMITS.short),
+      url: url && url.length <= 500 ? url : undefined,
       startDate: clip.text(block.dates?.startDate, LIMITS.date),
       endDate: clip.text(block.dates?.endDate, LIMITS.date),
-      technologies: [],
-      bullets: clip.list(block.body.map((bullet) => clip.text(bullet, LIMITS.bullet)!).filter(Boolean), LIMITS.bullets)
+      technologies: clip.list(uniqueTechnologies.map((item) => clip.text(item, LIMITS.skillItem)!).filter(Boolean), LIMITS.technologies),
+      bullets: clip.list(bullets.map((bullet) => clip.text(bullet, LIMITS.bullet)!).filter(Boolean), LIMITS.bullets)
     };
   });
   return { entries: clip.list(entries, LIMITS.entries), orphans };
@@ -473,7 +574,19 @@ export function parseResumeForBuilder(text: string): ImportDraft {
   const clip = new Clipper();
   const warnings: string[] = [];
   const unplaced: string[] = [];
-  const { lines, headings } = parseResume(text, { splitDashes: false });
+  const parsed = parseResume(text, { splitDashes: false });
+  const { headings } = parsed;
+  // Two-column templates often put the email and phone under a sidebar heading. Such a line is read
+  // as a contact detail only when the top of the resume lacks that detail, so a referee's email
+  // further down never replaces the person's own.
+  const top = parsed.lines.filter((line) => line.section === null).map((line) => line.text).join("\n");
+  const missing = { email: !EMAIL_PATTERN.test(top), phone: !findPhone(top), linkedIn: !/linkedin\.com\//i.test(top) };
+  const lines = parsed.lines.map((line) => {
+    if (!line.section || !isContactDetailLine(line.text)) return line;
+    const fills = (missing.email && EMAIL_PATTERN.test(line.text)) || (missing.phone && Boolean(findPhone(line.text))) ||
+      (missing.linkedIn && /linkedin\.com\//i.test(line.text));
+    return fills ? { ...line, section: null } : line;
+  });
   const linesIn = (section: ResumeSection | null) => lines.filter((line) => line.section === section);
 
   const contactLines = linesIn(null);

@@ -278,10 +278,11 @@ export function ResumeImportPage() {
     refetchOnWindowFocus: false,
     retry: false
   });
+  // The import returns the text it read; the stored text is only needed when it does not.
   const source = useQuery({
     queryKey: ["resume-preview", sourceResumeId],
     queryFn: () => api.getResumePreview(sourceResumeId),
-    enabled: Boolean(sourceResumeId)
+    enabled: Boolean(sourceResumeId) && preview.isSuccess && !preview.data.sourceText
   });
 
   return (
@@ -300,7 +301,7 @@ export function ResumeImportPage() {
       ) : preview.isError || !preview.data ? (
         <Card className="border-danger-border bg-danger-soft"><CardContent className="py-12 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-danger" aria-hidden="true" /><p className="mt-3 font-medium text-danger">dawn could not read this resume</p><p className="mt-1 text-sm text-danger/80">{preview.error instanceof ApiError ? preview.error.message : "Please try again."}</p><div className="mt-5 flex justify-center gap-3"><Button variant="outline" onClick={() => void preview.refetch()}>Try again</Button><Link to="/app/resumes/new" className={buttonVariants({ variant: "outline" })}>Start from a template</Link></div></CardContent></Card>
       ) : (
-        <ImportReview data={preview.data} sourceText={source.data?.preview.text} />
+        <ImportReview data={preview.data} sourceText={preview.data.sourceText ?? source.data?.preview.text} />
       )}
     </div>
   );

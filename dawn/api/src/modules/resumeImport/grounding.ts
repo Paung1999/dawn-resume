@@ -45,6 +45,18 @@ export function groundImportDraft(ai: AiResumeImport, sourceText: string): Groun
   const keepList = (values: string[], max: number, maxItems: number) =>
     clip.list(values.map((value) => keep(value, max)).filter((value): value is string => Boolean(value)), maxItems);
 
+  /** A link written in the resume, as a full https address; resumes often leave out "https://www.". */
+  const groundedUrl = (value: string | undefined) => {
+    const bare = value?.trim().replace(/^https?:\/\/(www\.)?/i, "");
+    if (!bare || !keep(bare, 500)) return undefined;
+    try {
+      const url = new URL(/^https?:\/\//i.test(value!.trim()) ? value!.trim() : `https://${value!.trim()}`);
+      return url.protocol === "https:" || url.protocol === "http:" ? url.toString().replace(/\/$/, "") : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
   const contact: GroundedSections["contact"] = {};
   if (ai.contact) {
     contact.name = keep(ai.contact.name, 160);
@@ -55,15 +67,8 @@ export function groundImportDraft(ai: AiResumeImport, sourceText: string): Groun
     const email = keep(ai.contact.email, 320);
     if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) contact.email = email;
     const links = (ai.contact.links ?? []).flatMap((link) => {
-      // Compare the address without "https://www." since resumes often leave that out.
-      const bare = link.url?.replace(/^https?:\/\/(www\.)?/i, "");
-      if (!bare || !keep(bare, 500)) return [];
-      try {
-        const url = new URL(/^https?:\/\//i.test(link.url!) ? link.url! : `https://${link.url}`);
-        return [{ label: (link.label?.trim() || "Website").slice(0, 80), url: url.toString().replace(/\/$/, "") }];
-      } catch {
-        return [];
-      }
+      const url = groundedUrl(link.url);
+      return url ? [{ label: (link.label?.trim() || "Website").slice(0, 80), url }] : [];
     });
     if (links.length) contact.links = links.slice(0, LIMITS.links);
   }
@@ -103,7 +108,8 @@ export function groundImportDraft(ai: AiResumeImport, sourceText: string): Groun
     id: `project-${index + 1}`,
     name: keep(entry.name, LIMITS.short) ?? "",
     role: keep(entry.role, LIMITS.short),
-    technologies: [],
+    url: groundedUrl(entry.url),
+    technologies: keepList(entry.technologies, LIMITS.skillItem, LIMITS.technologies),
     bullets: keepList(entry.bullets, LIMITS.bullet, LIMITS.bullets)
   })).filter((entry) => entry.name);
 

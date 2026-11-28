@@ -80,6 +80,21 @@ describe("resume import grounding", () => {
 
     expect(grounded.sections.contact.links).toEqual([{ label: "LinkedIn", url: "https://www.linkedin.com/in/mya-thandar" }]);
   });
+
+  it("keeps a project's technologies and link only when the resume has them", () => {
+    const projectText = "PROJECTS\nShop App | React, Node.js, PostgreSQL\nBuilt a shop.\nDemo: github.com/mya/shop";
+    const grounded = groundImportDraft(ai({
+      projects: [{ name: "Shop App", technologies: ["React", "Node.js", "Kubernetes"], url: "github.com/mya/shop", bullets: ["Built a shop."] }]
+    }), projectText);
+
+    expect(grounded.sections.projects[0]).toMatchObject({
+      name: "Shop App",
+      technologies: ["React", "Node.js"],
+      url: "https://github.com/mya/shop",
+      bullets: ["Built a shop."]
+    });
+    expect(grounded.droppedValues).toBe(1);
+  });
 });
 
 describe("merging AI and rule-based imports", () => {

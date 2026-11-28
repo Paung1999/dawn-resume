@@ -3,6 +3,7 @@ import pdfParse from "pdf-parse";
 import pLimit from "p-limit";
 import { AppError } from "../../utils/errors";
 import { assertDocxWithinLimits, DocxLimitError } from "./docxLimits";
+import { renderPageInReadingOrder } from "./pdfLayout";
 
 export type ResumeUploadFormat = "PDF" | "DOCX" | "TXT";
 
@@ -51,7 +52,7 @@ async function extractResumeTextUnbounded(
   if (format === "PDF") {
     let parsed: pdfParse.Result;
     try {
-      parsed = await pdfParse(buffer, { max: maxPages });
+      parsed = await pdfParse(buffer, { max: maxPages, pagerender: renderPageInReadingOrder });
     } catch {
       throw new AppError(400, "RESUME_PDF_INVALID", "The PDF could not be read.");
     }

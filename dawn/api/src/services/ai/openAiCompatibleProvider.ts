@@ -22,10 +22,15 @@ import {
 } from "./types";
 
 type ChatCompletionResponse = {
-  choices?: Array<{ message?: { content?: string | null } }>;
+  choices?: Array<{ message?: { content?: string | null }; finish_reason?: string | null }>;
 };
 
+const OUTPUT_LIMIT_HINT = "If the model is a reasoning model, raise AI_MAX_OUTPUT_TOKENS or set AI_REASONING_EFFORT=low.";
+
 function jsonContent(response: ChatCompletionResponse) {
+  if (response.choices?.[0]?.finish_reason === "length") {
+    throw new AppError(502, "AI_OUTPUT_CUT_OFF", `The AI provider's answer was cut off before it finished. ${OUTPUT_LIMIT_HINT}`);
+  }
   const content = response.choices?.[0]?.message?.content;
   if (!content) throw new AppError(502, "AI_EMPTY_RESPONSE", "The AI provider returned an empty response.");
   try {
@@ -62,6 +67,8 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
         body: JSON.stringify({
           model: env.AI_MODEL,
           temperature: 0.1,
+          ...(env.AI_MAX_OUTPUT_TOKENS ? { max_completion_tokens: env.AI_MAX_OUTPUT_TOKENS } : {}),
+          ...(env.AI_REASONING_EFFORT ? { reasoning_effort: env.AI_REASONING_EFFORT } : {}),
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: system },
@@ -72,6 +79,12 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
       });
 
       if (!response.ok) {
+        // Only the provider's error code and type are logged; its message can echo request details.
+        const failure = await response.json().catch(() => null) as { error?: { code?: unknown; type?: unknown } } | null;
+        const providerCode = typeof failure?.error?.code === "string" ? failure.error.code : undefined;
+        const providerType = typeof failure?.error?.type === "string" ? failure.error.type : undefined;
+        console.warn({ event: "ai_provider_error", status: response.status, providerCode, providerType });
+
         if (response.status === 401 || response.status === 403) {
           throw new AppError(503, "AI_AUTH_FAILED", "The AI provider credentials were rejected. Check AI_API_KEY.");
         }
@@ -80,6 +93,13 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
         }
         if (response.status === 429) {
           throw new AppError(503, "AI_RATE_LIMITED", "The AI provider is temporarily rate-limiting requests. Try again shortly.");
+        }
+        if (response.status === 413) {
+          throw new AppError(503, "AI_REQUEST_TOO_LARGE", "The request is larger than the AI provider allows for this model or plan.");
+        }
+        // Groq returns this when the model stops before its JSON is complete.
+        if (providerCode === "json_validate_failed") {
+          throw new AppError(502, "AI_OUTPUT_CUT_OFF", `The AI provider could not finish a valid answer. ${OUTPUT_LIMIT_HINT}`);
         }
         throw new AppError(502, "AI_PROVIDER_ERROR", "The AI provider rejected the request. Check the provider configuration.");
       }
@@ -286,6 +306,7 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
         "Copy every value exactly as it is written in the resume: same words, same spelling, same dates.",
         "Never rephrase, summarize, translate, correct, or add anything. Leave a field null when the resume does not state it.",
         "Each experience entry is one job: put its achievement or duty lines in bullets, one line per bullet.",
+        "For a project, list the tools written beside or under its name in technologies, and its first link in url.",
         "Return only JSON matching the requested schema."
       ].join(" "),
       JSON.stringify({
@@ -296,7 +317,7 @@ export class OpenAiCompatibleProvider implements ResumeAiProvider {
           experience: [{ title: "string|null", employer: "string|null", location: "string|null", startDate: "string|null", endDate: "string|null", current: "boolean|null", bullets: ["string"] }],
           education: [{ degree: "string|null", fieldOfStudy: "string|null", institution: "string|null", location: "string|null", startDate: "string|null", endDate: "string|null", details: "string|null" }],
           skills: [{ category: "string|null", items: ["string"] }],
-          projects: [{ name: "string|null", role: "string|null", bullets: ["string"] }],
+          projects: [{ name: "string|null", role: "string|null", url: "string|null", technologies: ["string"], bullets: ["string"] }],
           certifications: [{ name: "string|null", issuer: "string|null", issueDate: "string|null" }],
           awards: [{ title: "string|null", issuer: "string|null", date: "string|null", description: "string|null" }],
           languages: [{ language: "string|null", proficiency: "string|null" }]

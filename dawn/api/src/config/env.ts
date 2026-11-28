@@ -3,6 +3,11 @@ import { z } from "zod";
 
 dotenv.config();
 
+/** Treats an empty .env value ("AI_MAX_OUTPUT_TOKENS=") as not set. */
+function blankToUndefined(value: unknown) {
+  return typeof value === "string" && value.trim() === "" ? undefined : value;
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]),
   TRUST_PROXY: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
@@ -25,6 +30,10 @@ const envSchema = z.object({
   AI_API_KEY: z.string().optional(),
   AI_MODEL: z.string().optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
+  // Reasoning models spend part of the answer limit thinking; without room left the JSON is cut off.
+  AI_MAX_OUTPUT_TOKENS: z.preprocess(blankToUndefined, z.coerce.number().int().positive().optional()),
+  // Sent only when set, because providers without reasoning models reject the parameter.
+  AI_REASONING_EFFORT: z.preprocess(blankToUndefined, z.enum(["minimal", "low", "medium", "high"]).optional()),
   AI_DAILY_QUOTA: z.coerce.number().int().positive().default(20),
   AI_WORK_CONCURRENCY: z.coerce.number().int().positive().default(3),
   AI_WORK_MAX_QUEUE: z.coerce.number().int().positive().default(20),

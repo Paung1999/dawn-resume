@@ -256,15 +256,31 @@ router.get("/:resumeId/source-preview", sourcePreviewUserRateLimit, asyncHandler
   res.json({ format: file.format, html: result.converted.value, warnings });
 }));
 
+/**
+ * The text to import from. A PDF is read again from the stored file, so uploads made before the
+ * reader learned page order (and other improvements) import as well as new ones. The stored text is
+ * used when the file cannot be read.
+ */
+async function readImportText(storedText: string, file?: { format: string; storageKey: string }) {
+  if (file?.format !== "PDF") return storedText;
+  try {
+    const extracted = await extractResumeText("PDF", await readUpload(file.storageKey), env.MAX_RESUME_PAGES);
+    return extracted.text;
+  } catch {
+    return storedText;
+  }
+}
+
 // Reads an uploaded resume into Builder sections for the user to review. Nothing is saved here; the
 // user creates the Builder resume afterwards with POST /v1/resumes.
 router.post("/:resumeId/builder-import/preview", importPreviewUserRateLimit, asyncHandler(async (req, res) => {
   const resume = await prisma.resume.findFirst({
-    where: { id: String(req.params.resumeId), userId: req.userId!, sourceType: "IMPORTED", archivedAt: null }
+    where: { id: String(req.params.resumeId), userId: req.userId!, sourceType: "IMPORTED", archivedAt: null },
+    include: { files: { orderBy: { createdAt: "desc" }, take: 1 } }
   });
   if (!resume) throw new AppError(404, "RESUME_NOT_FOUND", "The uploaded resume was not found.");
 
-  const text = resume.plainText;
+  const text = await readImportText(resume.plainText, resume.files?.[0]);
   const rules = parseResumeForBuilder(text);
   const response = await withAiFallback(
     "builder-import",
@@ -282,6 +298,7 @@ router.post("/:resumeId/builder-import/preview", importPreviewUserRateLimit, asy
 
   res.json({
     sourceResume: { id: resume.id, name: resume.name },
+    sourceText: text,
     draft: response.result.content,
     unplaced: response.result.unplaced,
     warnings: response.result.warnings,

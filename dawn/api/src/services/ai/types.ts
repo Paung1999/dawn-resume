@@ -172,7 +172,7 @@ export const aiResumeImportSchema = z.object({
     details: aiImportText
   })).max(30).nullish(),
   skills: z.array(z.object({ category: aiImportText, items: aiImportList })).max(30).nullish(),
-  projects: z.array(z.object({ name: aiImportText, role: aiImportText, bullets: aiImportList })).max(30).nullish(),
+  projects: z.array(z.object({ name: aiImportText, role: aiImportText, url: aiImportText, technologies: aiImportList, bullets: aiImportList })).max(30).nullish(),
   certifications: z.array(z.object({ name: aiImportText, issuer: aiImportText, issueDate: aiImportText })).max(30).nullish(),
   awards: z.array(z.object({ title: aiImportText, issuer: aiImportText, date: aiImportText, description: aiImportText })).max(30).nullish(),
   languages: z.array(z.object({ language: aiImportText, proficiency: aiImportText })).max(30).nullish()

@@ -3,10 +3,10 @@
 
 export type SourceLine = { text: string; bulleted: boolean };
 
-const BULLET_CHARS = /[•▪●◦■□►‣∙·]/;
+const BULLET_CHARS = /[•▪●◦■□►‣∙·➢➤❖◆♦✓✔]/;
 const DASH_SEPARATOR = /\s[*–—-]\s/;
 const LEADING_MARKERS = /^[\s*>–—-]+/;
-const BULLET_START = /^\s*(?:[•▪●◦■□►‣∙·*>]|[-–—](?=\s))/;
+const BULLET_START = /^\s*(?:[•▪●◦■□►‣∙·➢➤❖◆♦✓✔*>]|[-–—](?=\s))/;
 
 /**
  * Splits text into non-empty lines, also breaking on bullet characters. A line is "bulleted" when it
@@ -65,10 +65,28 @@ const RESUME_HEADINGS: Array<[ResumeSection, RegExp]> = [
   ["awards", /^(awards?|honou?rs?|awards? (and|&) honou?rs?|honou?rs? (and|&) awards?|achievements)$/]
 ];
 
+// The same headings with their spaces removed, for headings whose letters were spread out.
+const SQUASHED_HEADINGS = RESUME_HEADINGS.map(([section, pattern]) => [section, new RegExp(pattern.source.replace(/ /g, ""))] as const);
+
+/**
+ * Matches headings that design templates letter-space ("W O R K  E X P E R I E N C E", or
+ * "C AREER OBJECTIVE" when a PDF splits the first letter off) by comparing letters only. Only short
+ * capitalised or letter-spaced lines are compared this way, so ordinary text is not mistaken for one.
+ */
+function classifySpacedHeading(text: string) {
+  const tokens = text.trim().split(/\s+/);
+  const letterSpaced = tokens.filter((token) => token.length === 1).length / tokens.length >= 0.6;
+  const capitals = /\p{Lu}/u.test(text) && text === text.toUpperCase();
+  if (!letterSpaced && !capitals) return null;
+  const letters = text.toLowerCase().replace(/[’']/g, "").replace(/[^a-z&]+/g, "");
+  if (!letters || letters.length > 40) return null;
+  return SQUASHED_HEADINGS.find(([, pattern]) => pattern.test(letters))?.[0] ?? null;
+}
+
 export function classifyResumeHeading(text: string): ResumeSection | null {
   const key = headingKey(text);
-  if (!key) return null;
-  return RESUME_HEADINGS.find(([, pattern]) => pattern.test(key))?.[0] ?? null;
+  const heading = key ? RESUME_HEADINGS.find(([, pattern]) => pattern.test(key))?.[0] : undefined;
+  return heading ?? classifySpacedHeading(text);
 }
 
 export type ResumeLine = SourceLine & { section: ResumeSection | null };
@@ -86,7 +104,9 @@ export function parseResume(resumeText: string, options: { splitDashes?: boolean
   for (const line of readLines(resumeText, options)) {
     const colonParts = splitAtColon(line.text);
     const heading = classifyResumeHeading(colonParts?.head ?? line.text);
-    if (heading) {
+    // Inside Skills, "Tools: Git, Jira" is a skill category, not a new Skills heading.
+    const isCategoryLine = Boolean(colonParts?.rest) && heading === section;
+    if (heading && !isCategoryLine) {
       section = heading;
       headings.add(heading);
       if (colonParts?.rest) lines.push({ text: colonParts.rest, bulleted: line.bulleted, section });

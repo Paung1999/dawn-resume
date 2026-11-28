@@ -297,6 +297,8 @@ export type ResumePreview = {
 /** What dawn read from an uploaded resume, for the user to review before creating a Builder resume. */
 export type BuilderImportPreview = {
   sourceResume: { id: string; name: string };
+  /** The text this import read from the uploaded file. */
+  sourceText?: string;
   draft: BuilderContent;
   /** Text dawn could not place in a section. */
   unplaced: string[];
