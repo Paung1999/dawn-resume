@@ -31,7 +31,7 @@ The editor lives at `/app/resumes/:resumeId/build/:stage` and has seven steps:
 
 | Step | Route key | What the user adds |
 | --- | --- | --- |
-| 1. Heading | `heading` | Full name, professional headline, country or region, city, postcode, phone, email, and labelled links |
+| 1. Heading | `heading` | Full name, professional headline, country or region, city, postcode, phone, email, labelled links, and an optional profile photo |
 | 2. Education | `education` | Degree or qualification, institution, field of study, location, dates, and coursework, honors, or description |
 | 3. Experience | `experience` | Job title, employer, location, employment type, dates or "I currently work here", and achievement bullets |
 | 4. Skills | `skills` | Skill groups, each with a category and comma-separated items |
@@ -43,7 +43,15 @@ The sidebar stepper shows the active step, completed steps, and steps that need 
 
 Repeatable entries (education, experience, skill groups, projects, certifications, awards, languages, custom entries, and bullets) can be added, edited, deleted, and moved with up and down buttons. An entry that is incomplete shows an app-level warning such as "Add the job title." that never appears in the document. An empty entry, and a section with no content, are left out of the resume.
 
-### 3.1 Saving
+### 3.1 Profile photo
+
+The Heading step has an optional **Profile photo** card. The browser crops the chosen JPEG, PNG, or WebP to a square (a little above center, where faces usually are) and re-encodes it as a JPEG of at most 512 px, which also drops metadata such as GPS position. Only that JPEG is uploaded. The card lists the templates that show a photo, warns when the current template doesn't, and notes that photos are usual in much of Europe, Asia, and the Middle East but usually left off in the US, UK, Canada, and Australia.
+
+Only templates marked **Photo** show it (Sidebar, Bold Header, Portrait, Horizon, and Studio). Other templates leave it out, so switching templates never loses it. **Show photo** in Finalize → Template hides it on this resume without deleting it.
+
+The photo belongs to the resume rather than its content: it isn't sent to the AI, isn't in the text export, and isn't part of saved versions, so restoring a version keeps the current photo. Imported and tailored drafts start without one. Deleting the resume deletes the photo.
+
+### 3.2 Saving
 
 Changes autosave. The header shows **Saving...**, **Saved**, **Offline · Retry**, or **Save failed**. Unsaved edits are also kept in the browser's local storage, so they can be recovered after a failed save or a closed tab. Saves send `expectedUpdatedAt`, so two tabs can't silently overwrite each other, and a save is skipped when nothing changed.
 
@@ -85,7 +93,7 @@ When nothing is left, the panel asks the user to add a job title or write their 
 
 Finalize is a review and presentation workspace:
 
-- **Design and formatting**: the template gallery (**Change template**), accent color (five presets or any hex color), 15 fonts, font size (Small, Normal, or Large), bold body text, section, paragraph, and line spacing, page margins (top and bottom, left and right), and section order (drag rows or use the arrows).
+- **Design and formatting**: the template gallery (**Change template**, with **ATS-safe** and **With photo** filters), **Show photo** for photo templates, accent color (five presets or any hex color), 15 fonts, font size (Small, Normal, or Large), bold body text, section, paragraph, and line spacing, page margins (top and bottom, left and right), and section order (drag rows or use the arrows).
 - **Paper preview** with **Show page breaks**. It uses the same renderer as the PDF.
 - **Resume health**: four lenses (ATS Compatibility, Resume Completeness, Writing Quality, and Career Impact) and top recommendations, using the same scoring as the [Resume Checker](resume-checker.md). The rule-based part updates as the resume changes; an AI review runs on request and is marked out of date after later edits.
 - **Spellcheck** in US or UK English, with **Ignore** and **Add to dictionary**. Ignored rules and dictionary words are saved with the layout, never in the resume.
@@ -165,6 +173,7 @@ type ResumeLayout = {
   spellcheckDictionaryWords: string[];
   sectionOrder: string[];              // section keys, "customSections", or "custom:<id>"
   atsSafe: boolean;
+  showPhoto: boolean;                  // photo templates show the profile photo; defaults to true
 };
 ```
 
@@ -190,7 +199,8 @@ All routes are under `/v1/resumes` and owner-scoped.
 | `POST /:resumeId/ai/skill-suggestions` | Skill suggestions |
 | `POST /:resumeId/ai/summary-suggestions` | Up to three summary drafts |
 | `POST /:resumeId/ai/experience-suggestions` | Bullet suggestions for one experience entry |
-| `POST /:resumeId/print-token`, `GET /:resumeId/print-data`, `POST /:resumeId/export/pdf` | PDF export |
+| `GET`, `PUT`, `DELETE /:resumeId/photo` | Read, replace, or remove the profile photo. `GET` answers 204 when there is none. |
+| `POST /:resumeId/print-token`, `GET /:resumeId/print-data`, `POST /:resumeId/export/pdf` | PDF export. `print-data` includes the photo as a data URL. |
 | `POST /v1/resume-sources/:resumeId/builder-import/preview` | Read an upload into Builder sections without saving |
 
 Suggestion responses are never saved by these endpoints. They are marked `reviewRequired` and carry a `source` of `provider`, `deterministic`, or `deterministic-fallback`, with a `notice` on fallback.

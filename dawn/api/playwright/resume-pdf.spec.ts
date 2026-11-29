@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import pdfParse from "pdf-parse";
 
 const apiUrl = (process.env.E2E_API_URL ?? "http://127.0.0.1:4000").replace(/\/$/, "");
@@ -146,6 +146,73 @@ for (const template of templateCases) {
     });
     });
   }
+}
+
+/** A small JPEG drawn in the test browser: the same kind of square JPEG the Builder uploads. */
+async function drawTestPhoto(page: Page) {
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#c7d2fe";
+    context.fillRect(0, 0, 256, 256);
+    context.fillStyle = "#1e3a8a";
+    context.beginPath();
+    context.ellipse(128, 262, 100, 90, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#f2c9a0";
+    context.beginPath();
+    context.arc(128, 108, 50, 0, Math.PI * 2);
+    context.fill();
+    return canvas.toDataURL("image/jpeg", 0.85);
+  });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+}
+
+function pdfImageCount(pdf: Buffer) {
+  return [...pdf.toString("latin1").matchAll(/\/Subtype\s*\/Image\b/g)].length;
+}
+
+const photoTemplateCases = [
+  { key: "sidebar", label: "Sidebar", showsPhoto: true },
+  { key: "bold_header", label: "Bold Header", showsPhoto: true },
+  { key: "portrait", label: "Portrait", showsPhoto: true },
+  { key: "horizon", label: "Horizon", showsPhoto: true },
+  { key: "studio", label: "Studio", showsPhoto: true },
+  { key: "clarity", label: "Clarity", showsPhoto: false }
+] as const;
+
+for (const template of photoTemplateCases) {
+  test(`exports ${template.label} with a profile photo ${template.showsPhoto ? "in the PDF" : "left out"}`, async ({ page }) => {
+    const create = await api.post("/v1/resumes", {
+      headers: authHeaders(),
+      data: { name: `PDF photo fixture ${template.key}`, content: sampleContent("dense", true), layout: { templateKey: template.key } }
+    });
+    expect(create.ok()).toBeTruthy();
+    const { resume } = await create.json() as { resume: { id: string } };
+    createdResumeIds.push(resume.id);
+
+    const upload = await api.put(`/v1/resumes/${resume.id}/photo`, {
+      headers: authHeaders(),
+      multipart: { photo: { name: "photo.jpg", mimeType: "image/jpeg", buffer: await drawTestPhoto(page) } }
+    });
+    expect(upload.ok()).toBeTruthy();
+
+    const exported = await api.post(`/v1/resumes/${resume.id}/export/pdf`, { headers: authHeaders() });
+    expect(exported.ok()).toBeTruthy();
+    const pdfBuffer = Buffer.from(await exported.body());
+    expect(pdfBuffer.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+    expect(pdfImageCount(pdfBuffer)).toBe(template.showsPhoto ? 1 : 0);
+
+    const tokenResponse = await api.post(`/v1/resumes/${resume.id}/print-token`, { headers: authHeaders() });
+    const { token } = await tokenResponse.json() as { token: string };
+    await page.goto(`/print/resume/${resume.id}?token=${encodeURIComponent(token)}`, { waitUntil: "networkidle" });
+    const paper = page.locator(".builder-paper");
+    await expect(paper).toBeVisible();
+    await expect(paper.locator("img.resume-photo")).toHaveCount(template.showsPhoto ? 1 : 0);
+    await expect(paper).toHaveScreenshot(`${template.key}-photo.png`, { animations: "disabled", caret: "hide", scale: "css" });
+  });
 }
 
 test("margin sliders update PDF margins and the preview guide matches exported page counts", async ({ page }) => {

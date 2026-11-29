@@ -10,18 +10,22 @@ There is one renderer. The gallery thumbnails, the Builder preview, the Finalize
 
 ## Current templates
 
-The gallery shows eight templates:
+The gallery shows twelve templates:
 
-| Key | Name | Style | ATS-safe | Notes |
-| --- | --- | --- | :---: | --- |
-| `executive` | Executive | Classic | Yes | Centered serif heading; default font EB Garamond |
-| `sidebar` | Sidebar | Modern | No | Tinted side column for contact, skills, and languages; default font Lato |
-| `timeline` | Timeline | Modern | Yes | Career history along a timeline with dates in the margin; default font Source Sans 3 |
-| `bold_header` | Bold Header | Modern | Yes | Color header band and skill tags; default font Inter |
-| `classic` | Classic | Classic | Yes | Traditional single column |
-| `ledger_finance` | Ledger | Classic | Yes | Small-caps headings and inline skill groups |
-| `modern_left_date` | Modern | Modern | Yes | Dates in a left gutter |
-| `compact_onepage` | Compact | Minimal | Yes | Tighter spacing to fit more on one page |
+| Key | Name | Style | ATS-safe | Photo | Notes |
+| --- | --- | --- | :---: | :---: | --- |
+| `executive` | Executive | Classic | Yes | | Centered serif heading; default font EB Garamond |
+| `sidebar` | Sidebar | Modern | No | Yes | Tinted side column for contact, skills, and languages; the photo replaces the initials circle; default font Lato |
+| `timeline` | Timeline | Modern | Yes | | Career history along a timeline with dates in the margin; default font Source Sans 3 |
+| `bold_header` | Bold Header | Modern | Yes | Yes | Color header band and skill tags; the photo sits in the band; default font Inter |
+| `portrait` | Portrait | Modern | Yes | Yes | Round photo beside the name, contact icons, tinted section headings, skill tags; default font Open Sans |
+| `horizon` | Horizon | Classic | Yes | Yes | Square photo at top right, double rule under the heading, larger title-case section headings; default font Lora |
+| `studio` | Studio | Modern | No | Yes | Color column with photo, name, contact, skills, certifications, and languages in white; default font Work Sans |
+| `clarity` | Clarity | Minimal | Yes | | Section names in a left gutter beside their entries, light name, quiet contact line; default font IBM Plex Sans |
+| `classic` | Classic | Classic | Yes | | Traditional single column |
+| `ledger_finance` | Ledger | Classic | Yes | | Small-caps headings and inline skill groups |
+| `modern_left_date` | Modern | Modern | Yes | | Dates in a left gutter |
+| `compact_onepage` | Compact | Minimal | Yes | | Tighter spacing to fit more on one page |
 
 Nine older templates are retired (`hidden`): `modern`, `editorial`, `minimal`, `signal`, `atelier`, `ledger`, `split` (Artistic), `bloom`, and `timeless`. Resumes that already use one still render and export, and the gallery still shows it to those users, marked as retired.
 
@@ -59,23 +63,36 @@ Each entry in `web/src/lib/template-registry.ts` has:
 - `atsSafe`: whether the layout keeps a reliable reading order. The gallery's **ATS-safe** filter and badge use this flag.
 - `defaults`: `headerStyle`, `headingStyle`, `columns`, and optional `fontScale`, `sectionGapScale`, `paragraphGapScale`, and `lineHeightScale`.
 - `Component`: the React component that renders the resume.
-- Optional `description` (the gallery card's one-line summary), `defaultFont` (applied when the template is picked; the user can change it), `sample` (which sample resume the thumbnail shows while the user's resume is mostly empty), and `hidden` (retired from the gallery).
+- Optional `description` (the gallery card's one-line summary), `defaultFont` (applied when the template is picked; the user can change it), `sample` (which sample resume the thumbnail shows while the user's resume is mostly empty), `hidden` (retired from the gallery), and `supportsPhoto` (the template shows the profile photo; the gallery adds a **Photo** badge and lists it under **With photo**).
 
-The Sidebar template marks its columns with `data-flow-main` and `data-flow-aside`, so the page-break guide in `paper-preview.tsx` follows the main column and still counts a long side column.
+The Sidebar and Studio templates mark their columns with `data-flow-main` and `data-flow-aside`, so the page-break guide in `paper-preview.tsx` follows the main column and still counts a long side column.
+
+The registry order is the gallery order, and the first template is the one new resumes start on. Keep Executive first.
+
+## Profile photos
+
+A photo belongs to the resume, not to its content. It is stored as a file with a `ResumePhoto` row, so it never reaches the AI, the plain-text export, or saved versions, and changing it doesn't touch `Resume.updatedAt`.
+
+- Templates get the photo from `ResumePhotoProvider` (in `resume-primitives.tsx`). Call `useResumePhoto(layout)`, which returns nothing when the resume has no photo or the user turned off **Show photo** (`layout.showPhoto`). Draw it with `<ResumePhoto>`, sized in `em` so it scales with the font size.
+- The Builder page provides the photo once for every preview on the page. The print page gets it as a data URL in `print-data`, because headless Chromium has no user session.
+- Gallery thumbnails of sample resumes show a neutral silhouette (`PLACEHOLDER_PHOTO_URL`), never a person.
+- A template must still look finished without a photo. Sidebar and Studio fall back to an initials circle; the others close up the space.
+
+To give a template a photo, use `useResumePhoto` in its header, set `supportsPhoto: true` in the registry, and check it with and without a photo.
 
 ## Refining a template
 
 1. Decide the template's purpose and audience first, for example conservative finance, modern product, or academic. Define its type scale, spacing, alignment, and accent use before editing.
 2. Change its component in `resume-templates.tsx`, or its `defaults` in the registry.
 3. Compare the gallery thumbnail, the full preview, and an exported PDF. Check a mostly empty resume, a dense resume, and one long enough to span several pages.
-4. Run `npm run test:pdf` in `api` if the template has PDF snapshots (Classic, Compact, Ledger, and Modern do). Update the reference images only when the change is intended.
+4. Run `npm run test:pdf` in `api` if the template has PDF snapshots (Classic, Compact, Ledger, and Modern do, and Sidebar, Bold Header, Portrait, Horizon, Studio, and Clarity have one with a photo uploaded). Update the reference images only when the change is intended.
 
 ## Adding a template
 
 1. Pick a permanent, lowercase key that isn't in use. Never reuse or rename a key that may already be saved.
 2. Build the component in `resume-templates.tsx` from the shared primitives, with its `*_DEFAULTS`.
 3. Add the registry entry in `web/src/lib/template-registry.ts` with a description, sample, and, if it needs one, a default font.
-4. Add the key to `builtInTemplateKeys` in `api/src/modules/resumeBuilder/template-registry.ts`.
+4. Add the key to `builtInTemplateKeys` in `api/src/modules/resumeBuilder/template-registry.ts`. `web/src/lib/template-registry.test.ts` fails if the two lists differ.
 5. Check the gallery card, ATS badge, preview, page breaks, and PDF. Mark a layout ATS-safe only when its reading order supports it; two-column layouts are usually not.
 
 To retire a template, set `hidden: true` instead of deleting it.

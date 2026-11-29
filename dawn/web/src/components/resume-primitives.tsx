@@ -186,12 +186,23 @@ export function initialsOf(name: string | undefined) {
   return `${first}${last}`.toUpperCase();
 }
 
-export type HeadingStyle = "rule" | "caps" | "accentBar" | "small-caps-rule" | "accent" | "flank" | "square" | "bold" | "sidebar";
+export type HeadingStyle =
+  | "rule" | "caps" | "accentBar" | "small-caps-rule" | "accent" | "flank" | "square" | "bold" | "sidebar"
+  /** Portrait: caps on a pale accent band. */
+  | "tint"
+  /** Horizon: larger accent title in the body font with a hairline under it. */
+  | "serif"
+  /** Studio: caps with a short accent bar under them. */
+  | "bar"
+  /** Clarity: the title sits in a left gutter beside the section's entries. */
+  | "gutter";
+
+export type HeaderStyle = "plain" | "banner" | "modern" | "compact" | "centered" | "band" | "split" | "portrait" | "horizon" | "clarity" | "none";
 
 type ResumePageProps = {
   layout: ResumeLayoutSettings;
   templateKey: string;
-  headerStyle: "plain" | "banner" | "modern" | "compact" | "centered" | "band" | "split" | "none";
+  headerStyle: HeaderStyle;
   headingStyle: HeadingStyle;
   columns?: 1 | 2;
   fontScale?: number;
@@ -286,21 +297,31 @@ export function Section({
     flank: { display: "flex", alignItems: "center", gap: "0.8em", color: accent, fontSize: "1.05em", fontWeight: 700, letterSpacing: "0.16em", lineHeight: 1.2, textTransform: "uppercase" },
     square: { display: "flex", alignItems: "center", gap: "0.6em", color: "#0f172a", fontSize: "1em", fontWeight: 700, letterSpacing: "0.1em", lineHeight: 1.2, textTransform: "uppercase" },
     bold: { color: accent, fontSize: "1.25em", fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2, borderBottom: `2px solid color-mix(in srgb, ${accent} 22%, white)` },
-    sidebar: { color: accent, fontSize: "0.92em", fontWeight: 700, letterSpacing: "0.14em", lineHeight: 1.2, textTransform: "uppercase" }
+    sidebar: { color: accent, fontSize: "0.92em", fontWeight: 700, letterSpacing: "0.14em", lineHeight: 1.2, textTransform: "uppercase" },
+    tint: { color: accent, background: `color-mix(in srgb, ${accent} 10%, white)`, borderRadius: 3, padding: "0.3em 0.6em", fontSize: "0.98em", fontWeight: 700, letterSpacing: "0.12em", lineHeight: 1.2, textTransform: "uppercase" },
+    serif: { color: accent, borderBottom: "1px solid #cbd5e1", fontSize: "1.2em", fontWeight: 600, letterSpacing: "0.01em", lineHeight: 1.2 },
+    bar: { color: "#0f172a", fontSize: "1.02em", fontWeight: 700, letterSpacing: "0.12em", lineHeight: 1.2, textTransform: "uppercase" },
+    gutter: { color: accent, fontSize: "0.86em", fontWeight: 700, letterSpacing: "0.12em", lineHeight: 1.45, textTransform: "uppercase", overflowWrap: "break-word" }
   };
+  const gutter = variant === "gutter";
   const titleStyle: CSSProperties = { ...(designedTitleStyles[variant] ?? legacyTitleStyle), breakAfter: "avoid", pageBreakAfter: "avoid" };
   return (
     <section
       className={cn("resume-section", highlighted && "relative z-10 rounded-md bg-teal-50/70 p-2 -m-2 ring-2 ring-teal-300")}
       id={`builder-preview-section-${sectionKey}`}
-      style={{ marginTop: "var(--gap-section)", ...style }}
+      style={{
+        marginTop: "var(--gap-section)",
+        ...(gutter ? { display: "grid", gridTemplateColumns: "var(--gutter-width, 30mm) minmax(0, 1fr)", columnGap: "6mm", alignItems: "start" } : {}),
+        ...style
+      }}
     >
       <h3 className="pb-1" style={titleStyle}>
         {variant === "square" && <span aria-hidden="true" style={{ width: "0.55em", height: "0.55em", flexShrink: 0, background: accent }} />}
         {variant === "flank" || variant === "square" ? <span>{title}</span> : title}
         {variant === "flank" && <span aria-hidden="true" style={{ flex: 1, height: 1, background: "#cbd5e1" }} />}
+        {variant === "bar" && <span aria-hidden="true" style={{ display: "block", width: "2.2em", height: 3, marginTop: "0.4em", background: accent }} />}
       </h3>
-      <div className="mt-2 flex flex-col" style={{ gap: "var(--gap-para)" }}>{children}</div>
+      <div className={cn("flex flex-col", !gutter && "mt-2")} style={{ gap: "var(--gap-para)" }}>{children}</div>
     </section>
   );
 }

@@ -47,7 +47,7 @@ On a fresh database, apply migrations with `npx prisma migrate deploy` and creat
 | --- | --- |
 | Authentication | Registration, login, refresh with HttpOnly cookies, CSRF protection, current-user lookup, and protected app routes |
 | Account | Profile name, career preferences, password change that signs out other sessions, and permanent account deletion including uploaded files |
-| Resume Builder | Seven guided steps, autosave, eight gallery templates, design settings, spellcheck, health review, saved versions, text and PDF export |
+| Resume Builder | Seven guided steps, autosave, twelve gallery templates (five can show a profile photo), design settings, spellcheck, health review, saved versions, text and PDF export |
 | Builder AI | Skill suggestions, up to three summary drafts, and experience bullet suggestions, all reviewed by the user and checked on the server |
 | Resume uploads | PDF, DOCX, and TXT upload and text extraction. PDFs are read in page order, so sidebars and right-aligned dates stay with their section |
 | Import to Builder | Rule-based reading of an upload into Builder sections, optional grounded AI structuring, and a review page before a new Builder resume is created |

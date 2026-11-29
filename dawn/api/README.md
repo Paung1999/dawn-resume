@@ -87,8 +87,11 @@ All `/v1` routes except register, login, refresh, logout, CSRF, and the token-pr
 - `POST /:resumeId/ai/skill-suggestions`
 - `POST /:resumeId/ai/summary-suggestions`
 - `POST /:resumeId/ai/experience-suggestions` — body: `{ jobTitle?, employer?, employmentType?, current?, bullets? }`
+- `GET /:resumeId/photo` — the profile photo as `image/jpeg`, or 204 when there is none
+- `PUT /:resumeId/photo` — multipart field `photo`: a JPEG of at most 1 MB and 64–2048 px a side (the web app crops and re-encodes photos to 512 px first); 30 per user per hour
+- `DELETE /:resumeId/photo` — also happens when the resume is deleted
 - `POST /:resumeId/print-token` — a two-minute token scoped to one resume
-- `GET /:resumeId/print-data` — needs the print token; no user session
+- `GET /:resumeId/print-data` — needs the print token; no user session. Includes the photo as a data URL.
 - `POST /:resumeId/export/pdf` — 10 per user per 10 minutes
 
 ### Uploaded resumes (`/v1/resume-sources`)
@@ -146,7 +149,7 @@ PDF export opens the web app's `/print/resume/:id` route in headless Chromium. T
 
 ### PDF visual regression test
 
-With the API, database, web app, and a seeded demo account running, install the Playwright test browser with `npx playwright install chromium`, then use `npm run test:pdf`. The test creates and removes three temporary resumes, exports their PDFs, checks page counts, and compares screenshots of the shared print-route renderer. Set `E2E_API_URL`, `E2E_WEB_URL`, `E2E_EMAIL`, and `E2E_PASSWORD` to override the local defaults. Regenerate reference images with `npx playwright test --config playwright.config.ts --update-snapshots`.
+With the API, database, web app, and a seeded demo account running, install the Playwright test browser with `npx playwright install chromium`, then use `npm run test:pdf`. The test creates and removes temporary resumes, exports their PDFs, checks page counts, and compares screenshots of the shared print-route renderer. The photo cases also upload a profile photo and check that it is embedded in the PDF (or left out, for Clarity). The whole suite exports more PDFs than the limit of 10 per user per 10 minutes, so run it in parts with `-g` (for example `-g "profile photo"`) or restart the API between parts; the limit is kept in memory. Set `E2E_API_URL`, `E2E_WEB_URL`, `E2E_EMAIL`, and `E2E_PASSWORD` to override the local defaults. Regenerate reference images with `npx playwright test --config playwright.config.ts --update-snapshots`.
 
 ## Background work
 

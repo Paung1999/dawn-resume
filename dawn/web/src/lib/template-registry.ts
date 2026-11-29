@@ -2,17 +2,25 @@ import type { ComponentType } from "react";
 import {
   BOLD_HEADER_DEFAULTS,
   BoldHeaderTemplate,
+  CLARITY_DEFAULTS,
+  ClarityTemplate,
   COMPACT_ONE_PAGE_DEFAULTS,
   CompactOnePageTemplate,
   createLegacyTemplate,
   EXECUTIVE_DEFAULTS,
   ExecutiveTemplate,
+  HORIZON_DEFAULTS,
+  HorizonTemplate,
   LEDGER_FINANCE_DEFAULTS,
   LedgerFinanceTemplate,
   MODERN_LEFT_DATE_DEFAULTS,
   ModernLeftDateTemplate,
+  PORTRAIT_DEFAULTS,
+  PortraitTemplate,
   SIDEBAR_DEFAULTS,
   SidebarTemplate,
+  STUDIO_DEFAULTS,
+  StudioTemplate,
   TIMELINE_DEFAULTS,
   TimelineTemplate,
   type TemplateDefaults
@@ -81,6 +89,34 @@ export const templateRegistry = [
     defaultFont: "inter", sample: "marketing", supportsPhoto: true,
     defaults: BOLD_HEADER_DEFAULTS,
     Component: BoldHeaderTemplate
+  },
+  {
+    key: "portrait", name: "Portrait", category: "modern", atsSafe: true,
+    description: "Round photo beside your name, with tinted section headings.",
+    defaultFont: "open-sans", sample: "engineering", supportsPhoto: true,
+    defaults: PORTRAIT_DEFAULTS,
+    Component: PortraitTemplate
+  },
+  {
+    key: "horizon", name: "Horizon", category: "classic", atsSafe: true,
+    description: "Serif layout with a square photo and a double rule under the heading.",
+    defaultFont: "lora", sample: "finance", supportsPhoto: true,
+    defaults: HORIZON_DEFAULTS,
+    Component: HorizonTemplate
+  },
+  {
+    key: "studio", name: "Studio", category: "modern", atsSafe: false,
+    description: "Bold color column with your photo, contact details and skills.",
+    defaultFont: "work-sans", sample: "design", supportsPhoto: true,
+    defaults: STUDIO_DEFAULTS,
+    Component: StudioTemplate
+  },
+  {
+    key: "clarity", name: "Clarity", category: "minimal", atsSafe: true,
+    description: "Quiet single column with section names in the left margin.",
+    defaultFont: "ibm-plex-sans", sample: "marketing",
+    defaults: CLARITY_DEFAULTS,
+    Component: ClarityTemplate
   },
   legacy("classic", "Classic", "classic", true, { headerStyle: "plain", headingStyle: "rule", columns: 1 }, {
     description: "Traditional single column that suits any industry.", sample: "design"

@@ -2,7 +2,7 @@
 
 dawn is a job-search workspace for building, checking, and tailoring resumes. It has:
 
-- **Resume Builder**: a guided, seven-step editor with designed templates, a live paper preview, spellcheck, a health review, saved versions, and PDF or text export.
+- **Resume Builder**: a guided, seven-step editor with designed templates (some with an optional profile photo), a live paper preview, spellcheck, a health review, saved versions, and PDF or text export.
 - **Import to Builder**: turns an uploaded PDF, DOCX, or TXT resume into an editable Builder resume after you review what dawn read.
 - **ATS Checker**: scores an uploaded or Builder resume against a saved job description and explains the score.
 - **Tailoring**: makes a separate copy of a Builder resume for one job, using skills you confirm and AI rewordings of your own bullets.

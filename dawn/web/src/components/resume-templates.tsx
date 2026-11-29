@@ -2,13 +2,13 @@ import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Link2, Mail, MapPin, Phone } from "lucide-react";
 import {
   buildBuilderPreviewSections, clean, contactItems, Entry, getAccentColor, Header, initialsOf, ResumePage, ResumePhoto, Section, useResumeHighlight, useResumePhoto,
-  type ContactItem, type HeadingStyle, type ResumeContent, type ResumeLayoutSettings, type ResumeTemplateProps
+  type ContactItem, type HeaderStyle, type HeadingStyle, type ResumeContent, type ResumeLayoutSettings, type ResumeTemplateProps
 } from "@/components/resume-primitives";
 import type { BuilderPreviewSection } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export type TemplateDefaults = {
-  headerStyle: "plain" | "banner" | "modern" | "compact" | "centered" | "band" | "split" | "none";
+  headerStyle: HeaderStyle;
   headingStyle: HeadingStyle;
   columns: 1 | 2;
   fontScale?: number;
@@ -39,6 +39,18 @@ export const TIMELINE_DEFAULTS: TemplateDefaults = {
 };
 export const BOLD_HEADER_DEFAULTS: TemplateDefaults = {
   headerStyle: "band", headingStyle: "bold", columns: 1
+};
+export const PORTRAIT_DEFAULTS: TemplateDefaults = {
+  headerStyle: "portrait", headingStyle: "tint", columns: 1
+};
+export const HORIZON_DEFAULTS: TemplateDefaults = {
+  headerStyle: "horizon", headingStyle: "serif", columns: 1
+};
+export const STUDIO_DEFAULTS: TemplateDefaults = {
+  headerStyle: "none", headingStyle: "bar", columns: 1, fontScale: 0.95
+};
+export const CLARITY_DEFAULTS: TemplateDefaults = {
+  headerStyle: "clarity", headingStyle: "gutter", columns: 1
 };
 
 function pageDefaults(layout: ResumeLayoutSettings, key: string, defaults: TemplateDefaults, header: ReactNode, children: ReactNode) {
@@ -372,4 +384,168 @@ function SidebarTemplateBody({ content, layout }: ResumeTemplateProps) {
 
 export function SidebarTemplate({ content, layout }: ResumeTemplateProps) {
   return pageDefaults(layout, "sidebar", SIDEBAR_DEFAULTS, null, <SidebarTemplateBody content={content} layout={layout} />);
+}
+
+function PortraitHeader({ content, layout }: { content: ResumeContent; layout: ResumeLayoutSettings }) {
+  const highlighted = useResumeHighlight("heading");
+  const accent = getAccentColor(layout.accentColor);
+  const photo = useResumePhoto(layout);
+  const name = clean(content.contact.name);
+  const headline = clean(content.contact.headline);
+  const contacts = contactItems(content.contact);
+  return (
+    <header className={cn("resume-header resume-header-portrait", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="portrait" style={{ display: "flex", alignItems: "center", gap: "1.5em", paddingBottom: "1em", borderBottom: `2px solid ${accent}`, marginBottom: 8 }}>
+      {photo && <ResumePhoto src={photo} size="6.8em" style={{ border: `3px solid color-mix(in srgb, ${accent} 28%, white)` }} />}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {name && <h2 style={{ color: "#0f172a", fontSize: "2.5em", fontWeight: 700, letterSpacing: "-0.015em", lineHeight: 1.08 }}>{name}</h2>}
+        {headline && <p style={{ marginTop: "0.25em", color: accent, fontSize: "1.15em", fontWeight: 600 }}>{headline}</p>}
+        {contacts.length > 0 && (
+          <div className="resume-contact" style={{ display: "flex", flexWrap: "wrap", gap: "0.3em 1.2em", marginTop: "0.75em", color: "#475569", fontSize: "0.9em" }}>
+            {contacts.map((item, index) => <ContactWithIcon key={`${item.kind}-${index}`} item={item} />)}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
+
+export function PortraitTemplate({ content, layout }: ResumeTemplateProps) {
+  const sections = buildBuilderPreviewSections(content, layout.sectionOrder);
+  return pageDefaults(layout, "portrait", PORTRAIT_DEFAULTS,
+    <PortraitHeader content={content} layout={layout} />,
+    renderSections(sections, layout, PORTRAIT_DEFAULTS.headingStyle, { datePosition: "right", inlineSkills: "tags" }));
+}
+
+function HorizonHeader({ content, layout }: { content: ResumeContent; layout: ResumeLayoutSettings }) {
+  const highlighted = useResumeHighlight("heading");
+  const accent = getAccentColor(layout.accentColor);
+  const photo = useResumePhoto(layout);
+  const name = clean(content.contact.name);
+  const headline = clean(content.contact.headline);
+  const contacts = contactItems(content.contact);
+  return (
+    <header className={cn("resume-header resume-header-horizon", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="horizon" style={{ marginBottom: 8 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "1.6em" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {name && <h2 style={{ color: "#0f172a", fontSize: "2.6em", fontWeight: 600, letterSpacing: "0.01em", lineHeight: 1.1 }}>{name}</h2>}
+          {headline && <p style={{ marginTop: "0.3em", color: accent, fontSize: "1.12em", fontStyle: "italic" }}>{headline}</p>}
+          {contacts.length > 0 && (
+            <p className="resume-contact" style={{ marginTop: "0.7em", color: "#475569", fontSize: "0.92em" }}>
+              {contacts.map((item, index) => <Fragment key={`${item.kind}-${index}`}>{index > 0 && <span aria-hidden="true">{"  ·  "}</span>}<ContactText item={item} /></Fragment>)}
+            </p>
+          )}
+        </div>
+        {photo && <ResumePhoto src={photo} size="6.4em" shape="square" style={{ border: "1px solid #cbd5e1", padding: 3, background: "#ffffff" }} />}
+      </div>
+      <div aria-hidden="true" style={{ marginTop: "0.9em", height: 4, borderTop: `2px solid ${accent}`, borderBottom: `1px solid ${accent}` }} />
+    </header>
+  );
+}
+
+export function HorizonTemplate({ content, layout }: ResumeTemplateProps) {
+  const sections = buildBuilderPreviewSections(content, layout.sectionOrder);
+  return pageDefaults(layout, "horizon", HORIZON_DEFAULTS,
+    <HorizonHeader content={content} layout={layout} />,
+    renderSections(sections, layout, HORIZON_DEFAULTS.headingStyle, { datePosition: "right", inlineSkills: "groups" }));
+}
+
+const studioAsideKeys = new Set(["skills", "languages", "certifications"]);
+const studioTagStyle: CSSProperties = {
+  border: "1px solid rgba(255, 255, 255, 0.5)", borderRadius: 4, padding: "0.1em 0.55em", fontSize: "0.92em", lineHeight: 1.4
+};
+
+/** Skills, languages and certifications in white on the Studio template's colored column. */
+function StudioAsideSections({ content, sections }: { content: ResumeContent; sections: BuilderPreviewSection[] }) {
+  return sections.map((section) => (
+    <Section key={section.key} title={section.title} sectionKey={section.key} accent="#ffffff" variant="sidebar" style={{ marginTop: "var(--gap-section)" }}>
+      {section.key === "skills" ? section.items.map((item) => (
+        <div key={item.id}>
+          {item.title && <p style={{ fontWeight: 700, marginBottom: "0.3em" }}>{item.title}</p>}
+          <p className="resume-skill-tags" style={{ display: "flex", flexWrap: "wrap", gap: "0.35em" }}>
+            {(item.tags ?? []).map((tag, index) => <span key={`${item.id}-${index}`} style={studioTagStyle}>{tag}</span>)}
+          </p>
+        </div>
+      )) : section.key === "languages" ? content.languages.filter((entry) => clean(entry.language)).map((entry) => (
+        <p key={entry.id} style={{ display: "flex", justifyContent: "space-between", gap: "0.8em" }}>
+          <span style={{ fontWeight: 600 }}>{entry.language}</span>
+          <span style={{ color: "var(--muted)" }}>{proficiencyLabels[entry.proficiency]}</span>
+        </p>
+      )) : section.items.map((item) => (
+        <div key={item.id} className="resume-entry" style={{ breakInside: "avoid" }}>
+          {item.title && <p style={{ fontWeight: 700 }}>{item.title}</p>}
+          {item.subtitle && <p style={{ color: "var(--muted)" }}>{item.subtitle}</p>}
+          {item.meta && <p style={{ color: "var(--muted)", fontSize: "0.92em" }}>{item.meta}</p>}
+        </div>
+      ))}
+    </Section>
+  ));
+}
+
+function StudioTemplateBody({ content, layout }: ResumeTemplateProps) {
+  const highlighted = useResumeHighlight("heading");
+  const accent = getAccentColor(layout.accentColor);
+  const photo = useResumePhoto(layout);
+  const sections = buildBuilderPreviewSections(content, layout.sectionOrder);
+  const asideSections = sections.filter((section) => studioAsideKeys.has(section.key));
+  const mainSections = sections.filter((section) => !studioAsideKeys.has(section.key));
+  const name = clean(content.contact.name);
+  const headline = clean(content.contact.headline);
+  const initials = initialsOf(content.contact.name);
+  const contacts = contactItems(content.contact);
+  const asideStyle = { minWidth: 0, borderRadius: 6, padding: "7mm 5mm", background: accent, color: "#ffffff", overflowWrap: "break-word", "--muted": "rgba(255, 255, 255, 0.78)" } as CSSProperties;
+  return (
+    <div className="resume-studio-layout" style={{ display: "grid", gridTemplateColumns: "34% minmax(0, 1fr)", columnGap: "7mm", alignItems: "stretch" }}>
+      <aside data-flow-aside="" className="resume-studio-aside" style={asideStyle}>
+        <header className={cn("resume-header resume-header-studio", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="studio" style={{ textAlign: "center" }}>
+          {photo
+            ? <ResumePhoto src={photo} size="8.5em" style={{ margin: "0 auto", border: "3px solid rgba(255, 255, 255, 0.9)" }} />
+            : initials && <div aria-hidden="true" style={{ width: "3.3em", height: "3.3em", margin: "0 auto", borderRadius: "50%", background: "#ffffff", color: accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6em", fontWeight: 700, letterSpacing: "0.04em" }}>{initials}</div>}
+          {name && <h2 style={{ marginTop: photo || initials ? "0.6em" : undefined, fontSize: "1.9em", fontWeight: 700, lineHeight: 1.1 }}>{name}</h2>}
+          {headline && <p style={{ marginTop: "0.4em", fontSize: "0.95em", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--muted)" }}>{headline}</p>}
+        </header>
+        {contacts.length > 0 && (
+          <div className="resume-contact" style={{ marginTop: "var(--gap-section)" }}>
+            <p style={{ fontSize: "0.92em", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", paddingBottom: "0.25rem" }}>Contact</p>
+            <div className="mt-2 flex flex-col" style={{ gap: "0.45em" }}>
+              {contacts.map((item, index) => <ContactWithIcon key={`${item.kind}-${index}`} item={item} />)}
+            </div>
+          </div>
+        )}
+        <StudioAsideSections content={content} sections={asideSections} />
+      </aside>
+      <div data-flow-main="" style={{ minWidth: 0, display: "flex", flexDirection: "column", paddingTop: "2mm" }}>
+        {renderSections(mainSections, layout, STUDIO_DEFAULTS.headingStyle, { datePosition: "right" })}
+      </div>
+    </div>
+  );
+}
+
+export function StudioTemplate({ content, layout }: ResumeTemplateProps) {
+  return pageDefaults(layout, "studio", STUDIO_DEFAULTS, null, <StudioTemplateBody content={content} layout={layout} />);
+}
+
+function ClarityHeader({ content, layout }: { content: ResumeContent; layout: ResumeLayoutSettings }) {
+  const highlighted = useResumeHighlight("heading");
+  const accent = getAccentColor(layout.accentColor);
+  const name = clean(content.contact.name);
+  const headline = clean(content.contact.headline);
+  const contacts = contactItems(content.contact);
+  return (
+    <header className={cn("resume-header resume-header-clarity", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="clarity" style={{ paddingBottom: "1em", borderBottom: "1px solid #e2e8f0", marginBottom: 8 }}>
+      {name && <h2 style={{ color: "#0f172a", fontSize: "2.5em", fontWeight: 400, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{name}</h2>}
+      {headline && <p style={{ marginTop: "0.35em", color: accent, fontSize: "0.95em", fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase" }}>{headline}</p>}
+      {contacts.length > 0 && (
+        <p className="resume-contact" style={{ marginTop: "0.7em", color: "#475569", fontSize: "0.9em" }}>
+          {contacts.map((item, index) => <Fragment key={`${item.kind}-${index}`}>{index > 0 && <span aria-hidden="true" style={{ color: "#94a3b8" }}>{"  /  "}</span>}<ContactText item={item} /></Fragment>)}
+        </p>
+      )}
+    </header>
+  );
+}
+
+export function ClarityTemplate({ content, layout }: ResumeTemplateProps) {
+  const sections = buildBuilderPreviewSections(content, layout.sectionOrder);
+  return pageDefaults(layout, "clarity", CLARITY_DEFAULTS,
+    <ClarityHeader content={content} layout={layout} />,
+    renderSections(sections, layout, CLARITY_DEFAULTS.headingStyle, { datePosition: "right", inlineSkills: "groups" }));
 }
