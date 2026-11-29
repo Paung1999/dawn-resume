@@ -50,6 +50,8 @@ async function renderPdfWithBrowser(printUrl: string) {
     await page.goto(printUrl, { waitUntil: "domcontentloaded" });
     await page.waitForSelector('[data-resume-print-ready="true"]', { timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
+    // A profile photo arrives as a data URL; make sure it has decoded before the page is printed.
+    await page.evaluate(() => Promise.all(Array.from(document.images, (image) => image.complete ? undefined : image.decode().catch(() => undefined))));
     return await page.pdf({
       format: "A4",
       printBackground: true,

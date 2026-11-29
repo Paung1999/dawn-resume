@@ -79,3 +79,8 @@ export const templateSamples: Record<TemplateSampleKey, BuilderContent> = {
     languages: [{ id: "sample-mkt-lang-1", language: "English", proficiency: "fluent" }, { id: "sample-mkt-lang-2", language: "Portuguese", proficiency: "native" }]
   }
 };
+
+/** Whether a resume is one of the fictional samples above rather than the user's own content. */
+export function isTemplateSample(content: BuilderContent) {
+  return Object.values(templateSamples).includes(content);
+}

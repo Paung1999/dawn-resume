@@ -1,7 +1,9 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { BuilderResumePaper, buildBuilderPreviewSections } from "@/components/builder-resume-paper";
+import { PLACEHOLDER_PHOTO_URL, ResumePhotoProvider } from "@/components/resume-primitives";
+import { Badge } from "@/components/ui/badge";
 import type { TemplateCategory, TemplateDefinition, TemplateKey } from "@/lib/template-registry";
-import { templateSamples } from "@/lib/template-samples";
+import { isTemplateSample, templateSamples } from "@/lib/template-samples";
 import type { BuilderContent, BuilderLayout } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -61,24 +63,40 @@ export const TemplateThumbnail = memo(function TemplateThumbnail({ content, layo
   return (
     <div ref={frameRef} aria-hidden="true" className="template-thumbnail pointer-events-none relative w-full min-w-0 overflow-hidden rounded-lg border border-border bg-white" style={{ aspectRatio: "210 / 297" }}>
       <div className="absolute left-0 top-0" style={{ width: A4_WIDTH_PX, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-        <BuilderResumePaper content={content} layout={layout} />
+        {/* Sample resumes get a silhouette; the user's own resume keeps whatever photo the page provides. */}
+        {isTemplateSample(content)
+          ? <ResumePhotoProvider url={PLACEHOLDER_PHOTO_URL}><BuilderResumePaper content={content} layout={{ ...layout, showPhoto: true }} /></ResumePhotoProvider>
+          : <BuilderResumePaper content={content} layout={layout} />}
       </div>
     </div>
   );
 });
 
-export type TemplateFilter = "all" | "ats-safe" | TemplateCategory;
+export type TemplateFilter = "all" | "ats-safe" | "photo" | TemplateCategory;
 
 const templateFilters: Array<{ key: TemplateFilter; label: string }> = [
   { key: "all", label: "All" },
   { key: "ats-safe", label: "ATS-safe" },
+  { key: "photo", label: "With photo" },
   { key: "classic", label: "Classic" },
   { key: "modern", label: "Modern" },
   { key: "minimal", label: "Minimal" }
 ];
 
 export function filterTemplates(templates: TemplateDefinition[], filter: TemplateFilter) {
-  return templates.filter((template) => filter === "all" || (filter === "ats-safe" ? template.atsSafe : template.category === filter));
+  return templates.filter((template) => filter === "all"
+    || (filter === "ats-safe" ? template.atsSafe : filter === "photo" ? Boolean(template.supportsPhoto) : template.category === filter));
+}
+
+/** The ATS-safe and Photo badges shown beside a template's name. */
+export function TemplateBadges({ template }: { template: TemplateDefinition }) {
+  if (!template.atsSafe && !template.supportsPhoto) return null;
+  return (
+    <span className="flex shrink-0 flex-wrap justify-end gap-1">
+      {template.supportsPhoto && <Badge className="border-border bg-surface-muted text-[10px] text-foreground">Photo</Badge>}
+      {template.atsSafe && <Badge className="border-brand-border bg-accent text-[10px] text-accent-foreground">ATS-safe</Badge>}
+    </span>
+  );
 }
 
 export function TemplateFilterChips({ value, onChange }: { value: TemplateFilter; onChange: (filter: TemplateFilter) => void }) {

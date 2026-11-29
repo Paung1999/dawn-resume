@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { BuilderResumePaper } from "@/components/builder-resume-paper";
+import { ResumePhotoProvider } from "@/components/resume-primitives";
 import { api } from "@/lib/api";
 import type { BuilderContent, BuilderLayout } from "@/lib/types";
 
@@ -8,7 +9,7 @@ export function ResumePrintPage() {
   const { resumeId } = useParams();
   const [searchParams] = useSearchParams();
   const [token] = useState(() => searchParams.get("token"));
-  const [resume, setResume] = useState<{ content: BuilderContent; layout: BuilderLayout } | null>(null);
+  const [resume, setResume] = useState<{ content: BuilderContent; layout: BuilderLayout; photo?: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,7 +39,9 @@ export function ResumePrintPage() {
 
   return (
     <main className="builder-print-sheet resume-print-page" data-resume-print-ready="true">
-      <BuilderResumePaper content={resume.content} layout={resume.layout} />
+      <ResumePhotoProvider url={resume.photo}>
+        <BuilderResumePaper content={resume.content} layout={resume.layout} />
+      </ResumePhotoProvider>
     </main>
   );
 }

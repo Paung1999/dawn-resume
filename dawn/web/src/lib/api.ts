@@ -274,8 +274,22 @@ export const api = {
       cache: "no-store"
     });
     if (!response.ok) throw new Error("This print link is invalid or has expired.");
-    return await response.json() as { content: BuilderContent; layout: BuilderLayout };
+    return await response.json() as { content: BuilderContent; layout: BuilderLayout; photo?: string | null };
   },
+
+  /** The resume's profile photo, or null when it has none (the API answers 204). */
+  getBuilderPhoto: (id: string) =>
+    requestBlob("/v1/resumes/" + id + "/photo").then((blob) => blob.size > 0 ? blob : null),
+
+  uploadBuilderPhoto: (id: string, photo: Blob) => {
+    const formData = new FormData();
+    formData.append("photo", photo, "photo.jpg");
+    return request<{ photo: { updatedAt: string; sizeBytes: number } }>("/v1/resumes/" + id + "/photo", { method: "PUT", body: formData })
+      .then((data) => data.photo);
+  },
+
+  deleteBuilderPhoto: (id: string) =>
+    request<void>("/v1/resumes/" + id + "/photo", { method: "DELETE" }),
 
   listBuilderVersions: (id: string) =>
     request<{ data: BuilderVersion[] }>("/v1/resumes/" + id + "/versions").then((data) => data.data),

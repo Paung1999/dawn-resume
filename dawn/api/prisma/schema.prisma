@@ -141,9 +141,22 @@ model Resume {
   files                 ResumeFile[]
   sentTo                JobDescription[] @relation("SentResume")
   coverLetters          CoverLetter[]
+  photo                 ResumePhoto?
 
   @@index([userId, updatedAt])
   @@index([userId, status])
+}
+
+/// The profile photo shown by photo templates. Kept apart from Resume so changing it doesn't touch Resume.updatedAt,
+/// which the Builder uses to detect conflicting saves, and so the image never reaches the AI or plain-text paths.
+model ResumePhoto {
+  resumeId   String   @id
+  storageKey String
+  mimeType   String
+  sizeBytes  Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  resume     Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
 }
 
 model ResumeFile {

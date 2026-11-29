@@ -4,9 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, FileUp, Loader2 } from "lucide-react";
 import { usePageTitle } from "@/lib/use-page-title";
 import {
-  accentOptions, filterTemplates, layoutForTemplate, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
+  accentOptions, filterTemplates, layoutForTemplate, TemplateBadges, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
 } from "@/components/template-gallery";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +29,7 @@ function TemplateCard({ template, selected, accent, onSelect, onAccentChange }: 
         <TemplateThumbnail content={thumbnailContentFor(undefined, template)} layout={{ ...layoutForTemplate(DEFAULT_BUILDER_LAYOUT, template), accentColor: accent }} />
         <span className="mt-3 flex items-start justify-between gap-2">
           <span className="text-sm font-semibold text-foreground">{template.name}</span>
-          {template.atsSafe && <Badge className="shrink-0 border-brand-border bg-accent text-[10px] text-accent-foreground">ATS-safe</Badge>}
+          <TemplateBadges template={template} />
         </span>
         {template.description && <span className="mt-1 block text-xs leading-5 text-muted-foreground">{template.description}</span>}
         {!template.atsSafe && <span className="mt-1 block text-[11px] text-warning">Two-column layout — review ATS compatibility.</span>}

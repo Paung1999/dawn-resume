@@ -116,6 +116,41 @@ export function useResumeHighlight(sectionKey: string) {
   return useContext(ResumeHighlightContext) === sectionKey;
 }
 
+const ResumePhotoContext = createContext<string | undefined>(undefined);
+
+/** Supplies the resume's profile photo (an object or data URL) to the templates rendered inside it. */
+export function ResumePhotoProvider({ url, children }: { url?: string | null; children: ReactNode }) {
+  return <ResumePhotoContext.Provider value={url ?? undefined}>{children}</ResumePhotoContext.Provider>;
+}
+
+/** The photo a photo template should draw: the resume's photo, unless the user turned it off in Design. */
+export function useResumePhoto(layout: ResumeLayoutSettings) {
+  const url = useContext(ResumePhotoContext);
+  return layout.showPhoto === false ? undefined : url;
+}
+
+/** Whether the resume has a photo at all, whatever the Show photo setting. */
+export function useHasResumePhoto() {
+  return Boolean(useContext(ResumePhotoContext));
+}
+
+/** A neutral silhouette for gallery thumbnails of sample resumes, so the gallery never shows a real person. */
+export const PLACEHOLDER_PHOTO_URL = `data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='#e2e8f0'/><circle cx='50' cy='39' r='17' fill='#94a3b8'/><path d='M16 100c2-21 16-35 34-35s32 14 34 35z' fill='#94a3b8'/></svg>"
+)}`;
+
+export function ResumePhoto({ src, size, shape = "circle", style }: { src: string; size: string; shape?: "circle" | "square"; style?: CSSProperties }) {
+  return (
+    <img
+      className="resume-photo"
+      src={src}
+      alt="Profile photo"
+      draggable={false}
+      style={{ display: "block", width: size, height: size, flexShrink: 0, objectFit: "cover", borderRadius: shape === "circle" ? "50%" : 3, ...style }}
+    />
+  );
+}
+
 export function formatContactLocation(contact: ResumeContent["contact"]) {
   return joinParts([
     joinParts([contact.country, contact.city, contact.postcode], ", "),

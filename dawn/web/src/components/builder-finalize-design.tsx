@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowDown, ArrowUp, GripVertical, RotateCcw, X } from "lucide-react";
 import { buildBuilderPreviewSections } from "@/components/builder-resume-paper";
-import { densityFontSizes } from "@/components/resume-primitives";
+import { densityFontSizes, useHasResumePhoto } from "@/components/resume-primitives";
 import {
-  accentOptions, filterTemplates, layoutForTemplate, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
+  accentOptions, filterTemplates, layoutForTemplate, TemplateBadges, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
 } from "@/components/template-gallery";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -79,7 +78,7 @@ function TemplateGalleryDialog({ content, layout, onClose, onSelect }: { content
                   <TemplateThumbnail content={thumbnailContentFor(content, template)} layout={layoutForTemplate(layout, template)} />
                   <div className="mt-3 flex items-start justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground">{template.name}</span>
-                    {template.atsSafe && <Badge className="shrink-0 border-brand-border bg-accent text-[10px] text-accent-foreground">ATS-safe</Badge>}
+                    <TemplateBadges template={template} />
                   </div>
                   {template.description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{template.description}</p>}
                   {template.hidden && <p className="mt-1 text-[11px] text-muted-foreground">Retired template. You can keep using it, but it won't be offered for new resumes.</p>}
@@ -220,6 +219,7 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
     setLayout({ ...layout, sectionOrder: replaceVisibleSectionOrder(next) });
   };
   const currentTemplate = getTemplateDef(layout.templateKey);
+  const hasPhoto = useHasResumePhoto();
   const selectTemplate = (templateKey: TemplateKey) => {
     const template = getTemplateDef(templateKey);
     setLiveLayout(null);
@@ -254,6 +254,20 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
                     <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => setTemplateDialogOpen(true)}>Change template</Button>
                   </div>
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Profile photo</Label>
+                {!currentTemplate.supportsPhoto ? (
+                  <p className="text-xs leading-5 text-muted-foreground">{currentTemplate.name} doesn't show a photo. Templates marked Photo do.</p>
+                ) : hasPhoto ? (
+                  <label htmlFor="final-show-photo" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border px-3 py-2.5 text-sm">
+                    <input id="final-show-photo" type="checkbox" className="h-4 w-4 shrink-0 accent-[hsl(var(--ring))]" checked={layout.showPhoto !== false} onChange={(event) => updateLayout("showPhoto", event.target.checked)} />
+                    <span>Show photo on this resume</span>
+                  </label>
+                ) : (
+                  <p className="text-xs leading-5 text-muted-foreground">Add a photo in step 1, Heading, to show it on this template.</p>
+                )}
               </div>
 
               <div className="space-y-3">

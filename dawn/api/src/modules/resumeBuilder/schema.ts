@@ -179,6 +179,8 @@ export const resumeLayoutSchema = z.object({
   accentColor: colorSchema,
   typographyKey: z.enum(fontKeys),
   boldBody: z.boolean().default(false),
+  // Whether photo templates show the resume's profile photo. Lets the user hide it without deleting it.
+  showPhoto: z.boolean().default(true),
   densityKey: z.enum(densityKeys),
   sectionSpacing: z.number().min(8).max(28),
   paragraphSpacing: z.number().min(0).max(10),
@@ -219,6 +221,7 @@ export const defaultResumeLayout = {
   accentColor: "navy",
   typographyKey: "inter",
   boldBody: false,
+  showPhoto: true,
   densityKey: "comfortable",
   sectionSpacing: 16,
   paragraphSpacing: 4,

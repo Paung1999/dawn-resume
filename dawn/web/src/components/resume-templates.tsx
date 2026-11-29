@@ -1,7 +1,7 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { Link2, Mail, MapPin, Phone } from "lucide-react";
 import {
-  buildBuilderPreviewSections, clean, contactItems, Entry, getAccentColor, Header, initialsOf, ResumePage, Section, useResumeHighlight,
+  buildBuilderPreviewSections, clean, contactItems, Entry, getAccentColor, Header, initialsOf, ResumePage, ResumePhoto, Section, useResumeHighlight, useResumePhoto,
   type ContactItem, type HeadingStyle, type ResumeContent, type ResumeLayoutSettings, type ResumeTemplateProps
 } from "@/components/resume-primitives";
 import type { BuilderPreviewSection } from "@/lib/types";
@@ -278,18 +278,22 @@ export function TimelineTemplate({ content, layout }: ResumeTemplateProps) {
 function BoldHeaderBand({ content, layout }: { content: ResumeContent; layout: ResumeLayoutSettings }) {
   const highlighted = useResumeHighlight("heading");
   const accent = getAccentColor(layout.accentColor);
+  const photo = useResumePhoto(layout);
   const name = clean(content.contact.name);
   const headline = clean(content.contact.headline);
   const contacts = contactItems(content.contact);
   return (
-    <header className={cn("resume-header resume-header-band", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="bold_header" style={{ background: accent, color: "#ffffff", borderRadius: 4, padding: "1.6em 1.8em 1.4em", marginBottom: 10 }}>
-      {name && <h2 style={{ fontSize: "2.9em", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.05 }}>{name}</h2>}
-      {headline && <p style={{ marginTop: "0.35em", fontSize: "1.2em", fontWeight: 600, opacity: 0.9 }}>{headline}</p>}
-      {contacts.length > 0 && (
-        <div className="resume-contact" style={{ display: "flex", flexWrap: "wrap", gap: "0.4em 1.4em", marginTop: "1em", fontSize: "0.92em", opacity: 0.92 }}>
-          {contacts.map((item, index) => <ContactWithIcon key={`${item.kind}-${index}`} item={item} />)}
-        </div>
-      )}
+    <header className={cn("resume-header resume-header-band", highlighted && highlightRing)} id="builder-preview-section-heading" data-template-header="bold_header" style={{ display: "flex", alignItems: "center", gap: "1.6em", background: accent, color: "#ffffff", borderRadius: 4, padding: "1.6em 1.8em 1.4em", marginBottom: 10 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {name && <h2 style={{ fontSize: "2.9em", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.05 }}>{name}</h2>}
+        {headline && <p style={{ marginTop: "0.35em", fontSize: "1.2em", fontWeight: 600, opacity: 0.9 }}>{headline}</p>}
+        {contacts.length > 0 && (
+          <div className="resume-contact" style={{ display: "flex", flexWrap: "wrap", gap: "0.4em 1.4em", marginTop: "1em", fontSize: "0.92em", opacity: 0.92 }}>
+            {contacts.map((item, index) => <ContactWithIcon key={`${item.kind}-${index}`} item={item} />)}
+          </div>
+        )}
+      </div>
+      {photo && <ResumePhoto src={photo} size="7em" style={{ border: "3px solid rgba(255, 255, 255, 0.85)" }} />}
     </header>
   );
 }
@@ -337,15 +341,16 @@ function SidebarTemplateBody({ content, layout }: ResumeTemplateProps) {
   const name = clean(content.contact.name);
   const headline = clean(content.contact.headline);
   const initials = initialsOf(content.contact.name);
+  const photo = useResumePhoto(layout);
   const contacts = contactItems(content.contact);
   return (
     <div className="resume-sidebar-layout" style={{ display: "grid", gridTemplateColumns: "32% minmax(0, 1fr)", columnGap: "7mm", alignItems: "stretch" }}>
       <aside data-flow-aside="" className="resume-sidebar" style={{ minWidth: 0, borderRadius: 6, padding: "6mm 5mm", background: `color-mix(in srgb, ${accent} 8%, white)`, overflowWrap: "break-word" }}>
-        {initials && (
+        {photo ? <ResumePhoto src={photo} size="8em" style={{ border: `3px solid ${accent}` }} /> : initials && (
           <div aria-hidden="true" style={{ width: "3.3em", height: "3.3em", borderRadius: "50%", background: accent, color: "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6em", fontWeight: 700, letterSpacing: "0.04em" }}>{initials}</div>
         )}
         {contacts.length > 0 && (
-          <div className="resume-contact" style={{ marginTop: initials ? "var(--gap-section)" : undefined }}>
+          <div className="resume-contact" style={{ marginTop: photo || initials ? "var(--gap-section)" : undefined }}>
             <p style={{ color: accent, fontSize: "0.92em", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", paddingBottom: "0.25rem" }}>Contact</p>
             <div className="mt-2 flex flex-col" style={{ gap: "0.45em" }}>
               {contacts.map((item, index) => <ContactWithIcon key={`${item.kind}-${index}`} item={item} />)}

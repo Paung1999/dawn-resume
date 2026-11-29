@@ -38,6 +38,8 @@ export type TemplateDefinition = {
   sample?: TemplateSampleKey;
   /** Retired from the gallery. Kept so resumes that already use it still render and export. */
   hidden?: boolean;
+  /** Shows the resume's profile photo when there is one. Other templates leave the photo out. */
+  supportsPhoto?: boolean;
 };
 
 function legacy<const Key extends string>(
@@ -62,7 +64,7 @@ export const templateRegistry = [
   {
     key: "sidebar", name: "Sidebar", category: "modern", atsSafe: false,
     description: "Tinted side column for contact details, skills and languages.",
-    defaultFont: "lato", sample: "design",
+    defaultFont: "lato", sample: "design", supportsPhoto: true,
     defaults: SIDEBAR_DEFAULTS,
     Component: SidebarTemplate
   },
@@ -76,7 +78,7 @@ export const templateRegistry = [
   {
     key: "bold_header", name: "Bold Header", category: "modern", atsSafe: true,
     description: "Color header band and skill tags for a confident first impression.",
-    defaultFont: "inter", sample: "marketing",
+    defaultFont: "inter", sample: "marketing", supportsPhoto: true,
     defaults: BOLD_HEADER_DEFAULTS,
     Component: BoldHeaderTemplate
   },
@@ -120,6 +122,11 @@ export const builtInTemplateKeys = templateRegistry.map(({ key }) => key) as [Te
 
 export function getTemplateDef(key: string): TemplateDefinition {
   return templateRegistry.find((template) => template.key === key) ?? templateRegistry.find((template) => template.key === "classic")!;
+}
+
+/** Names of the gallery templates that show a profile photo, for the photo upload hint. */
+export function photoTemplateNames(): string[] {
+  return templateRegistry.filter((template: TemplateDefinition) => template.supportsPhoto && !template.hidden).map((template) => template.name);
 }
 
 /** Templates offered in the gallery, plus the current one if it has been retired so the user can still see it. */

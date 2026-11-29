@@ -1,12 +1,15 @@
 import { Prisma } from "@prisma/client";
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
+import multer from "multer";
 import { z } from "zod";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { env } from "../../config/env";
 import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { AppError, asyncHandler } from "../../utils/errors";
+import { readUpload, removeUpload, saveUpload } from "../../services/storage/localStorage";
+import { assertValidPhoto, deleteResumePhoto, MAX_PHOTO_BYTES, PHOTO_MIME_TYPE, readResumePhotoDataUrl } from "./photo";
 import { buildPreviewSections, renderResumePlainText } from "./document";
 import { renderBuilderResumePdf } from "./pdf";
 import { normalizeBuilderSkillSuggestions, normalizeBuilderSummarySuggestions, normalizeBuilderExperienceSuggestions } from "./assistance";
@@ -52,6 +55,32 @@ const pdfExportUserRateLimit = rateLimit({
   legacyHeaders: false,
   handler: (_req, _res, next) => next(new AppError(429, "PDF_EXPORT_RATE_LIMITED", "Too many PDF exports. Please try again in a few minutes."))
 });
+
+const PHOTO_UPLOADS_PER_USER_PER_HOUR = 30;
+
+const photoUploadUserRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: PHOTO_UPLOADS_PER_USER_PER_HOUR,
+  keyGenerator: (req) => `user:${req.userId}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => next(new AppError(429, "PHOTO_UPLOAD_RATE_LIMITED", "Too many photo uploads. Please try again later."))
+});
+
+const photoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 0 }
+});
+
+const photoUploadMiddleware: RequestHandler = (req, res, next) => {
+  photoUpload.single("photo")(req, res, (error: unknown) => {
+    if (!error) return next();
+    if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+      return next(new AppError(413, "PHOTO_TOO_LARGE", "The photo cannot be larger than 1 MB."));
+    }
+    return next(new AppError(400, "PHOTO_UPLOAD_INVALID", "The photo upload could not be processed."));
+  });
+};
 
 async function withBuilderFallback<T>(operation: string, requestId: string, providerCall: () => Promise<T>, fallbackCall: () => Promise<T>) {
   const response = await withAiFallback(operation, requestId, providerCall, fallbackCall);
@@ -134,7 +163,8 @@ router.get("/:resumeId/print-data", asyncHandler(async (req, res) => {
 
   const resume = await getOwnedBuilderResume(payload.sub, resumeId);
   const { content, layout } = parseStoredResume(resume);
-  res.set("Cache-Control", "no-store").json({ content, layout });
+  const photo = await readResumePhotoDataUrl(resume.id);
+  res.set("Cache-Control", "no-store").json({ content, layout, photo });
 }));
 
 router.use(authenticate);
@@ -460,6 +490,57 @@ router.get("/:resumeId", asyncHandler(async (req, res) => {
   res.json({ resume: toResumeResponse(resume) });
 }));
 
+// Answers 204 when the resume has no photo, so the Builder can ask on every load without logging a failed request.
+router.get("/:resumeId/photo", asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const photo = await prisma.resumePhoto.findUnique({ where: { resumeId: resume.id } });
+  res.set("Cache-Control", "private, no-store");
+  if (!photo) return void res.status(204).send();
+  let bytes: Buffer;
+  try {
+    bytes = await readUpload(photo.storageKey);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return void res.status(204).send();
+    throw error;
+  }
+  res.set({ "Content-Type": photo.mimeType, "Content-Length": String(bytes.length), "Content-Disposition": "inline" });
+  res.send(bytes);
+}));
+
+router.put("/:resumeId/photo", photoUploadUserRateLimit, photoUploadMiddleware, asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  if (!req.file) throw new AppError(400, "PHOTO_FILE_REQUIRED", "Attach a photo using the `photo` field.");
+  assertValidPhoto(req.file.buffer);
+
+  const storageKey = await saveUpload(req.userId!, ".jpg", req.file.buffer);
+  let previousKey: string | undefined;
+  let photo: { updatedAt: Date; sizeBytes: number };
+  try {
+    const existing = await prisma.resumePhoto.findUnique({ where: { resumeId: resume.id }, select: { storageKey: true } });
+    previousKey = existing?.storageKey;
+    const data = { storageKey, mimeType: PHOTO_MIME_TYPE, sizeBytes: req.file.buffer.length };
+    photo = await prisma.resumePhoto.upsert({
+      where: { resumeId: resume.id },
+      create: { resumeId: resume.id, ...data },
+      update: data,
+      select: { updatedAt: true, sizeBytes: true }
+    });
+  } catch (error) {
+    await removeUpload(storageKey).catch(() => undefined);
+    throw error;
+  }
+  if (previousKey && previousKey !== storageKey) {
+    await removeUpload(previousKey).catch((error: unknown) => console.error({ requestId: req.id, resumeId: resume.id, operation: "resume-photo-replace-cleanup", error }));
+  }
+  res.set("Cache-Control", "no-store").json({ photo });
+}));
+
+router.delete("/:resumeId/photo", asyncHandler(async (req, res) => {
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  await deleteResumePhoto(resume.id);
+  res.status(204).send();
+}));
+
 router.get("/:resumeId/health", asyncHandler(async (req, res) => {
   const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
   const { content } = parseStoredResume(resume);
@@ -575,6 +656,8 @@ router.delete("/:resumeId", asyncHandler(async (req, res) => {
     where: { id: resume.id },
     data: { status: "ARCHIVED", archivedAt: new Date() }
   });
+  // Deleted resumes can't be restored, so their photo goes now rather than with the account.
+  await deleteResumePhoto(resume.id).catch((error: unknown) => console.error({ requestId: req.id, resumeId: resume.id, operation: "resume-photo-archive-cleanup", error }));
   res.status(204).send();
 }));
 

@@ -125,6 +125,7 @@ export const DEFAULT_BUILDER_LAYOUT: BuilderLayout = {
   accentColor: "navy",
   typographyKey: "inter",
   boldBody: false,
+  showPhoto: true,
   densityKey: "comfortable",
   sectionSpacing: 16,
   paragraphSpacing: 4,
@@ -155,6 +156,8 @@ export type BuilderLayout = {
   accentColor: "slate" | "teal" | "navy" | "burgundy" | "forest" | string;
   typographyKey: FontKey;
   boldBody: boolean;
+  /** Whether photo templates show the profile photo. Missing in drafts saved before photos existed, which means shown. */
+  showPhoto?: boolean;
   densityKey: "compact" | "comfortable" | "airy";
   sectionSpacing: number;
   paragraphSpacing: number;
