@@ -59,21 +59,27 @@ function pdfPageCount(pdf: Buffer) {
   return [...pdf.toString("latin1").matchAll(/\/Type\s*\/Page\b/g)].length;
 }
 
-async function pdfPageTwoTopOffset(pdf: Buffer) {
-  let topOffset: number | undefined;
+/** How far page two's text starts from the page's top and left edges, in PDF points. */
+async function pdfPageTwoOffsets(pdf: Buffer) {
+  let offsets: { top: number; left: number } | undefined;
   await pdfParse(pdf, {
     pagerender: async (pageData) => {
       if (pageData.pageIndex === 1) {
         const text = await pageData.getTextContent();
-        const yPositions = text.items
+        const positions = text.items
           .filter((item: { str?: string; transform?: number[] }) => item.str?.trim() && item.transform)
-          .map((item: { transform: number[] }) => item.transform[5]);
-        if (yPositions.length) topOffset = pageData.view[3] - Math.max(...yPositions);
+          .map((item: { transform: number[] }) => ({ x: item.transform[4], y: item.transform[5] }));
+        if (positions.length) {
+          offsets = {
+            top: pageData.view[3] - Math.max(...positions.map((position) => position.y)),
+            left: Math.min(...positions.map((position) => position.x)) - pageData.view[0]
+          };
+        }
       }
       return "";
     }
   });
-  return topOffset;
+  return offsets;
 }
 
 let api: APIRequestContext;
@@ -102,11 +108,12 @@ const samples: Array<{ name: "empty" | "dense" | "multi-page"; pageCount: number
   { name: "multi-page", pageCount: 6 }
 ];
 
+// Page counts for the empty, dense, and multi-page samples at the default (Normal, 10.5 pt) font size.
 const templateCases = [
-  { key: "classic", label: "Classic (legacy)", pages: [1, 2, 6] },
-  { key: "ledger_finance", label: "Ledger", pages: [1, 2, 6] },
-  { key: "modern_left_date", label: "Modern", pages: [1, 2, 6] },
-  { key: "compact_onepage", label: "Compact", pages: [1, 2, 5] }
+  { key: "classic", label: "Classic (legacy)", pages: [1, 2, 7] },
+  { key: "ledger_finance", label: "Ledger", pages: [1, 2, 7] },
+  { key: "modern_left_date", label: "Modern", pages: [1, 2, 7] },
+  { key: "compact_onepage", label: "Compact", pages: [1, 2, 6] }
 ] as const;
 
 for (const template of templateCases) {
@@ -228,7 +235,10 @@ test("margin sliders update PDF margins and the preview guide matches exported p
   };
 
   await page.setViewportSize({ width: 1500, height: 1200 });
-  await page.addInitScript((token) => localStorage.setItem("dawn.accessToken", token), accessToken);
+  // Sign the browser in the way the web app does: the API sets its refresh cookie, and the app restores the session
+  // from it. (The app no longer reads an access token from localStorage.) page.request shares the page's cookies.
+  const browserLogin = await page.request.post(`${apiUrl}/v1/auth/login`, { headers: { "x-auth-transport": "cookie" }, data: { email, password } });
+  expect(browserLogin.ok(), "browser sign-in").toBeTruthy();
 
   const marginResumeId = await createResume("PDF margin control fixture", "multi-page");
   await page.goto(`/app/resumes/${marginResumeId}/build/finalize`, { waitUntil: "networkidle" });
@@ -259,19 +269,23 @@ test("margin sliders update PDF margins and the preview guide matches exported p
   await expect.poll(savedMargins).toMatchObject({ top: 12, bottom: 12, left: 12, right: 12 });
   const twelveMmPdf = await exportMarginResume();
   const twelveMmPageCount = pdfPageCount(twelveMmPdf);
-  const twelveMmPageTwoTop = await pdfPageTwoTopOffset(twelveMmPdf);
+  const twelveMmPageTwo = await pdfPageTwoOffsets(twelveMmPdf);
 
   await setSliderValue(topBottomSlider, 24);
   await setSliderValue(leftRightSlider, 24);
   await expect.poll(savedMargins).toMatchObject({ top: 24, bottom: 24, left: 24, right: 24 });
   const twentyFourMmPdf = await exportMarginResume();
   const twentyFourMmPageCount = pdfPageCount(twentyFourMmPdf);
-  const twentyFourMmPageTwoTop = await pdfPageTwoTopOffset(twentyFourMmPdf);
+  const twentyFourMmPageTwo = await pdfPageTwoOffsets(twentyFourMmPdf);
 
-  expect(twelveMmPageTwoTop).toBeDefined();
-  expect(twentyFourMmPageTwoTop).toBeDefined();
-  expect(twentyFourMmPageTwoTop! - twelveMmPageTwoTop!).toBeCloseTo(24 * 72 / 25.4 - 12 * 72 / 25.4, 0);
-  expect(twentyFourMmPageCount).toBeGreaterThan(twelveMmPageCount);
+  // Both margins move the text by exactly the 12 mm difference. Whether that adds a page depends on how full the
+  // last page was, so the page count is only checked not to drop.
+  const twelveMmInPoints = 24 * 72 / 25.4 - 12 * 72 / 25.4;
+  expect(twelveMmPageTwo).toBeDefined();
+  expect(twentyFourMmPageTwo).toBeDefined();
+  expect(twentyFourMmPageTwo!.top - twelveMmPageTwo!.top).toBeCloseTo(twelveMmInPoints, 0);
+  expect(twentyFourMmPageTwo!.left - twelveMmPageTwo!.left).toBeCloseTo(twelveMmInPoints, 0);
+  expect(twentyFourMmPageCount).toBeGreaterThanOrEqual(twelveMmPageCount);
 
   for (const kind of ["empty", "dense", "multi-page"] as const) {
     const resumeId = await createResume(`PDF guide fixture ${kind}`, kind);

@@ -1,5 +1,6 @@
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import bcrypt from "bcryptjs";
 import express from "express";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,7 +33,6 @@ vi.mock("../src/services/storage/localStorage", () => ({
 import { errorHandler } from "../src/middleware/errorHandler";
 import { authRouter } from "../src/modules/auth/routes";
 import { REFRESH_COOKIE_NAME } from "../src/security/csrf";
-import { hashPassword } from "../src/services/password";
 import { hashToken, issueAccessToken } from "../src/services/token";
 
 const servers: Server[] = [];
@@ -40,7 +40,10 @@ let storedUser: Record<string, unknown>;
 let passwordHash: string;
 
 beforeAll(async () => {
-  passwordHash = await hashPassword("old-password-1");
+  // A low-cost hash keeps each password check fast. The app's cost of 12 takes over a second per check in pure-JS
+  // bcrypt, so the rate-limit test (five wrong passwords, then a sixth) ran past the 5-second test timeout.
+  // bcrypt reads the cost from the hash itself, so the routes check this one exactly as they would a real one.
+  passwordHash = await bcrypt.hash("old-password-1", 4);
 });
 
 beforeEach(() => {
