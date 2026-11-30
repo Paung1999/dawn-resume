@@ -1,3 +1,7 @@
 # Local development output
 /tmp/
 /web/dev-server*.log
+
+# Local AI coding tool settings
+/.claude/
+/.codex/
