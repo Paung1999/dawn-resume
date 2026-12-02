@@ -24,6 +24,12 @@ function keywordImportanceOf(metadata: Analysis["aiMetadataJson"]): KeywordImpor
   );
 }
 
+/** How the check was scored. Older analyses saved no source; they were scored with AI. */
+function scoringSourceOf(metadata: Analysis["aiMetadataJson"]) {
+  const value = metadata?.aiSource;
+  return value === "deterministic" || value === "deterministic-fallback" ? value : "provider";
+}
+
 /**
  * Missing keywords with the ones the job lists as required first. Required terms come from
  * dawn's own keyword reading; a term the AI reported as matched is never shown as missing.
@@ -57,6 +63,7 @@ export function AnalysisReportPage() {
   const data = analysis.data;
   const breakdown = data.scoreBreakdownJson;
   const missing = orderMissingKeywords(data);
+  const scoringSource = scoringSourceOf(data.aiMetadataJson);
   const isRunning = data.status === "QUEUED" || data.status === "PROCESSING";
 
   return (
@@ -72,11 +79,12 @@ export function AnalysisReportPage() {
         <Card className="border-danger-border bg-danger-soft"><CardContent className="py-12 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-danger" /><h2 className="mt-4 text-xl font-semibold text-danger">The analysis did not finish</h2><p className="mt-2 text-sm text-danger/80">Error code: {data.errorCode || "ANALYSIS_FAILED"}. Check your AI provider configuration and try again.</p><Link to="/app/check" className={cn(buttonVariants({ variant: "outline" }), "mt-5")}>Try another check</Link></CardContent></Card>
       ) : (
         <>
+          {scoringSource === "deterministic-fallback" && <p className="rounded-lg border border-warning-border bg-warning-soft p-3 text-sm text-warning" role="status">The AI review wasn't available for this check, so the score and recommendations come from dawn's rule-based ATS signals only. Run the check again later for an AI review.</p>}
           <div className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
             <Card className="overflow-hidden border-slate-950 bg-slate-950 text-white dark:border-brand-border">
               <CardContent className="flex h-full flex-col justify-between p-7">
                 <div><p className="text-sm text-slate-400">Overall match score</p><div className="mt-5 flex items-end gap-3"><span className="text-7xl font-semibold tracking-tight">{data.overallScore ?? "—"}</span><span className="pb-2 text-slate-400">/ 100</span></div><p className="mt-3 text-teal-300">{scoreLabel(data.overallScore)}</p></div>
-                <div className="mt-12 flex items-center gap-2 text-sm text-slate-300"><Sparkles className="h-4 w-4 text-teal-300" /> Powered by AI + deterministic ATS signals</div>
+                <div className="mt-12 flex items-center gap-2 text-sm text-slate-300"><Sparkles className="h-4 w-4 text-teal-300" /> {scoringSource === "provider" ? "Powered by AI + deterministic ATS signals" : "Scored with dawn's rule-based ATS signals"}</div>
               </CardContent>
             </Card>
             <Card><CardHeader><CardTitle>Score breakdown</CardTitle><CardDescription>Five signals that shape the overall score.</CardDescription></CardHeader><CardContent className="space-y-5">{breakdown ? breakdownLabels.map(([key, label]) => { const value = breakdown[key] || 0; return <div key={key}><div className="mb-2 flex justify-between text-sm"><span>{label}</span><span className="font-semibold">{value}</span></div><div className={SCORE_BAR_TRACK_CLASS}><div className={`${SCORE_BAR_FILL_CLASS} ${scoreBarColor(value)} transition-all`} style={{ width: value + "%" }} /></div></div>; }) : <p className="text-sm text-muted-foreground">No breakdown available.</p>}</CardContent></Card>

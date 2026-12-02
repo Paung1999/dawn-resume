@@ -58,7 +58,9 @@ No sub-score includes free points.
 
 The AI receives the resume text, the job text, and the deterministic signals (matched and missing keywords, required gaps, section checks, and scores). It returns its own score, sub-scores, matched and missing keywords, and recommendations, all schema-validated.
 
-The final overall score and each sub-score are **40% deterministic and 60% AI**. The deterministic result is also saved with the report. If the AI fails, the check fails with a safe error code and can be retried (up to three attempts).
+The final overall score and each sub-score are **40% deterministic and 60% AI**. The deterministic result is also saved with the report.
+
+If the AI provider fails with a server-side error (timeout, unreachable, rejected credentials, invalid output), the check still completes, using dawn's rule-based score, sub-scores, keywords, and recommendations alone. The report says so and suggests running the check again later for an AI review. The report metadata records `aiSource: "deterministic-fallback"`, `scoringMode: "deterministic"`, and the provider's error message in `aiFallbackReason`. A client error (such as a quota limit) still fails the check with a safe error code, and it can be retried (up to three attempts). With `AI_PROVIDER=mock` the report is rule-based too (`aiSource: "deterministic"`), with no notice.
 
 ## 4. Report
 
@@ -115,6 +117,5 @@ Checks move through `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`, and `CANCELLE
 
 ## 8. Not built yet
 
-- A rules-only report when the AI fails. Today the check fails and can be retried.
 - Importing a job description from a URL.
 - Showing the uploaded file's parsing problems (such as unreadable symbols) highlighted on the preview.

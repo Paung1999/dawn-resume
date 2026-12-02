@@ -2,8 +2,13 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../db";
 import { env } from "../../config/env";
 import { aiProvider } from "../../services/ai";
+import { withAiFallback } from "../../services/ai/fallback";
+import { MockResumeAiProvider } from "../../services/ai/mockProvider";
 import { runDeterministicScoring } from "../../services/analysis/scoring";
 import { AppError } from "../../utils/errors";
+
+// Builds a report from dawn's rule-based signals alone; used when no AI provider is available.
+const ruleBasedProvider = new MockResumeAiProvider();
 
 export async function processAnalysis(analysisId: string) {
   try {
@@ -29,7 +34,7 @@ export async function processAnalysis(analysisId: string) {
     // hides headings such as "Requirements" or "Benefits" that scoring relies on.
     const jobDescriptionText = analysis.jobDescription.sourceText.trim() || analysis.jobDescription.normalizedText;
     const deterministic = runDeterministicScoring(analysis.resumeVersion.plainText, jobDescriptionText);
-    const ai = await aiProvider.analyzeResume({
+    const analysisInput = {
       resumeText: analysis.resumeVersion.plainText,
       jobDescriptionText,
       deterministicSignals: {
@@ -40,7 +45,16 @@ export async function processAnalysis(analysisId: string) {
         deterministicScore: deterministic.overallScore,
         deterministicBreakdown: deterministic.breakdown
       }
-    });
+    };
+    // When the AI provider fails, finish the check with dawn's rule-based results instead of failing it.
+    // The rule-based provider repeats the deterministic score, so the blend below leaves it unchanged.
+    const response = await withAiFallback(
+      "ats-analysis",
+      analysisId,
+      () => aiProvider.analyzeResume(analysisInput),
+      () => ruleBasedProvider.analyzeResume(analysisInput)
+    );
+    const ai = response.result;
     const blend = (deterministicValue: number, aiValue: number) => Math.round(deterministicValue * 0.4 + aiValue * 0.6);
 
     const overallScore = Math.max(0, Math.min(100, blend(deterministic.overallScore, ai.score)));
@@ -65,7 +79,9 @@ export async function processAnalysis(analysisId: string) {
           scoringVersion: deterministic.scoringVersion,
           aiMetadataJson: {
             provider: env.AI_PROVIDER,
-            scoringMode: "deterministic-plus-ai",
+            scoringMode: response.source === "provider" ? "deterministic-plus-ai" : "deterministic",
+            aiSource: response.source,
+            ...(response.notice ? { aiFallbackReason: response.notice } : {}),
             deterministicScore: deterministic.overallScore,
             deterministicBreakdown: deterministic.breakdown,
             keywordImportance: deterministic.keywords.slice(0, 60).map(({ term, importance, matched }) => ({ term, importance, matched })),
