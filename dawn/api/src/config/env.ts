@@ -12,6 +12,9 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]),
   TRUST_PROXY: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   PORT: z.coerce.number().int().positive().default(4000),
+  // Network address to listen on. Unset: 0.0.0.0 in production, so hosts like Render can reach it,
+  // and 127.0.0.1 elsewhere, so a development server isn't exposed to the local network.
+  HOST: z.preprocess(blankToUndefined, z.string().optional()),
   DATABASE_URL: z.string().default("postgresql://postgres:postgres@localhost:5432/dawn?schema=public"),
   JWT_ACCESS_SECRET: z.string().min(32, "must be at least 32 characters"),
   JWT_REFRESH_SECRET: z.string().min(32, "must be at least 32 characters"),

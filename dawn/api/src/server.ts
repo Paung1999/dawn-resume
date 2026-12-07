@@ -3,7 +3,7 @@ import { env } from "./config/env";
 import { prisma } from "./db";
 import { failInterruptedAiWork } from "./modules/aiWork/limits";
 
-const host = "127.0.0.1";
+const host = env.HOST ?? (env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 let server: ReturnType<typeof app.listen> | undefined;
 
 async function startServer() {
