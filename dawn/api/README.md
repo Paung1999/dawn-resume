@@ -33,7 +33,9 @@ The API behind dawn's Resume Builder, ATS Checker, Resume Checker, Applications 
 
 The API runs at `http://127.0.0.1:4000`.
 
-Resume uploads are stored under `UPLOAD_DIR` during local development. Configure `UPLOAD_DIR`, `MAX_UPLOAD_BYTES`, and `MAX_RESUME_PAGES` in `.env` as needed. Production should replace local storage with object storage while keeping the same API contract.
+Uploaded resume files and profile photos are stored under `UPLOAD_DIR` by default (`STORAGE_DRIVER=local`). Configure `UPLOAD_DIR`, `MAX_UPLOAD_BYTES`, and `MAX_RESUME_PAGES` in `.env` as needed.
+
+On hosts whose disk is wiped on redeploy or restart (such as Render), use a private Supabase Storage bucket instead: create a bucket (default name `uploads`) and leave it private, then set `STORAGE_DRIVER=supabase`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` (Project Settings → API), plus `SUPABASE_STORAGE_BUCKET` if the bucket has another name. The service role key bypasses Supabase's access rules, so keep it in the API's environment only. Files are still served through the API after its ownership checks; the bucket is never read by the browser. Switching drivers does not copy existing files.
 
 ## AI provider
 

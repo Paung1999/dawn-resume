@@ -21,7 +21,12 @@ const envSchema = z.object({
   AUTH_LEGACY_REFRESH_COMPAT: z.enum(["true", "false"]).default("true").transform((value) => value === "true"),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   WEB_APP_URL: z.string().url().default("http://localhost:5173"),
+  // local keeps uploads on this server's disk; supabase keeps them in a private Supabase Storage bucket.
+  STORAGE_DRIVER: z.enum(["local", "supabase"]).default("local"),
   UPLOAD_DIR: z.string().default("storage/uploads"),
+  SUPABASE_URL: z.preprocess(blankToUndefined, z.string().url().optional()),
+  SUPABASE_SERVICE_ROLE_KEY: z.preprocess(blankToUndefined, z.string().optional()),
+  SUPABASE_STORAGE_BUCKET: z.string().default("uploads"),
   MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(10 * 1024 * 1024),
   MAX_RESUME_PAGES: z.coerce.number().int().positive().default(10),
   PUPPETEER_EXECUTABLE_PATH: z.string().optional(),
@@ -47,6 +52,13 @@ const envSchema = z.object({
       path: ["JWT_REFRESH_SECRET"],
       message: "must differ from JWT_ACCESS_SECRET"
     });
+  }
+  if (values.STORAGE_DRIVER === "supabase") {
+    for (const key of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const) {
+      if (!values[key]) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: "is required when STORAGE_DRIVER is supabase" });
+      }
+    }
   }
   if (values.REFRESH_COOKIE_SAME_SITE === "none" && values.NODE_ENV !== "production") {
     context.addIssue({
