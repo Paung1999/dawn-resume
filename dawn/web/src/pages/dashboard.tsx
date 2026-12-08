@@ -11,6 +11,13 @@ import { useAuth } from "@/lib/auth";
 import { DashboardResumes } from "@/components/dashboard-resumes";
 import { DashboardApplications } from "@/components/dashboard-applications";
 
+function greetingFor(date: Date) {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 export function DashboardPage() {
   usePageTitle("Overview");
   const { user } = useAuth();
@@ -25,7 +32,7 @@ export function DashboardPage() {
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <p className="eyebrow">Your workspace</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Good morning, {user?.name.split(" ")[0]}.</h1>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{greetingFor(new Date())}, {user?.name.split(" ")[0]}.</h1>
           <p className="mt-2 max-w-xl text-muted-foreground">A clearer resume is a small daily advantage. Let’s make the next version count.</p>
         </div>
         <div className="flex gap-2">
