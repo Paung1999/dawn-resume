@@ -16,7 +16,14 @@ import { hashPassword, verifyPassword } from "../../services/password";
 import { hashToken, issueAccessToken, issueRefreshToken, refreshTokenExpiry } from "../../services/token";
 import { AppError, asyncHandler } from "../../utils/errors";
 import { accountRouter } from "./account";
-import { clearRefreshCookie, publicPreferences, publicUser, setRefreshCookie } from "./session";
+import {
+  clearRefreshCookie,
+  deviceNameFor,
+  publicPreferences,
+  publicUser,
+  setRefreshCookie,
+  usesTokenTransport
+} from "./session";
 
 const router = Router();
 
@@ -79,11 +86,17 @@ function respondWithSession(
   tokens: { accessToken: string; refreshToken: string },
   user?: ReturnType<typeof publicUser>
 ) {
-  setRefreshCookie(res, tokens.refreshToken);
   const response: { user?: ReturnType<typeof publicUser>; accessToken: string; refreshToken?: string } = {
     ...(user ? { user } : {}),
     accessToken: tokens.accessToken
   };
+  if (usesTokenTransport(req)) {
+    response.refreshToken = tokens.refreshToken;
+    res.json(response);
+    return;
+  }
+
+  setRefreshCookie(res, tokens.refreshToken);
   if (env.AUTH_LEGACY_REFRESH_COMPAT && req.header("x-auth-transport") !== "cookie") {
     response.refreshToken = tokens.refreshToken;
   }
@@ -123,7 +136,7 @@ router.post("/register", registerIpRateLimit, asyncHandler(async (req, res) => {
       preferences: { create: {} }
     }
   });
-  const tokens = await createSession(user.id);
+  const tokens = await createSession(user.id, deviceNameFor(req));
   res.status(201);
   respondWithSession(req, res, tokens, publicUser(user));
 }));
@@ -135,7 +148,7 @@ router.post("/login", loginIpRateLimit, loginAccountRateLimit, asyncHandler(asyn
     throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
   }
 
-  const tokens = await createSession(user.id, req.header("user-agent"));
+  const tokens = await createSession(user.id, deviceNameFor(req));
   respondWithSession(req, res, tokens, publicUser(user));
 }));
 
@@ -143,17 +156,30 @@ router.get("/csrf", (_req, res) => {
   res.json({ csrfToken: issueCsrfToken() });
 });
 
-router.post("/refresh", refreshIpRateLimit, asyncHandler(async (req, res) => {
-  const parsedBody = z.object({ refreshToken: z.string().min(1) }).safeParse(req.body);
-  const legacyRefreshToken = env.AUTH_LEGACY_REFRESH_COMPAT && parsedBody.success
-    ? parsedBody.data.refreshToken
-    : undefined;
+const bodyRefreshTokenSchema = z.object({ refreshToken: z.string().min(1) });
+
+/**
+ * Finds the refresh token a refresh or logout request is about. A native app sends it in the body. The web app sends
+ * it as a cookie, which needs a CSRF check. Older web clients may still send it in the body while
+ * AUTH_LEGACY_REFRESH_COMPAT is on.
+ */
+function refreshTokenFromRequest(req: Request): string | undefined {
+  const bodyToken = bodyRefreshTokenSchema.safeParse(req.body);
+  if (usesTokenTransport(req)) return bodyToken.success ? bodyToken.data.refreshToken : undefined;
+
   const cookieRefreshToken = getCookie(req, REFRESH_COOKIE_NAME);
-  const refreshToken = cookieRefreshToken || legacyRefreshToken;
+  if (cookieRefreshToken) {
+    assertValidCsrfRequest(req);
+    return cookieRefreshToken;
+  }
+  return env.AUTH_LEGACY_REFRESH_COMPAT && bodyToken.success ? bodyToken.data.refreshToken : undefined;
+}
+
+router.post("/refresh", refreshIpRateLimit, asyncHandler(async (req, res) => {
+  const refreshToken = refreshTokenFromRequest(req);
   if (!refreshToken) {
     throw new AppError(401, "INVALID_REFRESH_TOKEN", "The refresh token is invalid or expired.");
   }
-  if (cookieRefreshToken) assertValidCsrfRequest(req);
 
   let payload: jwt.JwtPayload;
   try {
@@ -177,27 +203,21 @@ router.post("/refresh", refreshIpRateLimit, asyncHandler(async (req, res) => {
       throw new AppError(401, "INVALID_REFRESH_TOKEN", "The refresh token is invalid or expired.");
     }
 
-    return createSession(payload.sub!, undefined, tx);
+    return createSession(payload.sub!, deviceNameFor(req), tx);
   });
 
   respondWithSession(req, res, tokens);
 }));
 
 router.post("/logout", asyncHandler(async (req, res) => {
-  const parsed = z.object({ refreshToken: z.string().min(1) }).safeParse(req.body);
-  const legacyRefreshToken = env.AUTH_LEGACY_REFRESH_COMPAT && parsed.success
-    ? parsed.data.refreshToken
-    : undefined;
-  const cookieRefreshToken = getCookie(req, REFRESH_COOKIE_NAME);
-  const refreshToken = cookieRefreshToken || legacyRefreshToken;
-  if (cookieRefreshToken) assertValidCsrfRequest(req);
+  const refreshToken = refreshTokenFromRequest(req);
   if (refreshToken) {
     await prisma.refreshToken.updateMany({
       where: { tokenHash: hashToken(refreshToken), revokedAt: null },
       data: { revokedAt: new Date() }
     });
   }
-  clearRefreshCookie(res);
+  if (!usesTokenTransport(req)) clearRefreshCookie(res);
   res.status(204).send();
 }));
 

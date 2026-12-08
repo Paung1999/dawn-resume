@@ -8,10 +8,12 @@ export function issueAccessToken(userId: string) {
 }
 
 export function issueRefreshToken(userId: string) {
+  // A random token id keeps two tokens issued in the same second (a rotation, or two sign-ins) from being identical,
+  // which would clash on the unique token hash.
   return jwt.sign(
     { sub: userId, type: "refresh" },
     env.JWT_REFRESH_SECRET,
-    { expiresIn: (String(env.REFRESH_TOKEN_TTL_DAYS) + "d") as SignOptions["expiresIn"] }
+    { expiresIn: (String(env.REFRESH_TOKEN_TTL_DAYS) + "d") as SignOptions["expiresIn"], jwtid: crypto.randomUUID() }
   );
 }
 

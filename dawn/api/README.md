@@ -7,7 +7,7 @@ The API behind dawn's Resume Builder, ATS Checker, Resume Checker, Applications 
 - Node.js + TypeScript
 - Express
 - Prisma + PostgreSQL
-- JWT access tokens with HttpOnly refresh cookies and CSRF protection
+- JWT access tokens with HttpOnly refresh cookies and CSRF protection (web), or body refresh tokens (mobile)
 - Provider-agnostic AI adapter
 - Zod request validation
 - PDF, DOCX, and TXT resume upload and text extraction
@@ -72,6 +72,9 @@ All `/v1` routes except register, login, refresh, logout, CSRF, and the token-pr
 - `GET /health`
 - `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/refresh`, `POST /v1/auth/logout`
 - `GET /v1/auth/csrf`
+
+The web app keeps its refresh token in an HttpOnly cookie, and refresh and logout need a CSRF token. The mobile app sends `x-auth-transport: token` instead: register, login, and refresh then return `refreshToken` in the body and set no cookie, and refresh and logout read `{ "refreshToken": "..." }` from the body with no CSRF check. An optional `x-device-name` header labels the session. When the mobile app changes the password, it sends its refresh token in `x-refresh-token` so that its own session stays signed in.
+
 - `GET /v1/auth/me` — the user and their career preferences
 - `PATCH /v1/auth/me` — name and career preferences (target role, experience level, industry)
 - `POST /v1/auth/password` — checks the current password and signs out other sessions

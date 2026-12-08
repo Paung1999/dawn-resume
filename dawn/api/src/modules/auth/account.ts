@@ -3,16 +3,16 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
-import { getCookie, REFRESH_COOKIE_NAME } from "../../security/csrf";
 import { hashPassword, verifyPassword } from "../../services/password";
 import { removeUpload, removeUserUploads } from "../../services/storage/localStorage";
 import { hashToken } from "../../services/token";
 import { AppError, asyncHandler } from "../../utils/errors";
-import { clearRefreshCookie, publicPreferences, publicUser } from "./session";
+import { clearRefreshCookie, currentRefreshTokenFor, publicPreferences, publicUser, usesTokenTransport } from "./session";
 
 /**
  * Account settings: profile, career preferences, password, and account deletion.
- * Mounted on the /v1/auth router so it can read this session's refresh cookie.
+ * Mounted on the /v1/auth router so it can read this session's refresh cookie. A native app sends its refresh token
+ * in the `x-refresh-token` header instead.
  */
 const router = Router();
 
@@ -97,8 +97,8 @@ router.post("/password", authenticate, passwordChangeLimit, asyncHandler(async (
     throw new AppError(400, "PASSWORD_UNCHANGED", "Choose a new password that is different from your current one.");
   }
 
-  // Sign out every other session. This session's refresh token (in its cookie) stays valid.
-  const currentRefreshToken = getCookie(req, REFRESH_COOKIE_NAME);
+  // Sign out every other session. This session's refresh token (in its cookie or header) stays valid.
+  const currentRefreshToken = currentRefreshTokenFor(req);
   const passwordHash = await hashPassword(input.newPassword);
   await prisma.$transaction([
     prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
@@ -131,7 +131,7 @@ router.delete("/me", authenticate, accountDeleteLimit, asyncHandler(async (req, 
   const failed = removals.filter((result) => result.status === "rejected").length;
   if (failed) console.error({ event: "account_delete_file_cleanup_failed", userId: user.id, failed });
 
-  clearRefreshCookie(res);
+  if (!usesTokenTransport(req)) clearRefreshCookie(res);
   res.status(204).send();
 }));
 
