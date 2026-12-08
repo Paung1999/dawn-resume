@@ -19,10 +19,11 @@ import { ResumeTailorPage } from "@/pages/resume-tailor";
 import { CoverLetterPage } from "@/pages/cover-letter";
 import { CoverLetterPrintPage } from "@/pages/cover-letter-print";
 import { ResumePrintPage } from "@/pages/resume-print";
+import { AppLoader } from "@/components/app-loader";
 
 function ProtectedRoute() {
   const { user, loading } = useAuth();
-  if (loading) return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading dawn...</div>;
+  if (loading) return <AppLoader />;
   return user ? <Outlet /> : <Navigate to="/login" replace />;
 }
 

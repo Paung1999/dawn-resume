@@ -334,3 +334,62 @@
     margin: 0 auto;
   }
 }
+
+/* App loader (components/app-loader.tsx): the D mark's speed lines dash in one after another. */
+.app-loader {
+  /* Wait a beat before showing, so fast session restores never flash the loader. */
+  animation: app-loader-in 0.3s ease-out 0.2s backwards;
+}
+
+.app-loader-mark {
+  animation: app-loader-breathe 1.4s ease-in-out infinite;
+}
+
+.app-loader-line {
+  animation: app-loader-dash 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite backwards;
+}
+
+.app-loader-line:nth-of-type(3) {
+  animation-delay: 0.12s;
+}
+
+.app-loader-line:nth-of-type(4) {
+  animation-delay: 0.24s;
+}
+
+@keyframes app-loader-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes app-loader-breathe {
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes app-loader-dash {
+  0% {
+    transform: translateX(-90px);
+    opacity: 0;
+  }
+  35% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: the lines stay still in place; the mark keeps a slow fade so the page still reads as working. */
+@media (prefers-reduced-motion: reduce) {
+  .app-loader-mark {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
