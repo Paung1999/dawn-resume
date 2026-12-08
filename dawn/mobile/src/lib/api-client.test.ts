@@ -171,6 +171,50 @@ describe("api client", () => {
   });
 });
 
+describe("account actions", () => {
+  it("sends this device's refresh token when changing the password, so it stays signed in", async () => {
+    const store = memoryStore("refresh-1");
+    const { fetchImpl, calls } = fakeFetch((call) => call.url.endsWith("/refresh")
+      ? { status: 200, body: { accessToken: "access-1", refreshToken: "refresh-2" } }
+      : { status: 204 });
+    const api = createApiClient({ baseUrl: "http://api.test", tokenStore: store, fetch: fetchImpl });
+
+    await api.changePassword({ currentPassword: "old-password", newPassword: "new-password" });
+
+    const passwordCall = calls.find((call) => call.url.endsWith("/v1/auth/password"))!;
+    expect(passwordCall.headers["x-refresh-token"]).toBe("refresh-2");
+    expect(passwordCall.body).toEqual({ currentPassword: "old-password", newPassword: "new-password" });
+  });
+
+  it("forgets the session after deleting the account", async () => {
+    const store = memoryStore("refresh-1");
+    const { fetchImpl } = fakeFetch((call) => call.url.endsWith("/refresh")
+      ? { status: 200, body: { accessToken: "access-1", refreshToken: "refresh-2" } }
+      : { status: 204 });
+    const api = createApiClient({ baseUrl: "http://api.test", tokenStore: store, fetch: fetchImpl });
+
+    await api.deleteAccount({ password: "password-1", confirmation: "DELETE" });
+    expect(store.value).toBeNull();
+  });
+
+  it("sends a FormData body as is, without a JSON content type", async () => {
+    const { fetchImpl } = fakeFetch(() => ({ status: 201, body: { resume: { id: "resume-1" } } }));
+    let sentInit: RequestInit | undefined;
+    const spy = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith("/uploads")) sentInit = init;
+      return fetchImpl(input, { ...init, body: undefined });
+    }) as typeof fetch;
+    const api = createApiClient({ baseUrl: "http://api.test", tokenStore: memoryStore("refresh-1"), fetch: spy });
+    const form = new FormData();
+    form.append("file", "resume text");
+
+    await api.request("/v1/resume-sources/uploads", { method: "POST", body: form });
+
+    expect(sentInit?.body).toBe(form);
+    expect((sentInit?.headers as Record<string, string>)["content-type"]).toBeUndefined();
+  });
+});
+
 describe("headerSafeDeviceName", () => {
   it("straightens curly quotes and drops characters a header can't carry", () => {
     expect(headerSafeDeviceName("Mya’s iPhone 📱")).toBe("Mya's iPhone");

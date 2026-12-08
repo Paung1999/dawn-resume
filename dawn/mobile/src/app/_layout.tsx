@@ -14,7 +14,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { fonts, spacing, useTheme } from "@/theme";
+import { fonts, spacing, ThemeProvider, useTheme } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -27,11 +27,13 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          {fontsReady ? <RootNavigator /> : null}
-        </AuthProvider>
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            {fontsReady ? <RootNavigator /> : null}
+          </AuthProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

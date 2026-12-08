@@ -18,6 +18,10 @@ export type ThemeColors = {
   accentForeground: string;
   brand: string;
   brandForeground: string;
+  success: string;
+  warning: string;
+  warningSoft: string;
+  warningBorder: string;
   danger: string;
   dangerSoft: string;
   dangerBorder: string;
@@ -42,6 +46,10 @@ export const lightColors: ThemeColors = {
   accentForeground: "hsl(172, 66%, 24%)",
   brand: "hsl(175, 77%, 26%)",
   brandForeground: "hsl(0, 0%, 100%)",
+  success: "hsl(175, 84%, 26%)",
+  warning: "hsl(28, 74%, 30%)",
+  warningSoft: "hsl(48, 100%, 95%)",
+  warningBorder: "hsl(48, 97%, 77%)",
   danger: "hsl(0, 74%, 42%)",
   dangerSoft: "hsl(0, 86%, 97%)",
   dangerBorder: "hsl(0, 96%, 89%)",
@@ -66,6 +74,10 @@ export const darkColors: ThemeColors = {
   accentForeground: "hsl(170, 70%, 80%)",
   brand: "hsl(171, 77%, 64%)",
   brandForeground: "hsl(222, 47%, 11%)",
+  success: "hsl(171, 77%, 64%)",
+  warning: "hsl(43, 96%, 65%)",
+  warningSoft: "hsl(35, 60%, 14%)",
+  warningBorder: "hsl(35, 60%, 30%)",
   danger: "hsl(0, 90%, 75%)",
   dangerSoft: "hsl(0, 50%, 15%)",
   dangerBorder: "hsl(0, 50%, 32%)",
@@ -85,4 +97,13 @@ export const brand = {
   deepTeal: "#137169",
   cloud: "#F1F5F9",
   mist: "#94A3B8"
+} as const;
+
+/** Score bar fills, from web/src/lib/score-bars.ts (Tailwind teal, cyan, amber, violet, and red 400). */
+export const scoreBarColors = {
+  teal: "#2DD4BF",
+  cyan: "#22D3EE",
+  amber: "#FBBF24",
+  purple: "#A78BFA",
+  red: "rgba(248, 113, 113, 0.8)"
 } as const;

@@ -26,6 +26,14 @@ export type RequestOptions = {
   headers?: Record<string, string>;
 };
 
+type SendOptions = RequestOptions & {
+  /**
+   * Adds this device's refresh token as `x-refresh-token`. It is read as each attempt is sent, because a refresh
+   * before or during the request replaces it.
+   */
+  withRefreshToken?: boolean;
+};
+
 type ApiClientOptions = {
   baseUrl: string;
   tokenStore: TokenStore;
@@ -65,16 +73,22 @@ export function createApiClient(options: ApiClientOptions) {
   let refreshPromise: Promise<boolean> | null = null;
   const signedOutListeners = new Set<() => void>();
 
-  async function send(path: string, init: RequestOptions, token: string | null): Promise<Response> {
+  async function send(path: string, init: SendOptions, token: string | null): Promise<Response> {
     const headers: Record<string, string> = { ...baseHeaders, ...init.headers };
-    if (init.body !== undefined) headers["content-type"] = "application/json";
+    if (init.withRefreshToken) {
+      const refreshToken = await tokenStore.getRefreshToken();
+      if (refreshToken) headers["x-refresh-token"] = refreshToken;
+    }
+    // A FormData body (a file upload) sets its own multipart content type and boundary.
+    const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
+    if (init.body !== undefined && !isForm) headers["content-type"] = "application/json";
     if (token) headers.authorization = `Bearer ${token}`;
 
     try {
       return await doFetch(baseUrl + path, {
         method: init.method ?? "GET",
         headers,
-        body: init.body === undefined ? undefined : JSON.stringify(init.body)
+        body: init.body === undefined ? undefined : isForm ? init.body as FormData : JSON.stringify(init.body)
       });
     } catch {
       throw new ApiError(0, "NETWORK_ERROR", NETWORK_ERROR_MESSAGE);
@@ -142,7 +156,7 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   /** Calls the API as the signed-in user, refreshing the session once if the access token has expired. */
-  async function request<T>(path: string, init: RequestOptions = {}): Promise<T> {
+  async function request<T>(path: string, init: SendOptions = {}): Promise<T> {
     if (!accessToken && !SESSION_ENDPOINT.test(path)) await refresh();
 
     let response = await send(path, init, accessToken);
@@ -197,6 +211,20 @@ export function createApiClient(options: ApiClientOptions) {
       } catch {
         // Offline: the token is already gone from this device and expires on the server by itself.
       }
+    },
+
+    /**
+     * Changes the password. The API signs out every other session; sending this device's refresh token keeps
+     * this one signed in.
+     */
+    async changePassword(input: { currentPassword: string; newPassword: string }): Promise<void> {
+      await request<void>("/v1/auth/password", { method: "POST", body: input, withRefreshToken: true });
+    },
+
+    /** Deletes the account and everything in it, then forgets the session on this device. */
+    async deleteAccount(input: { password: string; confirmation: string }): Promise<void> {
+      await request<void>("/v1/auth/me", { method: "DELETE", body: input });
+      await clearSession();
     },
 
     /** Called when the API ends the session (for example, the password was changed on another device). */

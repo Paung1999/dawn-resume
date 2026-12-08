@@ -2,7 +2,15 @@
 
 The dawn mobile app for iOS and Android, built with React Native and Expo (SDK 58). It talks to the same API as the web app.
 
-Phase 0 is the foundation: sign in, create an account, a dashboard greeting, and sign out. [SPEC.md](../SPEC.md) section 7.3 describes the full mobile scope.
+What it does today:
+
+- **Home:** greeting, check stats, applications by stage, follow-ups due, and recent checks.
+- **Applications:** save jobs, filter by stage, and track each one: stage, applied and follow-up dates, notes, the resume you sent, and a timeline.
+- **ATS check:** upload a resume from the phone or pick a saved one, choose or paste a job, then read the match report. It updates on its own while the check runs.
+- **Resume Checker:** a health check of an uploaded resume, with the same report sections as web.
+- **Settings:** theme (System, Light, Dark), name, career preferences, password, sign out, and account deletion.
+
+Resume editing, PDF export, tailoring, and cover letters are still web only. [SPEC.md](../SPEC.md) section 7.3 describes the full mobile scope.
 
 ## Run it
 
@@ -17,7 +25,7 @@ npx expo start
 
 - **On your phone:** install Expo Go, then scan the QR code. In `.env`, set `EXPO_PUBLIC_API_URL` to your computer's LAN address (for example `http://192.168.1.20:4000`). On the phone, `localhost` means the phone itself.
 - **Android emulator:** press `a`. The emulator reaches your computer at `http://10.0.2.2:4000`.
-- **In a browser:** press `w`, or run `npm run web`. This is only for quick previews. Browsers have no secure storage, so the session is kept in memory and a page reload signs you out.
+- **In a browser:** press `w`, or run `npm run web`. This is only for quick previews. Browsers have no secure storage, so the session is kept in memory and a page reload signs you out. There is no date picker in the browser, so dates are typed as `2026-12-31`.
 
 iOS builds run in the cloud with EAS, so you don't need a Mac.
 
@@ -34,10 +42,12 @@ npm test
 
 | Part | Where |
 | --- | --- |
-| Screens (Expo Router, file-based) | `src/app/`: `sign-in.tsx`, and `(app)/` for signed-in screens |
-| API client | `src/lib/api-client.ts` (no React Native imports, unit-tested) and `src/lib/api.ts` (wires it to the device) |
+| Screens (Expo Router, file-based) | `src/app/`: `sign-in.tsx`; `(app)/(tabs)/` for the four tabs; `(app)/jobs`, `(app)/ats`, and `(app)/resume-check` for screens that open over them |
+| API client | `src/lib/api-client.ts` (no React Native imports, unit-tested), `src/lib/api.ts` (wires it to the device), and `src/lib/dawn-api.ts` (the endpoints) |
+| Rules shared with web | `src/lib/applications.ts` (stages, follow-ups) and `src/lib/scoring.ts` (report reading), ported from web and unit-tested |
+| UI pieces | `src/components/`: cards, badges, score bars, select sheets, date fields, and the resume picker |
 | Session | `src/lib/auth.tsx` |
-| Theme | `src/theme/`: colors copied from the web tokens in `web/src/styles.css`, and Inter |
+| Theme | `src/theme/`: colors copied from the web tokens in `web/src/styles.css`, Inter, and the saved System, Light, or Dark choice |
 | API types | `src/lib/types.ts`, mirroring `web/src/lib/types.ts` |
 | Icons and splash | `assets/`, rendered from the D mark by `npm run render:icons` |
 

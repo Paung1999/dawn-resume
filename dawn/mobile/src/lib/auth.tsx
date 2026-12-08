@@ -15,6 +15,10 @@ type AuthContextValue = {
   signIn(email: string, password: string): Promise<void>;
   register(name: string, email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  /** Shows account changes saved in Settings, such as a new name. */
+  updateUser(user: User): void;
+  /** Permanently deletes the account, then signs out. */
+  deleteAccount(input: { password: string; confirmation: string }): Promise<void>;
   /** Tries again to restore the saved session after it could not be reached. */
   retry(): void;
 };
@@ -62,6 +66,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.clear();
       setState({ status: "signedOut" });
     },
+    updateUser(user) {
+      setState((current) => current.status === "signedIn" ? { status: "signedIn", user } : current);
+    },
+    async deleteAccount(input) {
+      await api.deleteAccount(input);
+      queryClient.clear();
+      setState({ status: "signedOut" });
+    },
     retry() {
       void restore();
     }
@@ -74,4 +86,10 @@ export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
   if (!context) throw new Error("useAuth must be used inside AuthProvider.");
   return context;
+}
+
+/** The signed-in user. Screens under (app) only render while signed in. */
+export function useUser(): User | null {
+  const { state } = useAuth();
+  return state.status === "signedIn" ? state.user : null;
 }
