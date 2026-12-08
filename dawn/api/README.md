@@ -148,6 +148,7 @@ PDF export opens the web app's `/print/resume/:id` route in headless Chromium. T
 - Set `WEB_APP_URL` to the deployed web origin reachable from the API container or host. Set `CORS_ORIGIN` to include that origin.
 - Build the web app with `VITE_API_URL` pointing to an API address reachable by the Chromium process running inside the API environment. `localhost` is only correct when both processes share that network namespace.
 - Install a Puppeteer-compatible Chromium build and its operating-system libraries. Puppeteer can download its matching browser during dependency installation; when supplying a system browser, set `PUPPETEER_EXECUTABLE_PATH` to its executable. Linux images need Chromium's shared libraries for NSS/NSPR, GTK/ATK, GBM, Cairo, Pango, and fontconfig, plus usable system fonts. PDF generation launches Chromium with `--no-sandbox` and `--disable-setuid-sandbox`, so isolate the API container appropriately.
+- `api/.puppeteerrc.cjs` stores Puppeteer's Chrome in `api/.cache/puppeteer`, inside the project, because hosts such as Render keep only the project folder between build and run. On Render, use the build command `npm ci && npx puppeteer browsers install chrome && npm run build`, and after changing it, deploy with **Clear build cache & deploy**.
 
 ### PDF visual regression test
 
