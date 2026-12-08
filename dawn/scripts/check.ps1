@@ -1,14 +1,16 @@
-# Runs every check before a commit: the API typecheck and tests, then the web typecheck and tests.
+# Runs every check before a commit: the API, web, and mobile typechecks and tests, in that order.
 # Stops at the first failure. Run from anywhere:  powershell -File scripts/check.ps1
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 
 $checks = @(
-  @{ Name = "API typecheck"; Folder = "api"; Script = "typecheck" },
-  @{ Name = "API tests";     Folder = "api"; Script = "test" },
-  @{ Name = "Web typecheck"; Folder = "web"; Script = "typecheck" },
-  @{ Name = "Web tests";     Folder = "web"; Script = "test" }
+  @{ Name = "API typecheck";    Folder = "api";    Script = "typecheck" },
+  @{ Name = "API tests";        Folder = "api";    Script = "test" },
+  @{ Name = "Web typecheck";    Folder = "web";    Script = "typecheck" },
+  @{ Name = "Web tests";        Folder = "web";    Script = "test" },
+  @{ Name = "Mobile typecheck"; Folder = "mobile"; Script = "typecheck" },
+  @{ Name = "Mobile tests";     Folder = "mobile"; Script = "test" }
 )
 
 $passed = @()

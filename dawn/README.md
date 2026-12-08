@@ -10,6 +10,8 @@ dawn is a job-search workspace for building, checking, and tailoring resumes. It
 - **Applications**: tracks each saved job from Saved to Offer, with dates, notes, the exact resume version sent, and a cover letter.
 - **Settings**: theme, name, career preferences, password, and account deletion.
 
+There is also a mobile app for iOS and Android in [mobile/](mobile/README.md), built with React Native and Expo. It uses the same API.
+
 AI is optional. AI output is only a suggestion until you accept it, and dawn checks it against your own resume so it can't add facts you didn't write. Without an AI provider, or when it fails, dawn falls back to its own rule-based results.
 
 ## Run the web app and API separately
@@ -44,7 +46,7 @@ Open `http://localhost:5173`. The web dev server uses this fixed port so it matc
 
 ## Run the tests
 
-Run every check at once from the project root. It runs the API typecheck and tests, then the web typecheck and tests, and stops at the first failure:
+Run every check at once from the project root. It runs the API, web, and mobile typechecks and tests, and stops at the first failure:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/check.ps1
@@ -74,6 +76,7 @@ The PDF visual tests (`npm run test:pdf` in `api`) need the API, database, and w
 | --- | --- |
 | [WALKTHROUGH.md](WALKTHROUGH.md) | A short path through every feature, plus routes and the project map |
 | [api/README.md](api/README.md) | API setup, environment settings, AI providers, and every endpoint |
+| [mobile/README.md](mobile/README.md) | Running the mobile app on a phone, an emulator, or in a browser |
 | [docs/features/resume-builder.md](docs/features/resume-builder.md) | Resume Builder, Import to Builder, and Builder AI suggestions |
 | [docs/features/ats-checker.md](docs/features/ats-checker.md) | Job-match checks, scoring v2, tailoring, and progress across checks |
 | [docs/features/resume-checker.md](docs/features/resume-checker.md) | The standalone resume health check |
