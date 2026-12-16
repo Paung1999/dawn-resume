@@ -17,6 +17,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Otherwise Android lifts the tab bar on top of the keyboard, covering the form.
+        tabBarHideOnKeyboard: true,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.mutedForeground,
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },

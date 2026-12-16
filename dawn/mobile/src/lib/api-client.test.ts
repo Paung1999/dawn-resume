@@ -100,6 +100,17 @@ describe("api client", () => {
     expect(store.value).toBe("refresh-1");
   });
 
+  it("gives up with a clear error when the API never answers, and keeps the refresh token", async () => {
+    const store = memoryStore("refresh-1");
+    const neverAnswers = ((_input: RequestInfo | URL, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new Error("Aborted")));
+    })) as typeof fetch;
+    const api = createApiClient({ baseUrl: "http://api.test", tokenStore: store, fetch: neverAnswers, timeoutMs: 20 });
+
+    await expect(api.restoreSession()).rejects.toMatchObject({ code: "TIMEOUT" });
+    expect(store.value).toBe("refresh-1");
+  });
+
   it("refreshes once and retries when the access token has expired", async () => {
     const store = memoryStore();
     let meCalls = 0;

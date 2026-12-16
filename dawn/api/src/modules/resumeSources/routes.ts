@@ -7,12 +7,14 @@ import { prisma } from "../../db";
 import { env } from "../../config/env";
 import { authenticate } from "../../middleware/auth";
 import { extractResumeText, formatFromFilename, runWithResumeFileProcessing } from "../../services/resumeFile/extractor";
+import { uploadedFileName } from "../../services/resumeFile/uploadName";
 import { assertDocxWithinLimits } from "../../services/resumeFile/docxLimits";
 import { readUpload, removeUpload, saveUpload } from "../../services/storage/localStorage";
 import { aiProvider } from "../../services/ai";
 import { withAiFallback } from "../../services/ai/fallback";
 import { AppError, asyncHandler } from "../../utils/errors";
 import { runMeteredAiCall } from "../aiWork/limits";
+import { usesTokenTransport } from "../auth/session";
 import { parseResumeForBuilder } from "../resumeImport/parser";
 import { groundImportDraft, mergeImportDrafts } from "../resumeImport/grounding";
 
@@ -102,7 +104,8 @@ router.get("/", asyncHandler(async (req, res) => {
 router.post("/uploads", uploadUserRateLimit, uploadMiddleware, asyncHandler(async (req, res) => {
   if (!req.file) throw new AppError(400, "RESUME_FILE_REQUIRED", "Attach a resume file using the `file` field.");
 
-  const format = formatFromFilename(req.file.originalname);
+  const fileName = uploadedFileName(req.file.originalname, usesTokenTransport(req));
+  const format = formatFromFilename(fileName);
   if (!format) {
     throw new AppError(415, "RESUME_FILE_TYPE_UNSUPPORTED", "Only PDF, DOCX, and TXT resumes are supported.");
   }
@@ -119,14 +122,14 @@ router.post("/uploads", uploadUserRateLimit, uploadMiddleware, asyncHandler(asyn
       const created = await tx.resume.create({
         data: {
           userId: req.userId!,
-          name: req.file!.originalname.replace(/\.[^.]+$/, "").trim() || "Imported resume",
+          name: fileName.replace(/\.[^.]+$/, "").trim() || "Imported resume",
           sourceType: "IMPORTED",
           contentJson: { sourceType: "IMPORTED", sections: {}, extractedText: extracted.text } as Prisma.InputJsonValue,
           plainText: extracted.text,
           status: "ACTIVE",
           files: {
             create: {
-              fileName: req.file!.originalname,
+              fileName,
               mimeType: req.file!.mimetype || "application/octet-stream",
               format,
               storageKey,

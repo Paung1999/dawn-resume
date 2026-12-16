@@ -1,7 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as DocumentPicker from "expo-document-picker";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { ApiError } from "@/lib/api";
 import { dawnApi, queryKeys, type PickedFile } from "@/lib/dawn-api";
 import { isSupportedResumeFile, UPLOAD_MIME_TYPES } from "@/lib/format";
@@ -13,7 +13,9 @@ import { AppText, Notice } from "./ui";
 async function pickResumeFile(): Promise<PickedFile | null> {
   const result = await DocumentPicker.getDocumentAsync({
     type: Object.values(UPLOAD_MIME_TYPES),
-    copyToCacheDirectory: true,
+    // Android can read the picked file in place, which leaves no copy of the resume behind. (Expo Go also blocks
+    // reading the copy.) iOS only allows reading a copy.
+    copyToCacheDirectory: Platform.OS !== "android",
     multiple: false
   });
   if (result.canceled || !result.assets[0]) return null;

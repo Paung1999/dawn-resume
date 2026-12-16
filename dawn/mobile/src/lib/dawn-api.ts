@@ -1,3 +1,4 @@
+import { File as LocalFile } from "expo-file-system";
 import { api } from "./api";
 import { uploadMimeType } from "./format";
 import type {
@@ -31,8 +32,10 @@ export const dawnApi = {
     if (picked.file) {
       form.append("file", picked.file, picked.name);
     } else {
-      // React Native's FormData sends a local file from this { uri, name, type } shape.
-      form.append("file", { uri: picked.uri, name: picked.name, type: uploadMimeType(picked.name) } as unknown as Blob);
+      // Expo's fetch sends any part that has a name, a type, and bytes(). The picker's local copy has a random name,
+      // so the part carries the name the user knows. React Native's older { uri, name, type } shape is rejected.
+      const local = new LocalFile(picked.uri);
+      form.append("file", { name: picked.name, type: uploadMimeType(picked.name), bytes: () => local.bytes() } as unknown as Blob);
     }
     return api.request<{ resume: ResumeSummary; file: ResumeFile }>("/v1/resume-sources/uploads", { method: "POST", body: form });
   },

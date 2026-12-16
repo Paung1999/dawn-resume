@@ -23,8 +23,15 @@ copy .env.example .env
 npx expo start
 ```
 
-- **On your phone:** install Expo Go, then scan the QR code. In `.env`, set `EXPO_PUBLIC_API_URL` to your computer's LAN address (for example `http://192.168.1.20:4000`). On the phone, `localhost` means the phone itself.
-- **Android emulator:** press `a`. The emulator reaches your computer at `http://10.0.2.2:4000`.
+- **Android emulator, or an Android phone on a USB cable:** keep `EXPO_PUBLIC_API_URL=http://localhost:4000`. In another terminal, run the command below so that `localhost:4000` on the phone reaches the API on your computer, then press `a` in the Expo terminal. Run the command again whenever the phone or emulator restarts.
+
+  ```powershell
+  adb reverse tcp:4000 tcp:4000
+  ```
+
+  The emulator's usual address for your computer, `10.0.2.2`, doesn't work in Expo Go on Android 17: Android blocks apps from the local network until they are given permission, and requests just hang.
+- **A phone over Wi-Fi:** install Expo Go, then scan the QR code. Set `HOST=0.0.0.0` in `api/.env` so the API accepts connections from other devices, and set `EXPO_PUBLIC_API_URL` to your computer's LAN address (for example `http://192.168.1.20:4000`). On Android 17, also allow Expo Go to reach the local network in the phone's app permissions.
+- Restart Expo with `npx expo start --clear` after changing `.env`.
 - **In a browser:** press `w`, or run `npm run web`. This is only for quick previews. Browsers have no secure storage, so the session is kept in memory and a page reload signs you out. There is no date picker in the browser, so dates are typed as `2026-12-31`.
 
 iOS builds run in the cloud with EAS, so you don't need a Mac.

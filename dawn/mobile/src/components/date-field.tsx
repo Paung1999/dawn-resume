@@ -1,11 +1,11 @@
 import Feather from "@expo/vector-icons/Feather";
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useEffect, useState } from "react";
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { formatDateOnly, localDateString, parseDateInput } from "@/lib/applications";
 import { fonts, radius, spacing, useTheme } from "@/theme";
 import { Button } from "./button";
+import { Sheet } from "./sheet";
 import { TextField } from "./text-field";
 
 function toDate(value: string) {
@@ -19,7 +19,6 @@ function toDate(value: string) {
  */
 export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   const { colors, scheme } = useTheme();
-  const insets = useSafeAreaInsets();
   const [iosOpen, setIosOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   const [iosDate, setIosDate] = useState(() => (value ? toDate(value) : new Date()));
@@ -57,9 +56,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
       DateTimePickerAndroid.open({
         value: current,
         mode: "date",
-        onChange: (event, date) => {
-          if (event.type === "set" && date) onChange(localDateString(date));
-        }
+        onValueChange: (_event, date) => onChange(localDateString(date))
       });
     } else {
       setIosDate(current);
@@ -89,16 +86,15 @@ export function DateField({ label, value, onChange }: { label: string; value: st
       </View>
 
       {Platform.OS === "ios" ? (
-        <Modal visible={iosOpen} transparent animationType="slide" onRequestClose={() => setIosOpen(false)}>
-          <Pressable style={styles.backdrop} accessibilityLabel="Close" onPress={() => setIosOpen(false)} />
-          <View style={[styles.sheet, { backgroundColor: colors.card, paddingBottom: insets.bottom + spacing.lg }]}>
+        <Sheet visible={iosOpen} onClose={() => setIosOpen(false)}>
+          <View style={styles.picker}>
             <DateTimePicker
               value={iosDate}
               mode="date"
               display="inline"
               themeVariant={scheme}
               accentColor={colors.brand}
-              onChange={(_event, date) => date && setIosDate(date)}
+              onValueChange={(_event, date) => setIosDate(date)}
             />
             <Button
               label="Done"
@@ -108,7 +104,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
               }}
             />
           </View>
-        </Modal>
+        </Sheet>
       ) : null}
     </View>
   );
@@ -120,6 +116,5 @@ const styles = StyleSheet.create({
   field: { flex: 1, minHeight: 48, borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   value: { fontFamily: fonts.regular, fontSize: 16 },
   clear: { padding: spacing.sm },
-  backdrop: { flex: 1, backgroundColor: "rgba(2, 6, 23, 0.5)" },
-  sheet: { borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, gap: spacing.md }
+  picker: { paddingHorizontal: spacing.lg, gap: spacing.md }
 });

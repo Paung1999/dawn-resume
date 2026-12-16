@@ -9,7 +9,7 @@ import { SelectField, type SelectOption } from "@/components/select-field";
 import { TextField } from "@/components/text-field";
 import { AppText, Card, ErrorState, LoadingState, Notice, Screen } from "@/components/ui";
 import { ApiError } from "@/lib/api";
-import { applicationSummary, dateOnly, localToday, STAGES, stageLabel } from "@/lib/applications";
+import { applicationSummary, dateOnly, followUpState, localToday, STAGES, stageLabel } from "@/lib/applications";
 import { confirmAction } from "@/lib/confirm";
 import { dawnApi, queryKeys } from "@/lib/dawn-api";
 import { formatDate } from "@/lib/format";
@@ -76,7 +76,7 @@ export default function ApplicationScreen() {
         <AppText variant="title" header>{job.title}</AppText>
         <AppText variant="muted">{job.company || "Company not specified"}</AppText>
       </View>
-      <View style={styles.row}>
+      {job.bestCheck || followUpState(job) ? <View style={styles.row}>
         <FollowUpBadge job={job} />
         {job.bestCheck ? (
           <Button
@@ -87,7 +87,7 @@ export default function ApplicationScreen() {
             onPress={() => router.push({ pathname: "/ats/[analysisId]", params: { analysisId: job.bestCheck!.analysisId } })}
           />
         ) : null}
-      </View>
+      </View> : null}
       <AppText variant="small">{applicationSummary(job)}</AppText>
 
       <Card>

@@ -1,7 +1,9 @@
 import Feather from "@expo/vector-icons/Feather";
-import type { ReactNode } from "react";
+import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -17,7 +19,10 @@ import { fonts, radius, spacing, useTheme, type ThemeColors } from "@/theme";
 import { scoreBarColor } from "@/lib/scoring";
 import { Button, type IconName } from "./button";
 
-/** A scrolling screen. Tab screens have no header, so they pad for the status bar themselves. */
+/**
+ * A scrolling screen. Tab screens have no header, so they pad for the status bar themselves. While the keyboard is
+ * open the screen shrinks (Android) or insets (iOS), so every field and button can still be scrolled into view.
+ */
 export function Screen({ children, tab = false, refreshing, onRefresh, contentStyle }: {
   children: ReactNode;
   tab?: boolean;
@@ -26,15 +31,23 @@ export function Screen({ children, tab = false, refreshing, onRefresh, contentSt
   contentStyle?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
+  const frameRef = useRef<ComponentRef<typeof View>>(null);
+  // How far the screen starts below the top of the window (the header), which the keyboard math needs.
+  const [windowTop, setWindowTop] = useState(0);
   return (
     <SafeAreaView edges={tab ? ["top", "left", "right"] : ["left", "right"]} style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView
-        contentContainerStyle={[styles.screenContent, contentStyle]}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.brand} /> : undefined}
-      >
-        {children}
-      </ScrollView>
+      <View ref={frameRef} style={{ flex: 1 }} onLayout={() => frameRef.current?.measureInWindow((_x, y) => setWindowTop(y))}>
+        <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS === "android"} behavior="padding" keyboardVerticalOffset={windowTop}>
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            contentContainerStyle={[styles.screenContent, contentStyle]}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.brand} /> : undefined}
+          >
+            {children}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

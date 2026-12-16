@@ -40,5 +40,8 @@ function deviceName() {
 export const api = createApiClient({
   baseUrl: API_URL,
   tokenStore: Platform.OS === "web" ? memoryTokenStore() : secureTokenStore,
-  deviceName: deviceName()
+  deviceName: deviceName(),
+  onNetworkError: (path, error) => {
+    if (__DEV__) console.warn(`Request to ${API_URL}${path} could not be sent:`, error);
+  }
 });

@@ -40,9 +40,18 @@ type ApiClientOptions = {
   /** Labels this session in the account's session list. */
   deviceName?: string;
   fetch?: typeof fetch;
+  /** How long to wait for an answer before giving up. Tests shorten it. */
+  timeoutMs?: number;
+  /** Receives the real cause when a request could not be sent; the user only sees a general message. */
+  onNetworkError?: (path: string, error: unknown) => void;
 };
 
 const NETWORK_ERROR_MESSAGE = "dawn couldn't reach the server. Check your connection and try again.";
+const TIMEOUT_ERROR_MESSAGE = "dawn is taking too long to answer. Check your connection and try again.";
+/** Long enough for a sleeping server to wake up. Without a limit, a blocked connection would spin forever. */
+const REQUEST_TIMEOUT_MS = 60_000;
+/** File uploads also have to send the file, which is slow on mobile data. */
+const UPLOAD_TIMEOUT_MS = 180_000;
 const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 const SESSION_ENDPOINT = /^\/v1\/auth\/(login|register|refresh|logout)\b/;
 
@@ -84,14 +93,21 @@ export function createApiClient(options: ApiClientOptions) {
     if (init.body !== undefined && !isForm) headers["content-type"] = "application/json";
     if (token) headers.authorization = `Bearer ${token}`;
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? (isForm ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS));
     try {
       return await doFetch(baseUrl + path, {
         method: init.method ?? "GET",
         headers,
+        signal: controller.signal,
         body: init.body === undefined ? undefined : isForm ? init.body as FormData : JSON.stringify(init.body)
       });
-    } catch {
+    } catch (error) {
+      options.onNetworkError?.(path, error);
+      if (controller.signal.aborted) throw new ApiError(0, "TIMEOUT", TIMEOUT_ERROR_MESSAGE);
       throw new ApiError(0, "NETWORK_ERROR", NETWORK_ERROR_MESSAGE);
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
