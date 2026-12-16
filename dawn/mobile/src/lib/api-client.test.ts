@@ -226,6 +226,26 @@ describe("account actions", () => {
   });
 });
 
+describe("file downloads", () => {
+  const download = (reply: Partial<Response>) => createApiClient({
+    baseUrl: "http://api.test",
+    tokenStore: memoryStore("refresh-1"),
+    fetch: (async (input: RequestInfo | URL) => (String(input).endsWith("/refresh")
+      ? { ok: true, status: 200, text: async () => JSON.stringify({ accessToken: "access-1", refreshToken: "refresh-2" }) }
+      : reply) as Response) as typeof fetch
+  }).requestBytes("/v1/file");
+
+  it("returns the bytes, or null when the API says there is no file", async () => {
+    await expect(download({ ok: true, status: 200, arrayBuffer: async () => Uint8Array.from([1, 2, 3]).buffer })).resolves.toEqual(Uint8Array.from([1, 2, 3]));
+    await expect(download({ ok: true, status: 204 })).resolves.toBeNull();
+  });
+
+  it("reports the API's error instead of saving it as a file", async () => {
+    const body = JSON.stringify({ error: { code: "PDF_EXPORT_BUSY", message: "PDF export is busy right now." } });
+    await expect(download({ ok: false, status: 503, text: async () => body })).rejects.toMatchObject({ code: "PDF_EXPORT_BUSY" });
+  });
+});
+
 describe("headerSafeDeviceName", () => {
   it("straightens curly quotes and drops characters a header can't carry", () => {
     expect(headerSafeDeviceName("Mya’s iPhone 📱")).toBe("Mya's iPhone");

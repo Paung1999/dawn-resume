@@ -216,6 +216,19 @@ describe("GET and DELETE /v1/resumes/:resumeId/photo", () => {
   });
 });
 
+describe("POST /v1/resumes/:resumeId/print-token", () => {
+  it("returns the web app's print page address, with a token that page can use", async () => {
+    const baseUrl = await startServer();
+    const { token, url } = await (await fetch(`${baseUrl}/resume-1/print-token`, { method: "POST" })).json() as { token: string; url: string };
+
+    const printUrl = new URL(url);
+    expect(printUrl.origin).toBe(new URL(env.WEB_APP_URL).origin);
+    expect(printUrl.pathname).toBe("/print/resume/resume-1");
+    expect(printUrl.searchParams.get("token")).toBe(token);
+    expect((await fetch(`${baseUrl}/resume-1/print-data?token=${token}`)).status).toBe(200);
+  });
+});
+
 describe("GET /v1/resumes/:resumeId/print-data", () => {
   it("includes the photo as a data URL for the headless print page", async () => {
     const bytes = jpeg(512, 512);

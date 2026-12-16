@@ -55,7 +55,7 @@ export default function ApplicationScreen() {
   });
 
   if (detail.isLoading) return <Screen><LoadingState message="Loading this application..." /></Screen>;
-  if (detail.isError || !detail.data) {
+  if (!detail.data) {
     return <Screen><ErrorState message="This application could not be loaded." onRetry={() => void detail.refetch()} retrying={detail.isFetching} /></Screen>;
   }
 

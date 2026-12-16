@@ -38,7 +38,7 @@ export default function ApplicationsScreen() {
       />
       <Button label="Add job" icon="plus" onPress={() => router.push("/jobs/new")} style={{ alignSelf: "flex-start" }} />
 
-      {jobs.isLoading ? <LoadingState message="Loading applications..." /> : jobs.isError ? (
+      {jobs.isLoading ? <LoadingState message="Loading applications..." /> : jobs.isLoadingError ? (
         <ErrorState message="Could not load your applications." onRetry={() => void jobs.refetch()} retrying={jobs.isFetching} />
       ) : all.length === 0 ? (
         <EmptyState

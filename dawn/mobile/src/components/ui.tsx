@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { fonts, radius, spacing, useTheme, type ThemeColors } from "@/theme";
+import { useOffline } from "@/lib/network-status";
 import { scoreBarColor } from "@/lib/scoring";
 import { Button, type IconName } from "./button";
 
@@ -34,6 +35,7 @@ export function Screen({ children, tab = false, refreshing, onRefresh, contentSt
   const frameRef = useRef<ComponentRef<typeof View>>(null);
   // How far the screen starts below the top of the window (the header), which the keyboard math needs.
   const [windowTop, setWindowTop] = useState(0);
+  const offline = useOffline();
   return (
     <SafeAreaView edges={tab ? ["top", "left", "right"] : ["left", "right"]} style={{ flex: 1, backgroundColor: colors.background }}>
       <View ref={frameRef} style={{ flex: 1 }} onLayout={() => frameRef.current?.measureInWindow((_x, y) => setWindowTop(y))}>
@@ -44,6 +46,7 @@ export function Screen({ children, tab = false, refreshing, onRefresh, contentSt
             keyboardShouldPersistTaps="handled"
             refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={colors.brand} /> : undefined}
           >
+            {offline ? <Notice tone="warning" icon="wifi-off">You're offline. This is the last data saved on this phone, and changes can't be saved.</Notice> : null}
             {children}
           </ScrollView>
         </KeyboardAvoidingView>

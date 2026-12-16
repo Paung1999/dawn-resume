@@ -27,6 +27,7 @@ export type RequestOptions = {
 };
 
 type SendOptions = RequestOptions & {
+  timeoutMs?: number;
   /**
    * Adds this device's refresh token as `x-refresh-token`. It is read as each attempt is sent, because a refresh
    * before or during the request replaces it.
@@ -44,6 +45,8 @@ type ApiClientOptions = {
   timeoutMs?: number;
   /** Receives the real cause when a request could not be sent; the user only sees a general message. */
   onNetworkError?: (path: string, error: unknown) => void;
+  /** Called whenever the API answers, even with an error, so the app knows it is online. */
+  onReachable?: () => void;
 };
 
 const NETWORK_ERROR_MESSAGE = "dawn couldn't reach the server. Check your connection and try again.";
@@ -94,14 +97,16 @@ export function createApiClient(options: ApiClientOptions) {
     if (token) headers.authorization = `Bearer ${token}`;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? (isForm ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS));
+    const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? init.timeoutMs ?? (isForm ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS));
     try {
-      return await doFetch(baseUrl + path, {
+      const response = await doFetch(baseUrl + path, {
         method: init.method ?? "GET",
         headers,
         signal: controller.signal,
         body: init.body === undefined ? undefined : isForm ? init.body as FormData : JSON.stringify(init.body)
       });
+      options.onReachable?.();
+      return response;
     } catch (error) {
       options.onNetworkError?.(path, error);
       if (controller.signal.aborted) throw new ApiError(0, "TIMEOUT", TIMEOUT_ERROR_MESSAGE);
@@ -173,6 +178,18 @@ export function createApiClient(options: ApiClientOptions) {
 
   /** Calls the API as the signed-in user, refreshing the session once if the access token has expired. */
   async function request<T>(path: string, init: SendOptions = {}): Promise<T> {
+    return parse<T>(await sendSignedIn(path, init));
+  }
+
+  /** Downloads a file. Resolves null when the API answers that there is none (204). */
+  async function requestBytes(path: string, init: SendOptions = {}): Promise<Uint8Array | null> {
+    const response = await sendSignedIn(path, { timeoutMs: UPLOAD_TIMEOUT_MS, ...init });
+    if (!response.ok) await parse(response);
+    if (response.status === 204) return null;
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  async function sendSignedIn(path: string, init: SendOptions): Promise<Response> {
     if (!accessToken && !SESSION_ENDPOINT.test(path)) await refresh();
 
     let response = await send(path, init, accessToken);
@@ -183,7 +200,7 @@ export function createApiClient(options: ApiClientOptions) {
         notifySignedOut();
       }
     }
-    return parse<T>(response);
+    return response;
   }
 
   async function me(): Promise<User> {
@@ -192,6 +209,7 @@ export function createApiClient(options: ApiClientOptions) {
 
   return {
     request,
+    requestBytes,
 
     async signIn(email: string, password: string): Promise<User> {
       const session = await parse<TokenSession>(

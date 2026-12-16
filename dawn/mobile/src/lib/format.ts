@@ -31,3 +31,9 @@ export function isSupportedResumeFile(fileName: string): boolean {
 export function plural(count: number, word: string, pluralWord = `${word}s`): string {
   return `${count} ${count === 1 ? word : pluralWord}`;
 }
+
+/** "projects, awards, and languages". */
+export function joinWords(words: string[]): string {
+  if (words.length < 3) return words.join(" and ");
+  return `${words.slice(0, -1).join(", ")}, and ${words[words.length - 1]}`;
+}

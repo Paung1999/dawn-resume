@@ -26,6 +26,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Home", tabBarAccessibilityLabel: "Home", tabBarIcon: tabIcon("home") }} />
+      <Tabs.Screen name="resumes" options={{ title: "Resumes", tabBarAccessibilityLabel: "Resumes", tabBarIcon: tabIcon("file-text") }} />
       <Tabs.Screen name="applications" options={{ title: "Applications", tabBarAccessibilityLabel: "Applications", tabBarIcon: tabIcon("briefcase") }} />
       <Tabs.Screen name="checks" options={{ title: "Checks", tabBarAccessibilityLabel: "Checks", tabBarIcon: tabIcon("activity") }} />
       <Tabs.Screen name="settings" options={{ title: "Settings", tabBarAccessibilityLabel: "Settings", tabBarIcon: tabIcon("settings") }} />

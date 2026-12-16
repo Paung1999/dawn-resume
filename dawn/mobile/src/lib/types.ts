@@ -196,3 +196,76 @@ export type ResumeCheck = {
   resume?: Pick<ResumeSummary, "id" | "name" | "sourceType">;
   resumeVersion?: { id: string; versionNumber: number; createdAt: string } | null;
 };
+
+// Builder resumes. Copied from web/src/lib/types.ts; template and font keys are plain strings here.
+export type BuilderContact = {
+  name: string;
+  headline?: string;
+  country?: string;
+  city?: string;
+  postcode?: string;
+  location?: string;
+  phone?: string;
+  email?: string;
+  links?: Array<{ label: string; url: string }>;
+};
+
+export type BuilderEducationEntry = {
+  id: string;
+  degree?: string;
+  institution?: string;
+  fieldOfStudy?: string;
+  location?: string;
+  startDate?: string;
+  endDate?: string;
+  inProgress?: boolean;
+  details?: string;
+};
+
+export type BuilderExperienceEntry = {
+  id: string;
+  title?: string;
+  employer?: string;
+  location?: string;
+  employmentType?: string;
+  startDate?: string;
+  endDate?: string;
+  current?: boolean;
+  bullets?: string[];
+};
+
+export type BuilderSkillGroup = { id: string; category: string; items: string[] };
+
+/** Sections the phone can edit, plus the ones it only counts (those are edited on the web). */
+export type BuilderContent = {
+  contact: BuilderContact;
+  summary: string;
+  education: BuilderEducationEntry[];
+  experience: BuilderExperienceEntry[];
+  skills: BuilderSkillGroup[];
+  projects: unknown[];
+  certifications: unknown[];
+  awards: unknown[];
+  languages: unknown[];
+  customSections: unknown[];
+};
+
+export type BuilderResume = ResumeSummary & {
+  sourceType: "BUILDER";
+  content: BuilderContent;
+  layout: { templateKey: string; showPhoto?: boolean };
+  plainText: string;
+};
+
+export type BuilderVersion = {
+  id: string;
+  versionNumber: number;
+  label?: string | null;
+  createdAt: string;
+};
+
+export type ResumePreview = {
+  resume: ResumeSummary;
+  file: ResumeFile | null;
+  preview: { kind: "EXTRACTED_TEXT" | "STRUCTURED_CONTENT"; text: string };
+};

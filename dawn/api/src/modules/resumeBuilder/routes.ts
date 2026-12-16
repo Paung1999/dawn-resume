@@ -147,6 +147,13 @@ function issueResumePrintToken(userId: string, resumeId: string) {
   );
 }
 
+/** The web app page that shows a resume as it prints. PDF export and the mobile app's preview both open it. */
+function resumePrintUrl(resumeId: string, token: string) {
+  const url = new URL(`/print/resume/${encodeURIComponent(resumeId)}`, env.WEB_APP_URL);
+  url.searchParams.set("token", token);
+  return url.toString();
+}
+
 router.get("/:resumeId/print-data", asyncHandler(async (req, res) => {
   const resumeId = String(req.params.resumeId);
   const token = typeof req.query.token === "string" ? req.query.token : "";
@@ -316,18 +323,17 @@ router.get("/:resumeId/preview", asyncHandler(async (req, res) => {
 }));
 
 router.post("/:resumeId/print-token", asyncHandler(async (req, res) => {
-  await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
-  res.set("Cache-Control", "no-store").json({ token: issueResumePrintToken(req.userId!, String(req.params.resumeId)) });
+  const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
+  const token = issueResumePrintToken(req.userId!, resume.id);
+  res.set("Cache-Control", "no-store").json({ token, url: resumePrintUrl(resume.id, token) });
 }));
 
 router.post("/:resumeId/export/pdf", pdfExportUserRateLimit, asyncHandler(async (req, res) => {
   const resume = await getOwnedBuilderResume(req.userId!, String(req.params.resumeId));
   const token = issueResumePrintToken(req.userId!, resume.id);
-  const printUrl = new URL(`/print/resume/${encodeURIComponent(resume.id)}`, env.WEB_APP_URL);
-  printUrl.searchParams.set("token", token);
   let pdf: Uint8Array;
   try {
-    pdf = await renderBuilderResumePdf(printUrl.toString());
+    pdf = await renderBuilderResumePdf(resumePrintUrl(resume.id, token));
   } catch (error) {
     if (error instanceof AppError && error.code === "PDF_EXPORT_BUSY") throw error;
     console.error({ requestId: req.id, resumeId: resume.id, operation: "resume-pdf-export", error });

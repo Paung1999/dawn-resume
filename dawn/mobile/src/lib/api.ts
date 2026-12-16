@@ -2,6 +2,7 @@ import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { createApiClient, type TokenStore } from "./api-client";
+import { setOffline } from "./network-status";
 
 export { ApiError } from "./api-client";
 
@@ -41,7 +42,9 @@ export const api = createApiClient({
   baseUrl: API_URL,
   tokenStore: Platform.OS === "web" ? memoryTokenStore() : secureTokenStore,
   deviceName: deviceName(),
+  onReachable: () => setOffline(false),
   onNetworkError: (path, error) => {
+    setOffline(true);
     if (__DEV__) console.warn(`Request to ${API_URL}${path} could not be sent:`, error);
   }
 });

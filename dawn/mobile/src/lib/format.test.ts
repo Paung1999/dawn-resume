@@ -1,5 +1,5 @@
 import { parseDateInput } from "./applications";
-import { formatBytes, isSupportedResumeFile, uploadMimeType } from "./format";
+import { formatBytes, isSupportedResumeFile, joinWords, uploadMimeType } from "./format";
 
 describe("uploads", () => {
   it("sends the MIME type that matches the file extension", () => {
@@ -14,6 +14,12 @@ describe("uploads", () => {
     expect(formatBytes(2048)).toBe("2 KB");
     expect(formatBytes(1.5 * 1024 * 1024)).toBe("1.5 MB");
   });
+});
+
+it("joins words for a sentence", () => {
+  expect(joinWords(["awards"])).toBe("awards");
+  expect(joinWords(["projects", "awards"])).toBe("projects and awards");
+  expect(joinWords(["projects", "awards", "languages"])).toBe("projects, awards, and languages");
 });
 
 describe("parseDateInput", () => {

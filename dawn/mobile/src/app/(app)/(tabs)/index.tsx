@@ -55,8 +55,8 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.stats}>
-        <Stat label="Checks run" value={analyses.isError ? "—" : String(analyses.data?.length ?? "—")} />
-        <Stat label="Completed" value={analyses.isLoading || analyses.isError ? "—" : String(completed)} />
+        <Stat label="Checks run" value={analyses.isLoadingError ? "—" : String(analyses.data?.length ?? "—")} />
+        <Stat label="Completed" value={analyses.isLoading || analyses.isLoadingError ? "—" : String(completed)} />
         <Stat label="Latest score" value={latest?.overallScore != null ? String(latest.overallScore) : "—"} caption={latest ? scoreLabel(latest.overallScore) : undefined} highlight />
       </View>
 
@@ -67,7 +67,7 @@ export default function HomeScreen() {
             <Text style={[styles.link, { color: colors.brand }]}>View all</Text>
           </Pressable>
         </View>
-        {jobs.isLoading ? <LoadingState message="Loading applications..." /> : jobs.isError ? (
+        {jobs.isLoading ? <LoadingState message="Loading applications..." /> : jobs.isLoadingError ? (
           <ErrorState message="Could not load your applications." onRetry={() => void jobs.refetch()} retrying={jobs.isFetching} />
         ) : allJobs.length === 0 ? (
           <AppText variant="muted">Save a job to start tracking your applications.</AppText>
@@ -116,7 +116,7 @@ export default function HomeScreen() {
             <Text style={[styles.link, { color: colors.brand }]}>View all</Text>
           </Pressable>
         </View>
-        {analyses.isLoading ? <LoadingState message="Loading your checks..." /> : analyses.isError ? (
+        {analyses.isLoading ? <LoadingState message="Loading your checks..." /> : analyses.isLoadingError ? (
           <ErrorState message="Could not load recent checks." onRetry={() => void analyses.refetch()} retrying={analyses.isFetching} />
         ) : analyses.data?.length ? (
           analyses.data.slice(0, 4).map((analysis, index) => (

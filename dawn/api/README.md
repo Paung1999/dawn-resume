@@ -95,7 +95,7 @@ The web app keeps its refresh token in an HttpOnly cookie, and refresh and logou
 - `GET /:resumeId/photo` — the profile photo as `image/jpeg`, or 204 when there is none
 - `PUT /:resumeId/photo` — multipart field `photo`: a JPEG of at most 1 MB and 64–2048 px a side (the web app crops and re-encodes photos to 512 px first); 30 per user per hour
 - `DELETE /:resumeId/photo` — also happens when the resume is deleted
-- `POST /:resumeId/print-token` — a two-minute token scoped to one resume
+- `POST /:resumeId/print-token` — a two-minute token scoped to one resume, and the web print page address that uses it (the mobile preview opens it)
 - `GET /:resumeId/print-data` — needs the print token; no user session. Includes the photo as a data URL.
 - `POST /:resumeId/export/pdf` — 10 per user per 10 minutes
 

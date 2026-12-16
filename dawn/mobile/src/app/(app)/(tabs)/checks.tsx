@@ -42,7 +42,7 @@ export default function ChecksScreen() {
       />
 
       {history === "matches" ? (
-        analyses.isLoading ? <LoadingState message="Loading your checks..." /> : analyses.isError ? (
+        analyses.isLoading ? <LoadingState message="Loading your checks..." /> : analyses.isLoadingError ? (
           <ErrorState message="Could not load your ATS checks." onRetry={() => void analyses.refetch()} retrying={analyses.isFetching} />
         ) : analyses.data?.length ? (
           <Card style={{ gap: 0 }}>
@@ -60,7 +60,7 @@ export default function ChecksScreen() {
           </Card>
         ) : <Card><AppText variant="muted">No ATS checks yet. Start one above to see how a resume matches a job.</AppText></Card>
       ) : (
-        resumeChecks.isLoading ? <LoadingState message="Loading your resume checks..." /> : resumeChecks.isError ? (
+        resumeChecks.isLoading ? <LoadingState message="Loading your resume checks..." /> : resumeChecks.isLoadingError ? (
           <ErrorState message="Could not load your resume checks." onRetry={() => void resumeChecks.refetch()} retrying={resumeChecks.isFetching} />
         ) : resumeChecks.data?.length ? (
           <Card style={{ gap: 0 }}>

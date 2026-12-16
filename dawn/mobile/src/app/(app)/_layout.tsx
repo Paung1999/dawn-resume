@@ -1,6 +1,9 @@
 import { Stack } from "expo-router";
 import { fonts, useTheme } from "@/theme";
 
+// A link that opens a detail screen directly still gets the tabs underneath, so there is a way back.
+export const unstable_settings = { anchor: "(tabs)" };
+
 /** Screens for a signed-in user: the tabs, plus detail screens that slide in over them with a back button. */
 export default function AppLayout() {
   const { colors } = useTheme();
@@ -18,6 +21,10 @@ export default function AppLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="resumes/[resumeId]/index" options={{ title: "Resume" }} />
+      <Stack.Screen name="resumes/[resumeId]/preview" options={{ title: "Preview" }} />
+      <Stack.Screen name="resumes/[resumeId]/edit/[section]" options={{ title: "Edit" }} />
+      <Stack.Screen name="uploads/[uploadId]" options={{ title: "Uploaded resume" }} />
       <Stack.Screen name="jobs/new" options={{ title: "Save a job", presentation: "modal" }} />
       <Stack.Screen name="jobs/[jobId]" options={{ title: "Application" }} />
       <Stack.Screen name="ats/new" options={{ title: "ATS check" }} />

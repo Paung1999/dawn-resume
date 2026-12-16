@@ -20,7 +20,7 @@ export default function AnalysisReportScreen() {
   });
 
   if (analysis.isLoading) return <Screen><LoadingState message="Loading your analysis..." /></Screen>;
-  if (analysis.isError || !analysis.data) {
+  if (!analysis.data) {
     return <Screen><ErrorState message="This analysis could not be loaded." onRetry={() => void analysis.refetch()} retrying={analysis.isFetching} /></Screen>;
   }
 

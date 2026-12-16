@@ -33,7 +33,7 @@ export default function ResumeCheckReportScreen() {
   const cancel = useMutation({ mutationFn: () => dawnApi.cancelResumeCheck(checkId), onSuccess: refresh });
 
   if (check.isLoading) return <Screen><LoadingState message="Loading your resume report..." /></Screen>;
-  if (check.isError || !check.data) {
+  if (!check.data) {
     return <Screen><ErrorState message="This resume report could not be loaded." onRetry={() => void check.refetch()} retrying={check.isFetching} /></Screen>;
   }
 
