@@ -335,6 +335,40 @@
   }
 }
 
+/*
+ * Landing page (pages/landing.tsx): on the stacked layout (below lg), each block fades in as it scrolls up from the
+ * bottom and fades out, lifting slightly, as it passes under the sticky nav (the 4rem inset). Pure CSS, driven by
+ * scroll position; browsers without scroll-driven animations, and anyone who asks for reduced motion, see the page still.
+ */
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .landing-fade {
+      animation: landing-fade linear both;
+      animation-timeline: view(block 4rem 0);
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}
+
+@keyframes landing-fade {
+  entry 0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  entry 70% {
+    opacity: 1;
+    transform: none;
+  }
+  exit 0% {
+    opacity: 1;
+    transform: none;
+  }
+  exit 100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.96);
+  }
+}
+
 /* App loader (components/app-loader.tsx): the D mark's speed lines dash in one after another. */
 .app-loader {
   /* Wait a beat before showing, so fast session restores never flash the loader. */
