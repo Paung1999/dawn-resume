@@ -328,7 +328,7 @@ export function JobsPage() {
                   />
                 ))}
               </ul>
-            ) : <p className="rounded-2xl border bg-card p-6 text-center text-sm text-muted-foreground">No applications in this stage.</p>}
+            ) : <p className="glass rounded-2xl border p-6 text-center dark:shadow-none text-sm text-muted-foreground">No applications in this stage.</p>}
           </>
         ) : <Card><CardContent className="py-16 text-center"><BriefcaseBusiness className="mx-auto h-8 w-8 text-muted-foreground" /><p className="mt-4 font-medium">No jobs saved yet</p><p className="mt-1 text-sm text-muted-foreground">Save a job to check your resume against it and track your application.</p><Button className="mt-5" onClick={() => setShowCreate(true)}>Add a job</Button></CardContent></Card>}
       <ConfirmDialog open={Boolean(pendingDelete)} fallbackFocusId="add-job-description-button" title="Remove this job?" description={pendingDelete ? `“${pendingDelete.title}”, its application details, and checks that used this job will be removed.` : ""} confirmLabel="Remove job" pending={remove.isPending} onCancel={() => setPendingDelete(null)} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} />

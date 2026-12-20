@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { FilePenLine, Gauge, History, LogOut, Menu, Radar, Settings, BriefcaseBusiness, FileSearch, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { DawnLogo } from "@/components/dawn-logo";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,9 @@ const links = [
   { to: "/app/resumes/new", label: "Resume Builder", icon: FilePenLine },
   { to: "/app/analyses", label: "Analysis history", icon: History }
 ];
+
+// Light mode hovers with thin glass; dark keeps its solid card hover.
+const navHover = "text-sidebar-foreground hover:glass-thin hover:text-foreground dark:hover:bg-card";
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -30,8 +34,8 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
             className={({ isActive }) => cn(
               "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition",
               isActive
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-sidebar-foreground hover:bg-card hover:text-foreground"
+                ? "bg-primary text-primary-foreground [box-shadow:var(--shadow-primary)]"
+                : navHover
             )}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
@@ -50,7 +54,7 @@ function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
       onClick={onNavigate}
       className={({ isActive }) => cn(
         "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium",
-        isActive ? "bg-card text-foreground shadow-sm" : "text-sidebar-foreground hover:bg-card hover:text-foreground"
+        isActive ? "bg-card text-foreground shadow-sm" : navHover
       )}
     >
       <Settings className="h-4 w-4" aria-hidden="true" />
@@ -64,6 +68,9 @@ export function AppShell() {
   const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
+  const { resolved } = useTheme();
+  // Light mode is liquid glass: the sidebar floats and the mobile header becomes a glass bar. Dark mode keeps its edge-to-edge chrome.
+  const glass = resolved === "light";
   const [menuOpen, setMenuOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -102,7 +109,13 @@ export function AppShell() {
         Skip to main content
       </a>
       <div className={cn("flex min-h-screen", isBuilderRoute ? "max-w-none" : "mx-auto max-w-[1440px]")}>
-        <aside className={cn("hidden w-72 shrink-0 border-r border-sidebar-border bg-sidebar p-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto", isBuilderRoute && "lg:hidden")}>
+        <aside className={cn(
+          "hidden w-72 shrink-0 p-5 lg:sticky lg:flex lg:flex-col lg:overflow-y-auto",
+          glass
+            ? "glass lg:top-4 lg:m-4 lg:h-[calc(100vh-2rem)] lg:rounded-3xl lg:border"
+            : "border-r border-sidebar-border bg-sidebar lg:top-0 lg:h-screen",
+          isBuilderRoute && "lg:hidden"
+        )}>
           <div className="flex flex-col items-start gap-2 px-3 py-4">
             <div className="rounded-2xl bg-slate-950 px-3 py-1.5 shadow-lg shadow-slate-950/15">
               <DawnLogo className="block w-40" />
@@ -116,7 +129,7 @@ export function AppShell() {
 
           <div className="mt-auto space-y-2">
             <SettingsLink />
-            <div className="rounded-2xl border border-sidebar-border bg-card/70 p-3">
+            <div className={cn("rounded-2xl p-3", glass ? "glass-thin" : "border border-sidebar-border bg-card/70")}>
               <p className="truncate text-sm font-medium">{user?.name}</p>
               <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
               <Button className="mt-3 w-full" variant="ghost" size="sm" onClick={handleLogout}>
@@ -128,7 +141,11 @@ export function AppShell() {
         </aside>
 
         <main id="main-content" ref={mainRef} tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
-          <header className={cn("sticky top-0 z-30 border-b border-sidebar-border bg-sidebar/95 backdrop-blur lg:hidden", isBuilderRoute && "hidden")}>
+          <header className={cn(
+            "sticky z-30 lg:hidden",
+            glass ? "glass top-3 mx-3 mt-3 rounded-2xl border" : "top-0 border-b border-sidebar-border bg-sidebar/95 backdrop-blur",
+            isBuilderRoute && "hidden"
+          )}>
             <div className="flex items-center justify-between px-5 py-3">
               <div className="rounded-lg bg-slate-950 px-2 py-1">
                 <DawnLogo className="block w-20" />
@@ -146,7 +163,7 @@ export function AppShell() {
               </Button>
             </div>
             {menuOpen && (
-              <nav id="mobile-nav" aria-label="Main" className="max-h-[calc(100dvh-4rem)] space-y-1 overflow-y-auto border-t border-sidebar-border px-3 pb-4 pt-3">
+              <nav id="mobile-nav" aria-label="Main" className={cn("space-y-1 overflow-y-auto border-t px-3 pb-4 pt-3", glass ? "max-h-[calc(100dvh-6rem)] border-[rgb(15_23_42/0.07)]" : "max-h-[calc(100dvh-4rem)] border-sidebar-border")}>
                 <NavItems onNavigate={() => setMenuOpen(false)} />
                 <div className="mt-2 space-y-1 border-t border-sidebar-border pt-2">
                   <SettingsLink onNavigate={() => setMenuOpen(false)} />

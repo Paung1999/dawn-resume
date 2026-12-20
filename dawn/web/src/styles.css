@@ -9,7 +9,7 @@
    * Text pairs are checked for WCAG AA: muted-foreground is ≥5:1 on every surface listed here.
    */
   :root {
-    --background: 200 24% 95%;
+    --background: 207 33% 95%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
@@ -46,6 +46,26 @@
     --input: 212 24% 84%;
     --ring: 172 66% 38%;
     --radius: 0.85rem;
+
+    /*
+     * Liquid glass (light mode only). Three tiers, front to back: strong (dialogs, sticky action bars), regular (cards,
+     * sidebar, headers) and thin (tiles, nav hover, tab tracks). They are raw CSS values, not HSL parts, because they
+     * carry alpha. Text on them is checked against the glass at its most transparent over the plain page.
+     */
+    --glass-bg: rgb(255 255 255 / 0.6);
+    --glass-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0) 55%);
+    --glass-edge: rgb(255 255 255 / 0.78);
+    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 1px rgb(15 23 42 / 0.04), 0 16px 40px -16px rgb(15 23 42 / 0.16);
+    --glass-blur: blur(24px) saturate(170%);
+    --glass-strong-bg: rgb(255 255 255 / 0.86);
+    --glass-strong-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(15 23 42 / 0.06), 0 24px 60px -20px rgb(15 23 42 / 0.3);
+    --glass-strong-blur: blur(32px) saturate(180%);
+    --glass-thin-bg: rgb(255 255 255 / 0.5);
+    --glass-thin-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(15 23 42 / 0.08);
+    --glass-control-bg: rgb(255 255 255 / 0.55);
+    --glass-control-edge: rgb(255 255 255 / 0.9);
+    --glass-control-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(15 23 42 / 0.08), 0 4px 12px -6px rgb(15 23 42 / 0.18);
+    --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 8px 20px -8px rgb(15 23 42 / 0.55);
     color-scheme: light;
   }
 
@@ -89,7 +109,43 @@
     --border: 217 28% 24%;
     --input: 215 20% 45%;
     --ring: 171 77% 50%;
+
+    /* Dark mode has no glass: each tier resolves to the solid surface it replaced, so dark looks exactly as before. */
+    --glass-bg: hsl(var(--card));
+    --glass-sheen: none;
+    --glass-edge: hsl(var(--border));
+    --glass-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --glass-blur: none;
+    --glass-strong-bg: hsl(var(--card));
+    --glass-strong-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    --glass-strong-blur: none;
+    --glass-thin-bg: hsl(var(--surface-muted));
+    --glass-thin-shadow: none;
+    --glass-control-bg: hsl(var(--field));
+    --glass-control-edge: hsl(var(--input));
+    --glass-control-shadow: none;
+    --shadow-primary: 0 1px 2px 0 rgb(0 0 0 / 0.05);
     color-scheme: dark;
+  }
+
+  /* Browsers that can't blur, and people who ask for less transparency, get solid surfaces instead of glass. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root:not(.dark) {
+      --glass-bg: rgb(255 255 255 / 0.94);
+      --glass-strong-bg: #fff;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :root:not(.dark) {
+      --glass-bg: #fff;
+      --glass-sheen: none;
+      --glass-blur: none;
+      --glass-strong-bg: #fff;
+      --glass-strong-blur: none;
+      --glass-thin-bg: hsl(var(--surface-muted));
+      --glass-control-bg: hsl(var(--field));
+    }
   }
 
   * {
@@ -125,10 +181,61 @@
 }
 
 @layer components {
-  .app-shell {
+  .dark .app-shell {
     background-image:
       radial-gradient(circle at 85% 0%, rgba(45, 212, 191, 0.13), transparent 28rem),
       radial-gradient(circle at 10% 20%, rgba(125, 211, 252, 0.12), transparent 24rem);
+  }
+
+  /* Light mode: two soft light sources the glass picks its tint from. Fixed to the window so they don't slide on scroll. */
+  :root:not(.dark) .app-shell {
+    position: relative;
+    isolation: isolate;
+  }
+
+  :root:not(.dark) .app-shell::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(52rem 44rem at 96% -10%, rgb(94 234 212 / 0.42), transparent 70%),
+      radial-gradient(46rem 42rem at -8% 70%, rgb(125 211 252 / 0.42), transparent 70%),
+      radial-gradient(40rem 34rem at 60% 115%, rgb(167 243 208 / 0.28), transparent 70%);
+  }
+
+  /*
+   * Glass tiers. Each sets only colour, edge, shadow and blur, never border width or radius, so the element keeps its
+   * own shape and Tailwind utilities (bg-accent, border-brand-border, shadow-*) still override them.
+   */
+  .glass {
+    background-color: var(--glass-bg);
+    background-image: var(--glass-sheen);
+    border-color: var(--glass-edge);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  .glass-strong {
+    background-color: var(--glass-strong-bg);
+    border-color: var(--glass-edge);
+    box-shadow: var(--glass-strong-shadow);
+    -webkit-backdrop-filter: var(--glass-strong-blur);
+    backdrop-filter: var(--glass-strong-blur);
+  }
+
+  /* Thin glass sits on other glass, so it needs no blur of its own: the layer under it already frosts the page. */
+  .glass-thin {
+    background-color: var(--glass-thin-bg);
+    box-shadow: var(--glass-thin-shadow);
+  }
+
+  .glass-control {
+    background-color: var(--glass-control-bg);
+    border-color: var(--glass-control-edge);
+    box-shadow: var(--glass-control-shadow);
   }
 
   .eyebrow {

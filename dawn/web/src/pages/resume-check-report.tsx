@@ -165,7 +165,7 @@ function actionLabel(finding: ResumeCheckFinding) {
 function SectionCard({ meta, section }: { meta: SectionMeta; section: ResumeCheckSection }) {
   const Icon = meta.icon;
   return (
-    <section id={`resume-section-${meta.key}`} className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+    <section id={`resume-section-${meta.key}`} className="glass overflow-hidden rounded-3xl border">
       <div className="flex flex-col justify-between gap-4 border-b border-border p-5 sm:flex-row sm:items-start sm:p-6">
         <div className="flex min-w-0 gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-muted text-subtle">
@@ -218,7 +218,7 @@ function SectionCard({ meta, section }: { meta: SectionMeta; section: ResumeChec
 function FindingCard({ finding, prominent = false }: { finding: ResumeCheckFinding; prominent?: boolean }) {
   const target = `#resume-section-${sectionTarget(finding.section)}`;
   return (
-    <article className={`rounded-3xl border p-5 sm:p-6 ${prominent ? "border-border bg-card shadow-sm" : "border-border bg-surface-muted/50"}`}>
+    <article className={`rounded-3xl border p-5 sm:p-6 ${prominent ? "glass" : "border-border bg-surface-muted/50"}`}>
       <div className="flex items-start gap-3">
         <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl ${finding.severity === "high" ? "bg-danger-soft text-danger" : finding.severity === "medium" ? "bg-warning-soft text-warning" : "bg-muted text-muted-foreground"}`}>
           {finding.severity === "high" ? <CircleAlert className="h-4 w-4" /> : <Lightbulb className="h-4 w-4" />}
@@ -270,7 +270,7 @@ function ResumeSnapshot({ data, semantic }: { data: ResumeCheck; semantic: Resum
   ].filter((stat): stat is { label: string; value: number } => stat.value !== null && stat.value !== undefined);
 
   return (
-    <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6">
+    <section className="glass rounded-3xl border p-5 sm:p-6">
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
         <div>
           <p className="eyebrow">Resume snapshot</p>
@@ -428,9 +428,9 @@ export function ResumeCheckReportPage() {
             <div className="space-y-4">{sections.map(({ meta, section }) => <SectionCard key={meta.key} meta={meta} section={section} />)}</div>
           </section>
 
-          {recommendations.length > topRecommendations.length && <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-6"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-surface-muted text-subtle"><Lightbulb className="h-4 w-4" /></div><div><p className="eyebrow">More opportunities</p><h2 className="mt-1 text-xl font-semibold tracking-tight">Additional findings from the review</h2></div></div><div className="mt-5 space-y-3">{recommendations.filter((finding) => !topRecommendations.some((top) => top.id === finding.id)).map((finding) => <FindingCard key={finding.id} finding={finding} />)}</div></section>}
+          {recommendations.length > topRecommendations.length && <section className="glass rounded-3xl border p-5 sm:p-6"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-surface-muted text-subtle"><Lightbulb className="h-4 w-4" /></div><div><p className="eyebrow">More opportunities</p><h2 className="mt-1 text-xl font-semibold tracking-tight">Additional findings from the review</h2></div></div><div className="mt-5 space-y-3">{recommendations.filter((finding) => !topRecommendations.some((top) => top.id === finding.id)).map((finding) => <FindingCard key={finding.id} finding={finding} />)}</div></section>}
 
-          <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
+          <section className="glass rounded-3xl border p-5 sm:p-7">
             <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className="eyebrow">Before you apply</p><h2 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{topRecommendations.length ? score >= 80 ? `Your resume is in good shape, but ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement is" : "improvements are"} recommended.` : score >= 60 ? `Your resume has a workable foundation, with ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} recommended before you apply.` : `Address these ${topRecommendations.length} ${topRecommendations.length === 1 ? "improvement" : "improvements"} before you apply.` : score >= 80 ? "Your resume is in good shape. No urgent changes were identified." : "No urgent recommendations were returned for this report."}</h2><div className="mt-4 space-y-2">{topRecommendations.length ? topRecommendations.map((finding) => <div key={finding.id} className="flex items-start gap-2 text-sm text-muted-foreground"><Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" /><span>{finding.title}</span></div>) : <p className="text-sm text-muted-foreground">Keep your evidence specific and tailored to the role you want next.</p>}</div></div><div className="flex flex-col gap-3 sm:flex-row lg:flex-col"><Link to={`/app/checker?resumeId=${data.resumeId}`} className={cn(buttonVariants({ variant: "outline" }), "w-full sm:w-auto lg:w-full")}><FileSearch className="h-4 w-4" /> Check another resume</Link></div></div>
           </section>
         </>;
