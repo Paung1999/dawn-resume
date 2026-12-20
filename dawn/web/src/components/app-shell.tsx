@@ -17,8 +17,8 @@ const links = [
   { to: "/app/analyses", label: "Analysis history", icon: History }
 ];
 
-// Light mode hovers with thin glass; dark keeps its solid card hover.
-const navHover = "text-sidebar-foreground hover:glass-thin hover:text-foreground dark:hover:bg-card";
+// Light mode hovers with raised glass so it stands off the glass sidebar; in dark it resolves to the solid card hover.
+const navHover = "text-sidebar-foreground hover:glass-raised hover:text-foreground";
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   return (

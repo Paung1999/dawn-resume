@@ -66,6 +66,9 @@
     --glass-control-edge: rgb(255 255 255 / 0.9);
     --glass-control-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(15 23 42 / 0.08), 0 4px 12px -6px rgb(15 23 42 / 0.18);
     --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 8px 20px -8px rgb(15 23 42 / 0.55);
+    /* Raised glass: a hovered item on a glass panel. More opaque than the panel, with its own edge and shadow, so it stands off it. */
+    --glass-raised-bg: rgb(255 255 255 / 0.92);
+    --glass-raised-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(15 23 42 / 0.07), 0 6px 16px -8px rgb(15 23 42 / 0.28);
     color-scheme: light;
   }
 
@@ -125,6 +128,8 @@
     --glass-control-edge: hsl(var(--input));
     --glass-control-shadow: none;
     --shadow-primary: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --glass-raised-bg: hsl(var(--card));
+    --glass-raised-shadow: none;
     color-scheme: dark;
   }
 
@@ -230,6 +235,11 @@
   .glass-thin {
     background-color: var(--glass-thin-bg);
     box-shadow: var(--glass-thin-shadow);
+  }
+
+  .glass-raised {
+    background-color: var(--glass-raised-bg);
+    box-shadow: var(--glass-raised-shadow);
   }
 
   .glass-control {
