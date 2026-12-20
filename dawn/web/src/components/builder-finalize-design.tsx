@@ -58,8 +58,8 @@ function TemplateGalleryDialog({ content, layout, onClose, onSelect }: { content
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
-      <div ref={dialogRef} tabIndex={-1} className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-card shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="template-gallery-title">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-sm dark:bg-slate-950/50 dark:backdrop-blur-none" role="presentation">
+      <div ref={dialogRef} tabIndex={-1} className="flex max-h-[90vh] w-full max-w-5xl flex-col glass-strong overflow-hidden rounded-2xl dark:shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="template-gallery-title">
         <div className="flex shrink-0 items-start justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div>
             <p className="eyebrow">Resume templates</p>

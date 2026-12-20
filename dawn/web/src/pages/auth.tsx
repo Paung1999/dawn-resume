@@ -45,7 +45,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
         <Link to="/" className="mb-8 flex justify-center" aria-label="dawn home">
           <DawnLogo className="block w-32" />
         </Link>
-        <Card className="border-white/10">
+        <Card className="border-white/10 bg-card">
           <CardHeader>
             <p className="eyebrow">{isRegister ? "Start fresh" : "Welcome back"}</p>
             <CardTitle className="mt-2 text-2xl">{isRegister ? "Create your dawn account" : "Sign in to your workspace"}</CardTitle>

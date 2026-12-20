@@ -64,7 +64,7 @@ export function LandingPage() {
                 Build your resume
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link to="/login" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "border-slate-700 bg-transparent text-white hover:bg-white/10 hover:text-white focus-visible:ring-teal-300")}>
+              <Link to="/login" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "border-slate-700 bg-transparent text-white shadow-none hover:bg-white/10 hover:text-white focus-visible:ring-teal-300")}>
                 I already have an account
               </Link>
             </div>

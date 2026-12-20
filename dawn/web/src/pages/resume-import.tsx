@@ -250,7 +250,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
       </div>
 
       <form
-        className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-xl shadow-slate-900/10 backdrop-blur sm:flex-row sm:items-end sm:gap-4 sm:p-5"
+        className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl glass-strong border p-3 dark:bg-card/95 dark:shadow-xl dark:shadow-slate-900/10 dark:backdrop-blur sm:flex-row sm:items-end sm:gap-4 sm:p-5"
         onSubmit={(event) => { event.preventDefault(); create.mutate(); }}
       >
         <div className="min-w-0 flex-1 space-y-1.5">

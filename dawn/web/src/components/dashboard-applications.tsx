@@ -38,7 +38,7 @@ export function DashboardApplications() {
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Applications by stage">
               {SUMMARY_STAGES.map((stage) => (
                 <li key={stage.value}>
-                  <Link to={`/app/jobs?stage=${stage.value}`} className="block rounded-xl bg-surface-muted p-3 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <Link to={`/app/jobs?stage=${stage.value}`} className="glass-thin block rounded-xl p-3 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <span className="block text-xs text-muted-foreground">{stage.label}</span>
                     <span className="mt-1 block text-2xl font-semibold tabular-nums">{all.filter((job) => job.applicationStatus === stage.value).length}</span>
                   </Link>
