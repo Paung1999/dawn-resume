@@ -108,10 +108,10 @@ function statusIcon(item: ResumeCheckItem) {
 }
 
 function statusClasses(item: ResumeCheckItem) {
-  if (item.status === "PASS") return "border-brand-border bg-accent/60";
-  if (item.status === "FAIL") return "border-danger-border bg-danger-soft/70";
-  if (item.status === "WARNING") return "border-warning-border bg-warning-soft/60";
-  return "border-border bg-surface-muted/70";
+  if (item.status === "PASS") return "border-brand-border bg-accent/60 hover:border-brand/70 hover:bg-accent";
+  if (item.status === "FAIL") return "border-danger-border bg-danger-soft/70 hover:border-danger/70 hover:bg-danger-soft";
+  if (item.status === "WARNING") return "border-warning-border bg-warning-soft/60 hover:border-warning/70 hover:bg-warning-soft";
+  return "border-border bg-surface-muted/70 hover:border-muted-foreground/70 hover:bg-surface-muted";
 }
 
 function severityClasses(severity: ResumeCheckFinding["severity"]) {
@@ -184,7 +184,7 @@ function SectionCard({ meta, section }: { meta: SectionMeta; section: ResumeChec
       </div>
       <div className="space-y-2 p-4 sm:p-5">
         {section.checks.map((item) => (
-          <div key={item.id} className={`rounded-2xl border p-4 ${statusClasses(item)}`}>
+          <div key={item.id} className={`rounded-2xl border p-4 transition duration-200 hover:shadow-lg hover:shadow-slate-900/[0.12] motion-safe:hover:-translate-y-0.5 ${statusClasses(item)}`}>
             <div className="flex items-start gap-3">
               <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-card/80 shadow-sm">{statusIcon(item)}</div>
               <div className="min-w-0 flex-1">
