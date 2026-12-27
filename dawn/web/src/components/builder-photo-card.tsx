@@ -1,8 +1,8 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ImageUp, Loader2, Trash2, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { StageSection, TextButton } from "@/components/builder-stage-layout";
 import { api, ApiError } from "@/lib/api";
 import { builderPhotoQueryKey, PHOTO_ACCEPT, PhotoFileError, preparePhotoFile, useBuilderPhoto } from "@/lib/resume-photo";
 import { getTemplateDef, photoTemplateNames } from "@/lib/template-registry";
@@ -11,7 +11,7 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof PhotoFileError || error instanceof ApiError ? error.message : fallback;
 }
 
-/** Optional profile photo on the Heading step. Only templates marked "Photo" show it. */
+/** The optional profile photo on the Heading step. Only templates marked "Photo" show it. */
 export function BuilderPhotoCard({ resumeId, templateKey }: { resumeId: string; templateKey: string }) {
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -48,40 +48,21 @@ export function BuilderPhotoCard({ resumeId, templateKey }: { resumeId: string; 
   const photoTemplates = photoTemplateNames().join(", ");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Profile photo</CardTitle>
-        <CardDescription>Optional. Shown by the templates marked Photo: {photoTemplates}.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface-muted">
-            {photo.url
-              ? <img src={photo.url} alt="Your profile photo" className="h-full w-full object-cover" />
-              : photo.isLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading photo" /> : <UserRound className="h-9 w-9 text-muted-foreground" aria-hidden="true" />}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <input ref={inputRef} id="builder-photo-input" type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFileChosen} />
-            <Button type="button" variant="outline" disabled={busy} onClick={() => inputRef.current?.click()}>
-              {upload.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageUp className="h-4 w-4" />}
-              {upload.isPending ? "Uploading..." : photo.hasPhoto ? "Replace photo" : "Upload photo"}
-            </Button>
-            {photo.hasPhoto && (
-              <Button type="button" variant="ghost" disabled={busy} onClick={() => remove.mutate()}>
-                {remove.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4 text-danger" />}
-                {remove.isPending ? "Removing..." : "Remove"}
-              </Button>
-            )}
-          </div>
+    <StageSection title="Profile photo" description={`Optional. Shown by the templates marked Photo: ${photoTemplates}.`}>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-5">
+        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
+          {photo.url
+            ? <img src={photo.url} alt="Your profile photo" className="h-full w-full object-cover" />
+            : photo.isLoading ? <span className="text-sm text-muted-foreground">Loading...</span> : <UserRound className="h-9 w-9 text-muted-foreground" aria-hidden="true" />}
         </div>
-        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
-        {photo.isError && !error && <p className="text-sm text-danger" role="alert">Your photo couldn't be loaded. Reload the page to try again.</p>}
-        <p className="text-xs leading-5 text-muted-foreground">JPEG, PNG, or WebP. It's cropped to a square and resized before upload, which also removes hidden details such as where it was taken.</p>
-        {photo.hasPhoto && !template.supportsPhoto && (
-          <p className="text-xs leading-5 text-warning">Your current template, {template.name}, doesn't show a photo. Pick a template marked Photo in Finalize to show it.</p>
-        )}
-        <p className="rounded-xl bg-surface-muted px-3 py-2 text-xs leading-5 text-muted-foreground">Photos are common on resumes in much of Europe, Asia, and the Middle East. In the US, UK, Canada, and Australia they're usually left off. You can hide the photo in Finalize without deleting it.</p>
-      </CardContent>
-    </Card>
+        <input ref={inputRef} id="builder-photo-input" type="file" accept={PHOTO_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={onFileChosen} />
+        <Button type="button" variant="outline" className="text-base" disabled={busy} onClick={() => inputRef.current?.click()}>{upload.isPending ? "Uploading..." : photo.hasPhoto ? "Replace photo" : "Upload photo"}</Button>
+        {photo.hasPhoto && <TextButton disabled={busy} onClick={() => remove.mutate()}>{remove.isPending ? "Removing..." : "Remove"}</TextButton>}
+      </div>
+      {error && <p className="mb-3 text-danger" role="alert">{error}</p>}
+      {photo.isError && !error && <p className="mb-3 text-danger" role="alert">Your photo couldn't be loaded. Reload the page to try again.</p>}
+      {photo.hasPhoto && !template.supportsPhoto && <p className="mb-3 text-warning">Your current template, {template.name}, doesn't show a photo. Pick one marked Photo on the Finish page.</p>}
+      <p className="max-w-[60ch] text-muted-foreground">Photos are common in much of Europe, Asia and the Middle East, and usually left off in the US, UK, Canada and Australia. Use a JPEG, PNG or WebP. It's cropped to a square, and hidden details such as where it was taken are removed.</p>
+    </StageSection>
   );
 }

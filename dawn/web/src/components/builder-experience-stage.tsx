@@ -1,44 +1,80 @@
-import { useEffect, useState } from "react";
-import { scrollBehavior } from "@/lib/motion";
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
-import type { BuilderContent, BuilderExperienceEntry, BuilderLayout, BuilderResumeIssue } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import type { BuilderContent, BuilderExperienceEntry, BuilderLayout } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { makeId, bulletNeedsDetails, experienceEntryError, experienceSuggestionRequest, issueTargetId, fallbackIssueTarget, moveItem } from "@/components/builder-stage-rules";
-import { Field, StageIntro } from "@/components/builder-stage-layout";
+import { makeId, bulletNeedsDetails, entryHasContent, experienceEntryError, experienceSuggestionRequest, moveItem } from "@/components/builder-stage-rules";
+import { AddEntryButton, BulletEditor, CheckField, Field, StageEntry, StageIntro, StageNote, TextButton, useEntryEditing, type FocusRequest, type UpdateContent } from "@/components/builder-stage-layout";
 
-export function ExperienceStage({ resumeId, content, updateContent, errors, language, focusRequest }: { resumeId: string; content: BuilderContent; updateContent: (updater: (current: BuilderContent) => BuilderContent) => void; errors: string[]; language: BuilderLayout["spellcheckLanguage"]; focusRequest: { issue: BuilderResumeIssue; token: number } | null }) {
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [suggestionEntryId, setSuggestionEntryId] = useState<string | null>(null);
-  useEffect(() => {
-    const entryId = focusRequest?.issue.location.entryId;
-    if (focusRequest?.issue.location.step === "experience" && entryId && editingId !== entryId) setEditingId(entryId);
-  }, [focusRequest, editingId]);
-  useEffect(() => {
-    const issue = focusRequest?.issue;
-    if (issue?.location.step !== "experience" || !issue.location.entryId || editingId !== issue.location.entryId) return;
-    const frame = window.requestAnimationFrame(() => {
-      const target = document.getElementById(issueTargetId(issue)) ?? fallbackIssueTarget(issue);
-      target?.focus();
-      target?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [focusRequest, editingId]);
-  const experienceSuggestions = useMutation({ mutationFn: (entry: BuilderExperienceEntry) => api.getBuilderExperienceSuggestions(resumeId, experienceSuggestionRequest(entry)) });
-  const update = (id: string, patch: Partial<BuilderExperienceEntry>) => updateContent((current) => ({ ...current, experience: current.experience.map((entry) => entry.id === id ? { ...entry, ...patch } : entry) }));
-  const add = () => { const id = makeId("experience"); updateContent((current) => ({ ...current, experience: [...current.experience, { id, bullets: [] }] })); setEditingId(id); };
-  const remove = (id: string) => { updateContent((current) => ({ ...current, experience: current.experience.filter((entry) => entry.id !== id) })); if (editingId === id) setEditingId(null); };
-  const move = (index: number, direction: -1 | 1) => updateContent((current) => ({ ...current, experience: moveItem(current.experience, index, direction) }));
-  const updateBullet = (id: string, index: number, value: string) => update(id, { bullets: content.experience.find((entry) => entry.id === id)?.bullets?.map((bullet, bulletIndex) => bulletIndex === index ? value : bullet) ?? [] });
-  const addBullet = (id: string) => update(id, { bullets: [...(content.experience.find((entry) => entry.id === id)?.bullets ?? []), ""] });
-  const removeBullet = (id: string, index: number) => update(id, { bullets: (content.experience.find((entry) => entry.id === id)?.bullets ?? []).filter((_, bulletIndex) => bulletIndex !== index) });
-  const moveBullet = (id: string, index: number, direction: -1 | 1) => update(id, { bullets: moveItem(content.experience.find((entry) => entry.id === id)?.bullets ?? [], index, direction) });
+const ADD_ID = "builder-add-experience";
 
-  return <StageIntro eyebrow="Step 3 of 7" title="Which experience should stand out?" description="Add roles, projects, or other work and describe the contributions you can support." tip="Keep achievements ordered from strongest to most relevant. An empty entry stays out of the actual resume document." errors={errors}><div className="space-y-4">{content.experience.map((entry, index) => { const error = experienceEntryError(entry); const isEditing = editingId === entry.id; const bullets = entry.bullets ?? []; return <Card key={entry.id} className="border-border"><CardHeader className="flex-row items-start justify-between gap-4 pb-4"><div className="min-w-0"><Badge className={cn("border-border", error ? "bg-warning-soft text-warning" : "bg-surface-muted text-muted-foreground")}>Experience {index + 1}</Badge><CardTitle className="mt-3 truncate text-base">{entry.title || entry.employer || "New experience entry"}</CardTitle><CardDescription className="mt-1">{entry.employer && entry.title ? `${entry.employer}${entry.location ? ` · ${entry.location}` : ""}` : error || "Add the saved details you want employers to see."}</CardDescription>{error && <p className="mt-2 text-xs text-warning" role="status">Needs attention: {error}</p>}</div><div className="flex shrink-0 gap-1"><Button type="button" size="sm" variant="outline" onClick={() => setEditingId(isEditing ? null : entry.id)} aria-expanded={isEditing}>{isEditing ? <><ChevronUp className="h-4 w-4" /> Hide</> : <><ChevronDown className="h-4 w-4" /> Edit</>}</Button><Button type="button" size="icon" variant="ghost" aria-label="Move experience up" onClick={() => move(index, -1)} disabled={index === 0}><ArrowUp className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label="Move experience down" onClick={() => move(index, 1)} disabled={index === content.experience.length - 1}><ArrowDown className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label="Delete experience" onClick={() => remove(entry.id)}><Trash2 className="h-4 w-4 text-danger" /></Button></div></CardHeader>{isEditing && <CardContent className="grid gap-4 border-t pt-5 sm:grid-cols-2"><Field id={`${entry.id}-title`} label="Job title"><Input id={`${entry.id}-title`} value={entry.title ?? ""} onChange={(event) => update(entry.id, { title: event.target.value })} placeholder="Product engineer" /></Field><Field id={`${entry.id}-employer`} label="Employer"><Input id={`${entry.id}-employer`} value={entry.employer ?? ""} onChange={(event) => update(entry.id, { employer: event.target.value })} placeholder="Company name" /></Field><Field id={`${entry.id}-location`} label="Location"><Input id={`${entry.id}-location`} value={entry.location ?? ""} onChange={(event) => update(entry.id, { location: event.target.value })} placeholder="City or remote" /></Field><Field id={`${entry.id}-type`} label="Employment type"><Input id={`${entry.id}-type`} value={entry.employmentType ?? ""} onChange={(event) => update(entry.id, { employmentType: event.target.value })} placeholder="Full-time" /></Field><Field id={`${entry.id}-start`} label="Start date"><Input id={`${entry.id}-start`} value={entry.startDate ?? ""} onChange={(event) => update(entry.id, { startDate: event.target.value })} placeholder="Jan 2022" /></Field><Field id={`${entry.id}-end`} label="End date"><Input id={`${entry.id}-end`} value={entry.current ? "" : entry.endDate ?? ""} disabled={entry.current} onChange={(event) => update(entry.id, { endDate: event.target.value })} placeholder="May 2024" /></Field><label className="flex items-center gap-2 text-sm text-subtle sm:col-span-2"><input type="checkbox" checked={entry.current ?? false} onChange={(event) => update(entry.id, { current: event.target.checked })} className="h-4 w-4 rounded border-input text-brand focus:ring-ring" /> I currently work here</label><div className="space-y-3 sm:col-span-2"><div className="flex items-center justify-between gap-3"><div><Label>Achievement bullets</Label><p className="mt-1 text-xs text-muted-foreground">Add one contribution per row and arrange the order with the controls.</p></div><div className="flex gap-2"><Button type="button" size="sm" variant="outline" disabled={experienceSuggestions.isPending} onClick={() => { setSuggestionEntryId(entry.id); experienceSuggestions.mutate(entry); }}><Sparkles className="h-4 w-4" />{experienceSuggestions.isPending && suggestionEntryId === entry.id ? "Thinking..." : "AI suggestions"}</Button><Button type="button" size="sm" variant="outline" onClick={() => addBullet(entry.id)}><Plus className="h-4 w-4" /> Add bullet</Button></div></div>{bullets.map((bullet, bulletIndex) => <div key={`${entry.id}-bullet-${bulletIndex}`} className="flex items-center gap-2"><Input id={`${entry.id}-bullet-${bulletIndex}`} aria-label={`Achievement bullet ${bulletIndex + 1}`} value={bullet} onChange={(event) => updateBullet(entry.id, bulletIndex, event.target.value)} placeholder="Improved a process by..." spellCheck lang={language} />{bulletNeedsDetails(bullet) && <Badge className="shrink-0 border-warning-border bg-warning-soft text-[10px] text-warning">Fill in details</Badge>}<Button type="button" size="icon" variant="ghost" aria-label="Move bullet up" onClick={() => moveBullet(entry.id, bulletIndex, -1)} disabled={bulletIndex === 0}><ArrowUp className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label="Move bullet down" onClick={() => moveBullet(entry.id, bulletIndex, 1)} disabled={bulletIndex === bullets.length - 1}><ArrowDown className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label="Delete bullet" onClick={() => removeBullet(entry.id, bulletIndex)}><X className="h-4 w-4 text-danger" /></Button></div>)}{suggestionEntryId === entry.id && experienceSuggestions.error && <p className="rounded-xl bg-warning-soft p-3 text-xs text-warning" role="alert">Suggestions are unavailable right now. You can keep writing your own bullets.</p>}{suggestionEntryId === entry.id && experienceSuggestions.data && <div className="space-y-3 rounded-xl border border-violet-200 bg-violet-50/60 dark:border-violet-800 dark:bg-violet-950/40 p-4"><p className="text-sm font-semibold text-violet-950 dark:text-violet-100">AI starting points</p><p className="text-xs leading-5 text-violet-900 dark:text-violet-200">{experienceSuggestions.data.summary} Review every detail before adding.</p>{experienceSuggestions.data.notice && <p className="text-xs text-warning">{experienceSuggestions.data.notice}</p>}{experienceSuggestions.data.suggestions.length === 0 ? <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning">{entry.title?.trim() ? "No suggestions came back for this role. Try again, or write a bullet about something you did here." : "Add a job title first so suggestions can fit this role."}</p> : experienceSuggestions.data.suggestions.map((suggestion, suggestionIndex) => <div key={`${suggestionIndex}-${suggestion.text}`} className="flex items-start gap-3 rounded-lg bg-card p-3"><p className="min-w-0 flex-1 text-sm leading-6 text-subtle">{suggestion.text}{bulletNeedsDetails(suggestion.text) && <Badge className="ml-2 border-warning-border bg-warning-soft text-[10px] text-warning">Fill in details</Badge>}<span className="mt-1 block text-xs text-muted-foreground">{suggestion.rationale}</span></p><Button type="button" size="sm" variant="outline" onClick={() => { update(entry.id, { bullets: [...bullets, suggestion.text] }); }}>Add</Button></div>)}</div>}</div></CardContent>}</Card>; })}<button type="button" onClick={add} className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-input p-5 text-sm font-semibold text-brand transition hover:border-ring hover:bg-accent"><Plus className="h-4 w-4" /> Add more experience</button></div></StageIntro>;
+/** The lines of one job, with AI suggestions offered one at a time. */
+function JobLines({ resumeId, entry, language, onChange }: { resumeId: string; entry: BuilderExperienceEntry; language: string; onChange: (bullets: string[]) => void }) {
+  const [position, setPosition] = useState(0);
+  const suggest = useMutation({
+    mutationFn: () => api.getBuilderExperienceSuggestions(resumeId, experienceSuggestionRequest(entry)),
+    onMutate: () => setPosition(0)
+  });
+  const bullets = entry.bullets ?? [];
+  const suggestions = suggest.data?.suggestions ?? [];
+  const offer = suggestions[position];
+  const suggestId = `${entry.id}-suggest`;
+  const next = () => {
+    // The panel closes after the last one, so focus goes back to the button that opened it.
+    if (position === suggestions.length - 1) document.getElementById(suggestId)?.focus();
+    setPosition(position + 1);
+  };
+
+  return (
+    <div className="col-span-full">
+      <BulletEditor entryId={entry.id} bullets={bullets} onChange={onChange} language={language} placeholder="Reduced load time by…">
+        <TextButton id={suggestId} aria-disabled={suggest.isPending} onClick={() => { if (!suggest.isPending) suggest.mutate(); }}>{suggest.isPending ? "Thinking..." : "Suggest a line"}</TextButton>
+      </BulletEditor>
+      {suggest.isError && <StageNote role="alert">Suggestions aren't available right now. You can keep writing your own lines.</StageNote>}
+      {suggest.data && suggestions.length === 0 && <StageNote>{entry.title?.trim() ? "No suggestions came back for this job. Try again, or write a line about something you did here." : "Add a job title first, so the suggestions can fit it."}</StageNote>}
+      {offer && (
+        <div className="mt-2.5 bg-secondary px-[1.125rem] py-4" role="group" aria-label="Suggested line">
+          <div aria-live="polite">
+            <p className="text-[1.0625rem]">{offer.text}</p>
+            <p className="mt-1.5 text-muted-foreground">{offer.rationale} Add it only if it's true for you.</p>
+            {bulletNeedsDetails(offer.text) && <p className="mt-1.5 text-warning">It has a placeholder to replace with your own details.</p>}
+            {suggest.data?.notice && <p className="mt-1.5 text-muted-foreground">{suggest.data.notice}</p>}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Button type="button" variant="outline" className="text-base" onClick={() => { onChange([...bullets.filter((bullet) => bullet.trim()), offer.text]); next(); }}>Yes, add it</Button>
+            <TextButton onClick={next}>No thanks</TextButton>
+            <span className="ml-auto text-muted-foreground">{position + 1} of {suggestions.length}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ExperienceStage({ resumeId, content, updateContent, language, focusRequest }: { resumeId: string; content: BuilderContent; updateContent: UpdateContent; language: BuilderLayout["spellcheckLanguage"]; focusRequest: FocusRequest }) {
+  const editing = useEntryEditing(content.experience[0]?.id, focusRequest);
+  const change = (next: (entries: BuilderExperienceEntry[]) => BuilderExperienceEntry[]) => updateContent((current) => ({ ...current, experience: next(current.experience) }));
+  const update = (id: string, patch: Partial<BuilderExperienceEntry>) => change((entries) => entries.map((entry) => entry.id === id ? { ...entry, ...patch } : entry));
+  const add = () => { const id = makeId("experience"); change((entries) => [...entries, { id, bullets: [] }]); editing.open(id); };
+
+  return (
+    <StageIntro title="Experience" description="Newest first. Lead each line with what you did, then what changed.">
+      <div className="border-t border-foreground">
+        {content.experience.map((entry, index) => (
+          <StageEntry key={entry.id} entry={entry} kind="job" title={entry.title || entry.employer} detail={entry.title ? entry.employer : undefined} error={experienceEntryError(entry)} index={index} total={content.experience.length} editing={editing} addButtonId={ADD_ID} hasContent={entryHasContent(entry)} onMove={(direction) => change((entries) => moveItem(entries, index, direction))} onDelete={() => change((entries) => entries.filter((item) => item.id !== entry.id))}>
+            <Field id={`${entry.id}-title`} label="Job title"><Input id={`${entry.id}-title`} value={entry.title ?? ""} onChange={(event) => update(entry.id, { title: event.target.value })} /></Field>
+            <Field id={`${entry.id}-employer`} label="Employer"><Input id={`${entry.id}-employer`} value={entry.employer ?? ""} onChange={(event) => update(entry.id, { employer: event.target.value })} /></Field>
+            <Field id={`${entry.id}-start`} label="Started"><Input id={`${entry.id}-start`} value={entry.startDate ?? ""} onChange={(event) => update(entry.id, { startDate: event.target.value })} placeholder="Jan 2022" /></Field>
+            {!entry.current && <Field id={`${entry.id}-end`} label="Ended"><Input id={`${entry.id}-end`} value={entry.endDate ?? ""} onChange={(event) => update(entry.id, { endDate: event.target.value })} placeholder="May 2024" /></Field>}
+            <Field id={`${entry.id}-location`} label="Location"><Input id={`${entry.id}-location`} value={entry.location ?? ""} onChange={(event) => update(entry.id, { location: event.target.value })} placeholder="City or remote" /></Field>
+            <Field id={`${entry.id}-type`} label="Employment type"><Input id={`${entry.id}-type`} value={entry.employmentType ?? ""} onChange={(event) => update(entry.id, { employmentType: event.target.value })} placeholder="Full-time" /></Field>
+            <CheckField checked={entry.current ?? false} onChange={(event) => update(entry.id, { current: event.target.checked })}>I work here now</CheckField>
+            <JobLines resumeId={resumeId} entry={entry} language={language} onChange={(bullets) => update(entry.id, { bullets })} />
+          </StageEntry>
+        ))}
+      </div>
+      <AddEntryButton id={ADD_ID} onClick={add}>{content.experience.length ? "Add another job" : "Add a job"}</AddEntryButton>
+    </StageIntro>
+  );
 }

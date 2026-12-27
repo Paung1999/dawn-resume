@@ -25,7 +25,7 @@ The result is advice, not a guarantee of how any employer's ATS will behave.
 | ATS Checker | An uploaded or Builder resume plus a job | How well does this resume match this job? | Required |
 | Resume Builder | Structured sections | Can the user create, check, and export a resume? | Not required |
 
-Resume Checker reports never call their result a job-match score. The Builder also has its own **Resume health** panel in Finalize, which uses the same scoring and the same four lenses but does not save a report.
+Resume Checker reports never call their result a job-match score. The Builder also has its own **Health** section on the Finish step, which uses the same scoring and the same four lenses but does not save a report.
 
 ## 3. Flow
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  bulletNeedsDetails, completionPercent, emailError, experienceSuggestionRequest, moveItem, phoneError, stageComplete, stageHasContent, urlError, validStage, validateStage
+  issueTargetId, stepIssues, bulletNeedsDetails, emailError, experienceSuggestionRequest, fixCount, moveItem, phoneError, stageHasContent, urlError, validStage, validateStage
 } from "@/components/builder-stage-rules";
 import type { BuilderContent } from "@/lib/types";
 
@@ -64,6 +64,13 @@ describe("Builder stage rules", () => {
     expect(validateStage("heading", complete)).toEqual([]);
   });
 
+  it("points each problem at its field", () => {
+    const content = { ...complete, contact: { ...complete.contact, country: "" }, experience: [{ id: "exp-1", title: "Accountant" }] } as BuilderContent;
+
+    expect(stepIssues("heading", content).map(issueTargetId)).toEqual(["builder-country"]);
+    expect(stepIssues("experience", content).map(issueTargetId)).toEqual(["exp-1-employer"]);
+  });
+
   it("asks to finish or remove half-filled links", () => {
     const content = { ...complete, contact: { ...complete.contact, links: [{ label: "LinkedIn", url: "" }, { label: "Site", url: "not a url" }] } };
 
@@ -89,18 +96,15 @@ describe("Builder stage rules", () => {
     expect(validateStage("summary", { ...empty, summary: "Too short." })).toHaveLength(1);
   });
 
-  it("separates having content from being complete", () => {
-    const started = { ...empty, contact: { name: "Mya" } };
+  it("counts what to fix only on steps that were started", () => {
+    const started = { ...empty, contact: { name: "Mya", headline: undefined } };
 
     expect(stageHasContent("heading", started)).toBe(true);
-    expect(stageComplete("heading", started)).toBe(false);
-    expect(stageHasContent("education", started)).toBe(false);
-    expect(stageComplete("heading", complete)).toBe(true);
-  });
-
-  it("works out how complete the whole resume is", () => {
-    expect(completionPercent(empty)).toBe(14);
-    expect(completionPercent(complete)).toBe(100);
+    expect(fixCount("heading", started)).toBe(4);
+    expect(fixCount("heading", complete)).toBe(0);
+    expect(stageHasContent("heading", empty)).toBe(false);
+    expect(fixCount("heading", empty)).toBe(0);
+    expect(fixCount("summary", empty)).toBe(0);
   });
 });
 

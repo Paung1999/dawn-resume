@@ -6,7 +6,7 @@ This guide describes how resume templates work in the current Builder and how to
 
 Templates are coded React components, not AI-generated documents. A resume's layout stores a `templateKey`. The registry maps that key to a component plus default settings, and the component renders the user's content with their accent color, font, spacing, and page margins.
 
-There is one renderer. The gallery thumbnails, the Builder preview, the Finalize preview, and the exported PDF all render through `BuilderResumePaper`. The API makes PDFs by opening the web app's `/print/resume/:id` page in headless Chromium, so a change to a template shows up in the PDF without a second implementation.
+There is one renderer. The gallery thumbnails, the Builder preview, the Finish preview, and the exported PDF all render through `BuilderResumePaper`. The API makes PDFs by opening the web app's `/print/resume/:id` page in headless Chromium, so a change to a template shows up in the PDF without a second implementation.
 
 ## Current templates
 
@@ -32,7 +32,7 @@ Nine older templates are retired (`hidden`): `modern`, `editorial`, `minimal`, `
 ## How a selection travels through the app
 
 1. New resumes start at `/app/resumes/new` (`web/src/pages/resume-builder-start.tsx`). The user picks a template and accent color, and the resume is created with that template, color, and the template's `defaultFont`.
-2. Later, **Change template** in Finalize (`web/src/components/builder-finalize-design.tsx`) opens the same gallery. The import review page uses it too. All of them share `web/src/components/template-gallery.tsx` for thumbnails and filters.
+2. Later, **Change** beside the template on the Finish step (`web/src/components/builder-template-dialog.tsx`) opens the same gallery. The import review page uses it too. All of them share `web/src/components/template-gallery.tsx` for thumbnails and filters.
 3. Selecting a card saves its key as `layout.templateKey`. Content is not touched.
 4. `web/src/components/builder-resume-paper.tsx` looks the key up with `getTemplateDef()` and renders the template's `Component`. An unknown key falls back to Classic.
 5. The API checks the key against `api/src/modules/resumeBuilder/template-registry.ts` through the layout schema in `api/src/modules/resumeBuilder/schema.ts`.

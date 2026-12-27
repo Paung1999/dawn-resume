@@ -2,19 +2,16 @@ import type { BuilderContent, BuilderEducationEntry, BuilderExperienceEntry, Bui
 
 export type StageKey = "heading" | "education" | "experience" | "skills" | "additional" | "summary" | "finalize";
 
-export type FoundationStage = "heading" | "education" | "experience";
-
-export const stages: Array<{ key: StageKey; label: string; description: string }> = [
-  { key: "heading", label: "Heading", description: "How employers can reach you" },
-  { key: "education", label: "Education", description: "Degrees and training" },
-  { key: "experience", label: "Experience", description: "Your strongest work" },
-  { key: "skills", label: "Skills", description: "Relevant capabilities" },
-  { key: "additional", label: "Additional sections", description: "Projects, certifications, and awards" },
-  { key: "summary", label: "Summary", description: "Your professional story" },
-  { key: "finalize", label: "Finalize", description: "Design and review" }
+/** The steps in order. The last one keeps its old key, "finalize", because it is in the page address. */
+export const stages: Array<{ key: StageKey; label: string }> = [
+  { key: "heading", label: "Heading" },
+  { key: "education", label: "Education" },
+  { key: "experience", label: "Experience" },
+  { key: "skills", label: "Skills" },
+  { key: "additional", label: "More sections" },
+  { key: "summary", label: "Summary" },
+  { key: "finalize", label: "Finish" }
 ];
-
-export const foundationStages: FoundationStage[] = ["heading", "education", "experience"];
 
 export function makeId(prefix: string) {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
@@ -85,63 +82,59 @@ export function experienceSuggestionRequest(entry: BuilderExperienceEntry) {
   };
 }
 
-export function validateStage(stage: StageKey, content: BuilderContent) {
-  if (stage === "heading") {
-    const errors = [
-      !isPopulated(content.contact.name) ? "Enter your full name." : undefined,
-      emailError(content.contact.email, true),
-      phoneError(content.contact.phone, true),
-      !isPopulated(content.contact.headline) ? "Enter a professional headline." : undefined,
-      !isPopulated(content.contact.country) && !isPopulated(content.contact.location) ? "Enter your country or region." : undefined,
-      ...(content.contact.links ?? []).flatMap((link, index) => [
-        !isPopulated(link.label) || !isPopulated(link.url) ? `Complete link ${index + 1}, or remove it.` : undefined,
-        urlError(link.url)
-      ])
-    ];
-    return errors.filter((error): error is string => Boolean(error));
-  }
+/** What still needs fixing on a step, with the field each one is about. */
+export function stepIssues(stage: StageKey, content: BuilderContent): BuilderResumeIssue[] {
+  if (stage === "finalize") return [];
+  const issues: BuilderResumeIssue[] = [];
+  const add = (field: string, message: string | undefined, entryId?: string) => {
+    if (message) issues.push({ id: `step-${stage}-${entryId ?? ""}-${field}`, severity: "error", rule: "incomplete", message, location: { step: stage, field, entryId } });
+  };
 
-  if (stage === "education") return content.education.map(educationEntryError).filter((error): error is string => Boolean(error));
-  if (stage === "experience") return content.experience.map(experienceEntryError).filter((error): error is string => Boolean(error));
-  if (stage === "skills") return content.skills.map((group): string | undefined => {
-    const hasCategory = isPopulated(group.category);
-    const hasItems = group.items.some(isPopulated);
-    return hasCategory && !hasItems ? "Add at least one skill to each named group." : undefined;
-  }).filter((error): error is string => Boolean(error));
-  if (stage === "additional") return [
-    ...content.projects.flatMap((entry) => urlError(entry.url) ? [`${entry.name || "Project"}: ${urlError(entry.url)}`] : []),
-    ...content.certifications.flatMap((entry) => urlError(entry.url) ? [`${entry.name || "Certification"}: ${urlError(entry.url)}`] : [])
-  ];
-  if (stage === "summary") return content.summary.trim().length >= 20 ? [] : ["Write a summary of at least 20 characters, or continue editing before moving on."];
-  return [];
+  if (stage === "heading") {
+    const { contact } = content;
+    add("contact.name", isPopulated(contact.name) ? undefined : "Enter your full name.");
+    add("contact.email", emailError(contact.email, true));
+    add("contact.phone", phoneError(contact.phone, true));
+    add("contact.headline", isPopulated(contact.headline) ? undefined : "Enter a professional headline.");
+    add("contact.country", isPopulated(contact.country) || isPopulated(contact.location) ? undefined : "Enter your country or region.");
+    (contact.links ?? []).forEach((link, index) => {
+      const missing = !isPopulated(link.label) ? "label" : !isPopulated(link.url) ? "url" : undefined;
+      add(`links[${index}].${missing ?? "url"}`, missing ? `Complete link ${index + 1}, or remove it.` : undefined);
+      add(`links[${index}].url`, urlError(link.url));
+    });
+  }
+  if (stage === "education") content.education.forEach((entry) => add(isPopulated(entry.degree) ? "institution" : "degree", educationEntryError(entry), entry.id));
+  if (stage === "experience") content.experience.forEach((entry) => add(isPopulated(entry.title) ? "employer" : "title", experienceEntryError(entry), entry.id));
+  if (stage === "skills") content.skills.forEach((group) => add("items[0]", isPopulated(group.category) && !group.items.some(isPopulated) ? "Add at least one skill to each named group." : undefined, group.id));
+  if (stage === "additional") {
+    for (const entry of content.projects) add("url", urlError(entry.url) && `${entry.name || "Project"}: ${urlError(entry.url)}`, entry.id);
+    for (const entry of content.certifications) add("url", urlError(entry.url) && `${entry.name || "Certification"}: ${urlError(entry.url)}`, entry.id);
+  }
+  if (stage === "summary") add("summary", content.summary.trim().length >= 20 ? undefined : "Write a summary of at least 20 characters.");
+  return issues;
 }
 
-export function stageComplete(stage: StageKey, content: BuilderContent): boolean {
-  if (validateStage(stage, content).length > 0) return false;
-  switch (stage) {
-    case "heading": return isPopulated(content.contact.name) && isPopulated(content.contact.email);
-    case "education": return content.education.some((entry) => entryHasContent(entry));
-    case "experience": return content.experience.some((entry) => entryHasContent(entry));
-    case "skills": return content.skills.some((group) => group.items.some(isPopulated));
-    case "additional": return true;
-    case "summary": return content.summary.trim().length >= 20;
-    case "finalize": return stages.slice(0, -1).every((item) => stageComplete(item.key, content));
-  }
+export function validateStage(stage: StageKey, content: BuilderContent) {
+  return stepIssues(stage, content).map((issue) => issue.message);
 }
 
 export function stageHasContent(stage: StageKey, content: BuilderContent) {
-  if (stage === "heading") return Object.values(content.contact).some((value) => Array.isArray(value) ? value.length > 0 : isPopulated(String(value)));
+  if (stage === "heading") return Object.values(content.contact).some((value) => Array.isArray(value) ? value.length > 0 : isPopulated(value));
   if (stage === "education") return content.education.some(entryHasContent);
   if (stage === "experience") return content.experience.some(entryHasContent);
   if (stage === "skills") return content.skills.some((group) => isPopulated(group.category) || group.items.some(isPopulated));
   if (stage === "additional") return content.projects.some(entryHasContent) || content.certifications.some(entryHasContent) || content.awards.some(entryHasContent);
   if (stage === "summary") return isPopulated(content.summary);
-  return stage === "finalize" && stageComplete(stage, content);
+  return false;
 }
 
-export function completionPercent(content: BuilderContent) {
-  const completed = stages.filter((stage) => stageComplete(stage.key, content)).length;
-  return Math.round(completed / stages.length * 100);
+/** What to fix on a step the user has started. Steps with nothing in them are not flagged. */
+export function startedStepIssues(stage: StageKey, content: BuilderContent) {
+  return stageHasContent(stage, content) ? stepIssues(stage, content) : [];
+}
+
+export function fixCount(stage: StageKey, content: BuilderContent) {
+  return startedStepIssues(stage, content).length;
 }
 
 export function issueTargetId(issue: BuilderResumeIssue) {
@@ -153,7 +146,7 @@ export function issueTargetId(issue: BuilderResumeIssue) {
   }
   const linkMatch = /^links\[(\d+)\]\.(label|url)$/.exec(field);
   if (linkMatch) return `builder-link-${linkMatch[2]}-${linkMatch[1]}`;
-  if (!entryId) return "builder-headline";
+  if (!entryId) return ({ education: "builder-add-education", experience: "builder-add-experience", skills: "builder-add-skill-group" } as Record<string, string>)[issue.location.step] ?? "builder-headline";
   const bulletMatch = /^bullets\[(\d+)\]$/.exec(field);
   if (bulletMatch) return `${entryId}-bullet-${bulletMatch[1]}`;
   const itemMatch = /^(items|technologies)\[(\d+)\]$/.exec(field);
@@ -162,19 +155,6 @@ export function issueTargetId(issue: BuilderResumeIssue) {
   if (field === "endDate") return `${entryId}-end`;
   if (field === "employmentType") return `${entryId}-type`;
   return `${entryId}-${field}`;
-}
-
-export function fallbackIssueTarget(issue: BuilderResumeIssue) {
-  if (issue.location.step === "skills") {
-    return document.querySelector<HTMLElement>("textarea[id$='-items'], input[id$='-category']")
-      ?? document.getElementById("builder-add-skill-group");
-  }
-  if (issue.location.step === "education") return document.querySelector<HTMLElement>("input[id$='-degree']");
-  if (issue.location.step === "experience") return document.querySelector<HTMLElement>("input[id$='-title']")
-    ?? Array.from(document.querySelectorAll<HTMLElement>("button")).find((button) => button.textContent?.includes("Add more experience"));
-  if (issue.location.step === "additional") return document.querySelector<HTMLElement>("#additional-sections-stage button");
-  if (issue.location.step === "summary") return document.getElementById("builder-summary");
-  return document.getElementById("builder-headline");
 }
 
 export function moveItem<T>(items: T[], index: number, direction: -1 | 1) {
