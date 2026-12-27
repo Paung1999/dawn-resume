@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => {
   return {
     resume: { findFirst: vi.fn() },
     resumeVersion,
-    resumeCheck: { create: vi.fn(), findMany: vi.fn() },
+    resumeCheck: { create: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
     transaction: vi.fn((callback: (tx: unknown) => unknown) => callback({ resumeVersion })),
     processResumeCheck: vi.fn()
   };
@@ -73,6 +73,23 @@ async function startServer() {
   await new Promise<void>((resolve) => server.once("listening", resolve));
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/resume-checks`;
 }
+
+describe("one report", () => {
+  const plainText = "EXPERIENCE\n• Built the query planner behind the analytics API";
+
+  it("adds the lines that show no result, from the checked version", async () => {
+    mocks.resumeCheck.findFirst.mockResolvedValue({ id: "check-1", status: "COMPLETED", resumeVersion: { plainText } });
+    const { resumeCheck } = await (await fetch(`${await startServer()}/check-1`)).json() as { resumeCheck: { linesWithoutResult: Array<{ start: number; end: number }> } };
+
+    expect(resumeCheck.linesWithoutResult.map(({ start, end }) => plainText.slice(start, end))).toEqual(["Built the query planner behind the analytics API"]);
+    expect(mocks.resumeCheck.findFirst.mock.calls[0][0].where).toEqual({ id: "check-1", userId: "user-1" });
+  });
+
+  it("adds none while the check is running", async () => {
+    mocks.resumeCheck.findFirst.mockResolvedValue({ id: "check-1", status: "PROCESSING", resumeVersion: { plainText } });
+    expect(await (await fetch(`${await startServer()}/check-1`)).json()).toMatchObject({ resumeCheck: { linesWithoutResult: [] } });
+  });
+});
 
 const createCheck = async (body: unknown) => fetch(await startServer(), {
   method: "POST",

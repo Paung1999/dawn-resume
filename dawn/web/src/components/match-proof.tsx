@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { MatchProof, ProofRequirement } from "@/lib/types";
-import { explainRequirement, firstGap, groupRequirements, listWords, proofPlaces, splitByProof } from "@/lib/match-proof";
+import { explainRequirement, firstGap, groupRequirements, listWords, proofPlaces } from "@/lib/match-proof";
+import { ResumeTextPaper } from "@/components/resume-text-paper";
 import { Button } from "@/components/ui/button";
 
 const STATUS: Record<ProofRequirement["status"], { label: string; className: string }> = {
@@ -10,32 +11,6 @@ const STATUS: Record<ProofRequirement["status"], { label: string; className: str
   missing: { label: "Missing", className: "text-warning" },
   unclear: { label: "Can't tell", className: "text-muted-foreground" }
 };
-
-const HEADING = /^(professional |career |executive |work |relevant |technical |core |key |personal )?(summary|profile|objective|experience|employment|work history|projects|skills|education|certifications?|licenses?|languages|awards|achievements|references|interests|volunteering)( (and|&) [a-z]+)?:?$/i;
-
-/** The checked version's text on white paper, in both themes. */
-function ProofPaper({ text, proof, shown, selected }: { text: string; proof: MatchProof; shown: Set<number>; selected: Set<number> }) {
-  const lines = useMemo(() => splitByProof(text, proof.places, shown), [text, proof, shown]);
-  const nameLine = lines.findIndex((parts) => parts.some((part) => part.text.trim()));
-  return (
-    <>
-      {lines.map((parts, index) => {
-        const plain = parts.map((part) => part.text).join("").trim();
-        if (!plain) return <div key={index} className="h-3" />;
-        const content = parts.map((part, position) => part.place === undefined ? part.text : (
-          <mark
-            key={position}
-            data-selected={selected.has(part.place) || undefined}
-            className={cn("-mx-[3px] box-decoration-clone px-[3px] py-0.5 text-slate-900", selected.has(part.place) ? "bg-proof shadow-[inset_0_-2px_0_#137169]" : "bg-proof-soft")}
-          >{part.text}</mark>
-        ));
-        if (index === nameLine && plain.length <= 60) return <p key={index} className="text-[1.75rem] font-bold leading-tight tracking-tight text-slate-900">{content}</p>;
-        if (HEADING.test(plain)) return <p key={index} className="mb-1.5 mt-2 border-b border-slate-900 pb-1 font-bold text-slate-900">{content}</p>;
-        return <p key={index} className={/^\s*[•▪●◦*-]/.test(plain) ? "pl-4 -indent-3" : undefined}>{content}</p>;
-      })}
-    </>
-  );
-}
 
 function RequirementList({ rows, selected, onSelect, proof, onShow }: {
   rows: ProofRequirement[];
@@ -141,15 +116,15 @@ export function MatchProofSection({ proof, resumeText, matchedKeywords, usedAi, 
           <p className="mt-6 max-w-[52ch] text-[0.9375rem] text-muted-foreground">dawn finds these by matching words.{usedAi && " The AI review is part of the score and can count more than is shown here."}</p>
         </div>
 
-        <div
+        <ResumeTextPaper
           ref={paperRef}
-          role="region"
-          aria-label="Your resume, with proof highlighted"
-          tabIndex={0}
-          className="min-w-0 break-words bg-white [color-scheme:light] p-6 font-[Inter,Arial,sans-serif] text-sm leading-[1.6] text-slate-800 shadow-xl shadow-slate-900/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-10 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto"
-        >
-          <ProofPaper text={resumeText} proof={proof} shown={shown} selected={selectedPlaces} />
-        </div>
+          label="Your resume, with proof highlighted"
+          text={resumeText}
+          places={proof.places}
+          shown={shown}
+          selected={selectedPlaces}
+          markClass={(isSelected) => isSelected ? "bg-proof shadow-[inset_0_-2px_0_hsl(var(--proof-line))]" : "bg-proof-soft"}
+        />
       </div>
     </section>
   );

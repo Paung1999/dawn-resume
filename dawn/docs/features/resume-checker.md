@@ -39,16 +39,19 @@ Resume Checker reports never call their result a job-match score. The Builder al
 
 `/app/checker/:resumeCheckId` opens with:
 
-- A letter grade, a score out of 100, and a one-line reading of the score.
-- **Before you apply**: the fixes to make first, then more opportunities.
-- Four lenses, each with a score, its checks (pass, warning, or fail), evidence, and an explanation.
+- The score, a one-line reading of it, and the letter grade.
+- **Fix these first**: every check that did not pass, plus findings from the rules or the AI review that say something new, once per topic. Four show at first.
+- The text of the checked version. When few lines show a measurable result, the lines that show none are marked. They are worked out from the checked text when the report opens, so older reports have them too.
+- **Everything dawn checked**: four lenses, each with a score and its checks (good, improve, or not checked). Career impact also shows the AI's summary.
+
+Skills are matched as whole words, so `github.com` is not Git and "JavaScript" is not Java. Checks made before 28 December 2026 may still list such skills.
 
 | Lens (technical name) | Weight | Checks |
 | --- | ---: | --- |
-| ATS Compatibility (Document Synopsis) | 20% | Extractable text, file type, page count, word count, parser warnings, and resume sections found |
-| Resume Completeness (Data Identification) | 25% | Full name, email address, phone number, LinkedIn URL, professional summary, work history, education, and skills |
-| Writing Quality (Lexical Analysis) | 25% | Personal pronouns, numbers and measurable data, vocabulary variety, reading level, and action language |
-| Career Impact (Semantic Analysis) | 30% | Measurable achievements, hard skills, soft skills, and role clarity, plus the AI semantic review |
+| ATS compatibility (Document Synopsis) | 20% | Extractable text, file type, page count, word count, parser warnings, and resume sections found |
+| Completeness (Data Identification) | 25% | Full name, email address, phone number, LinkedIn URL, professional summary, work history, education, and skills |
+| Writing (Lexical Analysis) | 25% | Personal pronouns, numbers and measurable data, vocabulary variety, reading level, and action language |
+| Career impact (Semantic Analysis) | 30% | Measurable achievements, hard skills, soft skills, and role clarity, plus the AI semantic review |
 
 ### 4.1 Grades
 
@@ -86,7 +89,7 @@ Checks move through `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`, and `CANCELLE
 | --- | --- |
 | `POST /v1/resume-checks` | `{ resumeId, resumeVersionId? }` for an uploaded or Builder resume; returns `202 Accepted` |
 | `GET /v1/resume-checks` | The user's reports |
-| `GET /v1/resume-checks/:resumeCheckId` | A report with its four lenses |
+| `GET /v1/resume-checks/:resumeCheckId` | A report with its four lenses, the checked text, and `linesWithoutResult` (character ranges) |
 | `GET /v1/resume-checks/:resumeCheckId/status` | Progress |
 | `POST /v1/resume-checks/:resumeCheckId/retry` | Retry a failed check |
 | `POST /v1/resume-checks/:resumeCheckId/cancel` | Cancel a queued check |

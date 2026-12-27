@@ -40,7 +40,12 @@ export default {
         "panel-line": "hsl(var(--panel-line))",
         proof: {
           DEFAULT: "hsl(var(--proof))",
-          soft: "hsl(var(--proof-soft))"
+          soft: "hsl(var(--proof-soft))",
+          line: "hsl(var(--proof-line))"
+        },
+        fix: {
+          soft: "hsl(var(--fix-soft))",
+          line: "hsl(var(--fix-line))"
         },
         // Brand "Night": the dark sections of the landing page. The same in both themes.
         night: "#0B1220",

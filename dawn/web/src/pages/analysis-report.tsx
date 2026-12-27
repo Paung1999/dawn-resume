@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { usePageTitle } from "@/lib/use-page-title";
@@ -9,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { JobProgressCard } from "@/components/job-progress-card";
 import { KeywordLists } from "@/components/keyword-lists";
 import { MatchProofSection } from "@/components/match-proof";
+import { AllChecksLink, ReportHeader, ReportMessage } from "@/components/report-message";
 import { ScoreTable } from "@/components/score-table";
 
 const SEVERITY = { high: "Do first", medium: "Worth doing", low: "Optional" } as const;
@@ -22,14 +22,6 @@ function scoringSourceOf(metadata: Analysis["aiMetadataJson"]) {
 function describeCheck({ jobDescription, resume, resumeVersion, createdAt }: Analysis) {
   const version = resume?.sourceType === "BUILDER" && resumeVersion ? `, version ${resumeVersion.versionNumber}` : "";
   return `${jobDescription?.company ? `${jobDescription.company}. ` : ""}${resume?.name ?? "Resume"}${version}, checked ${formatDate(createdAt)}.`;
-}
-
-function AllChecks() {
-  return <Link to="/app/check#past-checks" className="-my-2.5 inline-block rounded py-2.5 text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">All checks</Link>;
-}
-
-function Message({ title, children }: { title: string; children: ReactNode }) {
-  return <div className="mt-8 bg-secondary px-5 py-10 sm:px-8"><h2 className="text-[1.375rem] font-semibold leading-tight">{title}</h2>{children}</div>;
 }
 
 export function AnalysisReportPage() {
@@ -46,7 +38,7 @@ export function AnalysisReportPage() {
   usePageTitle("Match report");
 
   if (analysis.isLoading) return <p className="text-muted-foreground">Loading your report...</p>;
-  if (analysis.isError || !analysis.data) return <div><AllChecks /><Message title="This report could not be loaded"><p className="mt-1.5 text-muted-foreground">It may have been deleted, or the connection dropped.</p></Message></div>;
+  if (analysis.isError || !analysis.data) return <div><AllChecksLink /><ReportMessage title="This report could not be loaded"><p className="mt-1.5 text-muted-foreground">It may have been deleted, or the connection dropped.</p></ReportMessage></div>;
 
   const data = analysis.data;
   const completed = data.status === "COMPLETED";
@@ -59,27 +51,20 @@ export function AnalysisReportPage() {
 
   return (
     <div>
-      <AllChecks />
-      <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-3">
-          {completed && <p className="py-1 text-[5rem] font-semibold leading-[0.85] tracking-tight tabular-nums sm:text-[6rem]"><span className="sr-only">Score: </span>{data.overallScore ?? "—"}<span className="sr-only"> out of 100</span></p>}
-          <div className="min-w-0 flex-1 basis-64">
-            <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-[2.5rem]">{data.jobDescription?.title ?? "Match report"}</h1>
-            <p className="mt-1.5 break-words text-muted-foreground">{describeCheck(data)}</p>
-          </div>
-        </div>
+      <AllChecksLink />
+      <ReportHeader score={completed ? data.overallScore ?? null : undefined} title={data.jobDescription?.title ?? "Match report"} detail={describeCheck(data)}>
         {!isRunning && (
-          <div className="flex shrink-0 flex-wrap gap-3">
+          <>
             {completed && data.resume?.sourceType === "BUILDER" && <Link to={`/app/analyses/${data.id}/tailor`} className={cn(buttonVariants(), "text-base")}>Tailor a copy</Link>}
             {completed && isUpload && <Link to={`/app/resumes/import/${encodeURIComponent(data.resumeId)}`} className={cn(buttonVariants(), "text-base")}>Edit in Builder</Link>}
             <Link to={again} className={cn(buttonVariants({ variant: completed ? "outline" : "default" }), "text-base")}>Check again</Link>
-          </div>
+          </>
         )}
-      </div>
+      </ReportHeader>
 
-      {isRunning && <div role="status"><Message title="Checking the match"><p className="mt-1.5 max-w-[56ch] text-muted-foreground">dawn is comparing your resume with the job. This usually takes a few seconds, and the report opens here by itself.</p></Message></div>}
-      {data.status === "FAILED" && <Message title="The check did not finish"><p className="mt-1.5 max-w-[56ch] text-muted-foreground">Your resume and job are safe. Check again, and if it keeps failing, note this code: {data.errorCode || "ANALYSIS_FAILED"}.</p></Message>}
-      {data.status === "CANCELLED" && <Message title="This check was cancelled"><p className="mt-1.5 text-muted-foreground">Check again to get a score.</p></Message>}
+      {isRunning && <div role="status"><ReportMessage title="Checking the match"><p className="mt-1.5 max-w-[56ch] text-muted-foreground">dawn is comparing your resume with the job. This usually takes a few seconds, and the report opens here by itself.</p></ReportMessage></div>}
+      {data.status === "FAILED" && <ReportMessage title="The check did not finish"><p className="mt-1.5 max-w-[56ch] text-muted-foreground">Your resume and job are safe. Check again, and if it keeps failing, note this code: {data.errorCode || "ANALYSIS_FAILED"}.</p></ReportMessage>}
+      {data.status === "CANCELLED" && <ReportMessage title="This check was cancelled"><p className="mt-1.5 text-muted-foreground">Check again to get a score.</p></ReportMessage>}
 
       {completed && (
         <div className="mt-9 space-y-14">

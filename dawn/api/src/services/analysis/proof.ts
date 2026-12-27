@@ -1,4 +1,4 @@
-import { looksLikeTitleLine, parseResume, type ResumeSection } from "../resumeFile/sections";
+import { hasNumber, locateLines, looksLikeTitleLine, type ResumeSection } from "../resumeFile/sections";
 import { buildIndex, indexHas, isContentWord, parseJob, stemKey, type JobLine, type KeywordImportance } from "./scoring";
 
 /**
@@ -31,28 +31,9 @@ const EXAMPLES = /\b(?:such as|for example|e\.?g\b\.?|(?<!would )like)/;
 
 const isWork = (section: ResumeSection | null) => section === "experience" || section === "projects";
 
-/** A measurable result, not a year, a date or a name such as "HTML5". */
+/** A measurable result in a sentence, not in a title or a date. */
 function hasResultNumber(text: string) {
-  if ((text.match(/\S+/g) ?? []).length < 5 || looksLikeTitleLine(text)) return false;
-  return /(?<![a-z\d])\d/i.test(text.replace(/\b(?:\d{1,2}[./-])?(?:19|20)\d{2}\b/g, ""));
-}
-
-/** Finds each resume line in the original text. Lines come out of parseResume in order, as exact copies. */
-function locateLines(resumeText: string) {
-  let from = 0;
-  return parseResume(resumeText).lines.map(({ text, section }): ProofPlace & { text: string } => {
-    let start = resumeText.indexOf(text, from);
-    // Skip a hit inside a longer word, so a short line isn't placed in the heading above it.
-    for (let next = start; next >= 0; next = resumeText.indexOf(text, next + 1)) {
-      const around = [resumeText.slice(next - 1, next) + text[0], text.at(-1) + resumeText.slice(next + text.length, next + text.length + 1)];
-      if (!around.some((pair) => /^[\p{L}\p{N}]{2}$/u.test(pair))) {
-        start = next;
-        break;
-      }
-    }
-    from = start + text.length;
-    return { text, start, end: from, section, hasNumber: isWork(section) && hasResultNumber(text) };
-  });
+  return (text.match(/\S+/g) ?? []).length >= 5 && !looksLikeTitleLine(text) && hasNumber(text);
 }
 
 /** Where the examples after "such as" stop: at the bracket around them, or at the end of that part of the line. */
@@ -140,7 +121,7 @@ function shorten(text: string) {
 export function buildMatchProof(resumeText: string, jobDescriptionText: string): MatchProof {
   const job = parseJob(jobDescriptionText);
   const keywords = new Map(job.keywords.map((keyword) => [keyword.key, keyword]));
-  const lines = locateLines(resumeText);
+  const lines = locateLines(resumeText).map((line) => ({ ...line, hasNumber: isWork(line.section) && hasResultNumber(line.text) }));
   const lineIndexes = lines.map((line) => buildIndex([line.text]));
   const hits = new Map<string, number[]>();
   const hitsFor = (key: string) => {

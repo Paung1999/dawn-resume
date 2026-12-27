@@ -125,3 +125,29 @@ export function looksLikeTitleLine(text: string) {
   const capitalized = words.filter((word) => /^[A-Z]/.test(word)).length;
   return capitalized / words.length >= 0.6;
 }
+
+export type LocatedLine = ResumeLine & { start: number; end: number };
+
+/** Reads a resume into lines with their character ranges. Lines come out of parseResume in order, as exact copies. */
+export function locateLines(resumeText: string, options?: { splitDashes?: boolean }): LocatedLine[] {
+  let from = 0;
+  return parseResume(resumeText, options).lines.map((line) => {
+    const { text } = line;
+    let start = resumeText.indexOf(text, from);
+    // Skip a hit inside a longer word, so a short line isn't placed in the heading above it.
+    for (let next = start; next >= 0; next = resumeText.indexOf(text, next + 1)) {
+      const around = [resumeText.slice(next - 1, next) + text[0], text.at(-1) + resumeText.slice(next + text.length, next + text.length + 1)];
+      if (!around.some((pair) => /^[\p{L}\p{N}]{2}$/u.test(pair))) {
+        start = next;
+        break;
+      }
+    }
+    from = start + text.length;
+    return { ...line, start, end: from };
+  });
+}
+
+/** A number that isn't a year, a date or part of a name such as "HTML5". */
+export function hasNumber(text: string) {
+  return /(?<![a-z\d])\d/i.test(text.replace(/\b(?:\d{1,2}[./-])?(?:19|20)\d{2}\b/g, ""));
+}

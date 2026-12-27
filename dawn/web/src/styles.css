@@ -36,6 +36,10 @@
     /* Marks the proof in a resume. Paper is white in both themes, so these are too. Never use them for text. */
     --proof: 171 77% 64%;
     --proof-soft: 168 62% 92%;
+    --proof-line: 175 71% 26%;
+    /* The same for lines to improve. */
+    --fix-soft: 19 79% 92%;
+    --fix-line: 21 77% 31%;
     --success: 175 71% 26%;
     --success-soft: 204 29% 93%;
     --warning: 21 77% 31%;

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { AppError, asyncHandler } from "../../utils/errors";
+import { linesWithoutResult } from "../../services/resumeChecker/results";
 import { processResumeCheck } from "./service";
 import { snapshotVersion } from "../resumeBuilder/versions";
 import { assertAiDailyQuota, MAX_AI_WORK_ATTEMPTS, recordAiUsage, reserveAiWork } from "../aiWork/limits";
@@ -20,7 +21,7 @@ async function getOwnedResumeCheck(userId: string, resumeCheckId: string) {
     where: { id: resumeCheckId, userId },
     include: {
       resume: { select: { id: true, name: true, sourceType: true } },
-      resumeVersion: { select: { id: true, versionNumber: true, createdAt: true } },
+      resumeVersion: { select: { id: true, versionNumber: true, createdAt: true, plainText: true } },
       job: true
     }
   });
@@ -78,7 +79,8 @@ router.get("/", asyncHandler(async (req, res) => {
 
 router.get("/:resumeCheckId", asyncHandler(async (req, res) => {
   const resumeCheck = await getOwnedResumeCheck(req.userId!, String(req.params.resumeCheckId));
-  res.json({ resumeCheck });
+  // Worked out here, not saved, so checks made before the report showed them have them too.
+  res.json({ resumeCheck: { ...resumeCheck, linesWithoutResult: resumeCheck.status === "COMPLETED" ? linesWithoutResult(resumeCheck.resumeVersion.plainText) : [] } });
 }));
 
 router.get("/:resumeCheckId/status", asyncHandler(async (req, res) => {

@@ -524,7 +524,9 @@ export type ResumeCheck = {
   createdAt: string;
   updatedAt: string;
   resume?: Pick<ResumeSummary, "id" | "name" | "sourceType">;
-  resumeVersion?: Pick<ResumeVersion, "id" | "versionNumber" | "createdAt"> | null;
+  resumeVersion?: (Pick<ResumeVersion, "id" | "versionNumber" | "createdAt"> & { plainText?: string }) | null;
+  /** Character ranges in the checked version's plainText. Only in the single-check endpoint. */
+  linesWithoutResult?: Array<{ start: number; end: number }>;
 };
 
 export type BuilderResumeHealth = {
