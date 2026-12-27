@@ -53,6 +53,10 @@ describe("analysis processing with scoring v2", () => {
     expect(completed).toBeDefined();
     expect(completed.data.scoringVersion).toBe("v2");
     expect(completed.data.missingKeywordsJson).toEqual(["python"]);
+    expect(completed.data.proofJson.requirements).toMatchObject([
+      { text: "SQL", importance: "required", status: "found" },
+      { text: "Python", importance: "required", status: "missing" }
+    ]);
     expect(completed.data.aiMetadataJson.keywordImportance).toEqual([
       { term: "sql", importance: "required", matched: true, isSkill: true },
       { term: "python", importance: "required", matched: false, isSkill: true }

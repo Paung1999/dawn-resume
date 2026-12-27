@@ -66,16 +66,27 @@ If the AI provider fails with a server-side error (timeout, unreachable, rejecte
 
 `/app/analyses/:analysisId` shows:
 
-- The overall match score and the five sub-scores.
-- Matched keywords: terms the resume already supports.
-- Missing keywords, split into **Required by the job**, other gaps, and **Nice to have**.
-- Prioritized recommendations.
+- The match score.
+- Each requirement of the job as Found, Partly found or Missing, beside the resume text. Choosing one highlights the lines that prove it.
+- **Fix this first**: the most important gap, leaving out skills the AI review recognised.
+- The five sub-scores with their weights.
+- Prioritized advice.
 - **Your checks for this job**: a score line for every check of this job (the original resume and its tailored copies), with what changed since the previous one: overall and sub-score changes, newly matched keywords, and how many are still missing.
 
-Actions on the report:
+### 4.1 Proof
 
-- **Tailor a copy for this job** for a Builder resume, or **Edit in Builder to tailor** for an upload.
-- **Run another check**, which keeps the same job selected.
+`proofJson` is saved when a check runs. It uses the matching rules of the score, not the AI, and never changes the score. The list and the score can therefore disagree, and the report says so.
+
+- Each line of the job post is copied with its importance, because the job can be edited later. Resume lines are saved as character ranges in the checked version's text, which never changes.
+- Only skills decide the status: those in dawn's vocabulary, and the ones a line names after "such as", "like" or "e.g.". With a choice ("Go or TypeScript", "tools such as Kafka") one is enough.
+- A line that names no skill is `unclear`. The report lists these apart and leaves them out of the found count. When they outnumber the rest, no found count is shown.
+- Limits: 40 job lines, 300 characters each, and 5 resume lines per term (work first, and always one skills line).
+- Checks made before this have no proof. The report shows their keyword lists and suggests checking again.
+
+### 4.2 Actions
+
+- **Tailor a copy** for a Builder resume, or **Edit in Builder** for an upload.
+- **Check again**, which keeps the same job selected.
 
 **Past checks** on `/app/check` lists past reports. The old address `/app/analyses` redirects there.
 
@@ -109,7 +120,7 @@ Checks move through `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`, and `CANCELLE
 | `GET /v1/resume-sources`, `GET /v1/resume-sources/:resumeId/preview` | List uploads and preview one |
 | `GET`, `POST /v1/jobs` | List or save job descriptions |
 | `POST /v1/analyses` | `{ resumeId, jobDescriptionId, resumeVersionId? }`; returns `202 Accepted` |
-| `GET /v1/analyses` | List checks, optionally by `jobDescriptionId` or `resumeId`, with resume name, version, and job title |
+| `GET /v1/analyses` | List checks, optionally by `jobDescriptionId` or `resumeId`, with resume name, version, and job title. Leaves out `proofJson` |
 | `GET /v1/analyses/:analysisId`, `GET /v1/analyses/:analysisId/status` | Report and progress |
 | `POST /v1/analyses/:analysisId/retry`, `POST /v1/analyses/:analysisId/cancel` | Retry a failed check or cancel a queued one |
 | `POST /v1/analyses/:analysisId/tailor/suggestions` | Keywords to add, skill groups, AI rewordings, and the checked version's content (nothing is saved) |

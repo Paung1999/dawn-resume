@@ -130,11 +130,11 @@ function stem(token: string) {
   return token;
 }
 
-function stemKey(text: string) {
+export function stemKey(text: string) {
   return tokensOf(normalizeLine(text)).map(stem).join(" ");
 }
 
-function isContentWord(token: string) {
+export function isContentWord(token: string) {
   if (STOP_WORDS.has(token) || !/^[a-z]/.test(token)) return false;
   return token.length >= 3 || SHORT_TERMS.has(token);
 }
@@ -181,10 +181,19 @@ function classifyJobHeading(text: string): JobContext | null {
 }
 
 type JobKeywordCandidate = JobKeyword & { key: string; count: number; order: number };
-type JobLine = { importance: KeywordImportance; keys: string[] };
+export type JobLine = {
+  /** The line as the job post wrote it. */
+  source: string;
+  /** The same line, normalized for matching. */
+  text: string;
+  importance: KeywordImportance;
+  keys: string[];
+  /** The part before "e.g.", when the full stop there cut the sentence in two. */
+  lead?: { source: string; text: string };
+};
 
 function jobContentLines(jobText: string) {
-  const lines: Array<{ text: string; importance: KeywordImportance }> = [];
+  const lines: Array<Omit<JobLine, "keys">> = [];
   let context: JobContext = "general";
 
   for (const rawLine of splitLines(jobText)) {
@@ -199,12 +208,15 @@ function jobContentLines(jobText: string) {
     if (context === "ignore") continue;
 
     // Long paragraphs are split into sentences so each one gets its own importance.
+    let lead: JobLine["lead"];
     for (const sentence of content.split(/(?<=[.!?])\s+(?=[A-Z])/)) {
       const normalized = normalizeLine(sentence);
       const importance: KeywordImportance = PREFERRED_CUE.test(normalized)
         ? "preferred"
         : REQUIRED_CUE.test(normalized) ? "required" : context;
-      lines.push({ text: normalized, importance });
+      const line = { source: sentence.trim(), text: normalized, importance };
+      lines.push({ ...line, ...(lead && { lead }) });
+      lead = /\be\.g\.$/i.test(line.source) ? line : undefined;
     }
   }
   return lines;
@@ -217,7 +229,7 @@ function clausesOf(normalizedLine: string) {
     .filter((tokens) => tokens.length > 0);
 }
 
-function parseJob(jobText: string) {
+export function parseJob(jobText: string) {
   const contentLines = jobContentLines(jobText);
   const lineClauses = contentLines.map((line) => clausesOf(line.text));
 
@@ -283,7 +295,7 @@ function parseJob(jobText: string) {
         index += 1;
       }
     }
-    jobLines.push({ importance: line.importance, keys: [...keys] });
+    jobLines.push({ ...line, keys: [...keys] });
   });
 
   const keywords = [...candidates.values()]
@@ -306,7 +318,7 @@ export function extractJobKeywords(jobDescriptionText: string): JobKeyword[] {
 
 type TextIndex = { joined: string; lineStems: Array<Set<string>>; stems: Set<string> };
 
-function buildIndex(lines: string[]): TextIndex {
+export function buildIndex(lines: string[]): TextIndex {
   const stemLists = lines.map((line) => tokensOf(normalizeLine(line)).map(stem));
   return {
     joined: " " + stemLists.map((stems) => stems.join(" ")).join(" | ") + " ",
@@ -315,7 +327,7 @@ function buildIndex(lines: string[]): TextIndex {
   };
 }
 
-function indexHas(index: TextIndex, key: string) {
+export function indexHas(index: TextIndex, key: string) {
   const parts = key.split(" ");
   if (parts.length === 1) return index.stems.has(key);
   if (index.joined.includes(" " + key + " ")) return true;

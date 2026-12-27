@@ -96,6 +96,8 @@ router.get("/", asyncHandler(async (req, res) => {
     },
     orderBy: { createdAt: "desc" },
     take: 50,
+    // Only the report needs the proof.
+    omit: { proofJson: true },
     include: {
       resume: { select: { name: true, sourceType: true } },
       resumeVersion: { select: { versionNumber: true, label: true } },
