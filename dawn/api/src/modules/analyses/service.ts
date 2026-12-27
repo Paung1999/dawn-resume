@@ -84,7 +84,7 @@ export async function processAnalysis(analysisId: string) {
             ...(response.notice ? { aiFallbackReason: response.notice } : {}),
             deterministicScore: deterministic.overallScore,
             deterministicBreakdown: deterministic.breakdown,
-            keywordImportance: deterministic.keywords.slice(0, 60).map(({ term, importance, matched }) => ({ term, importance, matched })),
+            keywordImportance: deterministic.keywords.slice(0, 60).map(({ term, importance, matched, isSkill }) => ({ term, importance, matched, isSkill })),
             achievementSignals: deterministic.achievementSignals
           } as Prisma.InputJsonValue,
           completedAt: new Date()

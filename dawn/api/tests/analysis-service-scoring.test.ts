@@ -54,8 +54,8 @@ describe("analysis processing with scoring v2", () => {
     expect(completed.data.scoringVersion).toBe("v2");
     expect(completed.data.missingKeywordsJson).toEqual(["python"]);
     expect(completed.data.aiMetadataJson.keywordImportance).toEqual([
-      { term: "sql", importance: "required", matched: true },
-      { term: "python", importance: "required", matched: false }
+      { term: "sql", importance: "required", matched: true, isSkill: true },
+      { term: "python", importance: "required", matched: false, isSkill: true }
     ]);
   });
 });
