@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { JobsPage } from "@/pages/jobs";
 import { api } from "@/lib/api";
@@ -38,12 +38,13 @@ beforeEach(() => {
   vi.mocked(api.updateApplication).mockReset();
 });
 
-const rowFor = (title: string) => screen.getByRole("heading", { name: title }).closest("li")!;
+const rowButton = (title: string) => screen.getByRole("button", { name: new RegExp(`^${title}`) });
+const details = (title: string) => within(screen.getByRole("complementary", { name: title }));
 
 describe("Applications", () => {
   it("counts applications per stage, and the follow-ups filter shows only open ones that are due", async () => {
     const { user } = renderWithProviders(<JobsPage />);
-    await screen.findByRole("heading", { name: "Senior Accountant" });
+    await screen.findByRole("table");
 
     const filters = within(screen.getByRole("group", { name: "Filter applications by stage" }));
     for (const name of ["All 4", "Saved 1", "Applied 1", "Interview 1", "Offer 0", "Closed 1", "Follow-ups due 1"]) {
@@ -51,30 +52,86 @@ describe("Applications", () => {
     }
 
     await user.click(filters.getByRole("button", { name: "Follow-ups due 1" }));
-    const list = within(screen.getByRole("list", { name: "Follow-ups due applications" }));
-    expect(list.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["Finance Analyst"]);
+    const rows = within(screen.getByRole("table", { name: /^Follow-ups due applications/ })).getAllByRole("rowheader");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent("Finance Analyst");
   });
 
-  it("records today's local date when a job moves to Applied, then asks which resume was sent", async () => {
-    const saved = jobs[0];
-    vi.mocked(api.updateApplication).mockResolvedValue({ ...saved, applicationStatus: "APPLIED", appliedAt: `${localToday()}T00:00:00.000Z` });
+  it("opens the first job's details, and another job's when its row is chosen", async () => {
     const { user } = renderWithProviders(<JobsPage />);
-    await screen.findByRole("heading", { name: "Senior Accountant" });
+    // The overdue follow-up is listed first.
+    expect(await screen.findByRole("complementary", { name: "Finance Analyst" })).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Stage for Senior Accountant"), "APPLIED");
+    await user.click(rowButton("Senior Accountant"));
+    expect(rowButton("Senior Accountant")).toHaveAttribute("aria-pressed", "true");
+    expect(details("Senior Accountant").getByRole("link", { name: "Edit cover letter" })).toHaveAttribute("href", "/app/jobs/job-saved/cover-letter");
+
+    await user.click(rowButton("Audit Associate"));
+    expect(details("Audit Associate").getByRole("link", { name: "Write cover letter" })).toBeInTheDocument();
+  });
+
+  it("opens the job named in the address", async () => {
+    renderWithProviders(<JobsPage />, { route: "/app/jobs?job=job-upcoming" });
+    expect(await screen.findByRole("complementary", { name: "Audit Associate" })).toBeInTheDocument();
+  });
+
+  it("moves to the details on phones, and back to the list", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      const { user } = renderWithProviders(<JobsPage />);
+      await screen.findByRole("table");
+      await user.click(rowButton("Audit Associate"));
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Audit Associate" })).toHaveFocus());
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole("button", { name: "Back to the list" }));
+      expect(rowButton("Audit Associate")).toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("records today's local date when a job moves to Applied, keeps it open, then asks which resume was sent", async () => {
+    vi.mocked(api.updateApplication).mockResolvedValue({ ...jobs[0], applicationStatus: "APPLIED", appliedAt: `${localToday()}T00:00:00.000Z` });
+    const { user } = renderWithProviders(<JobsPage />, { route: "/app/jobs?stage=SAVED" });
+    await screen.findByRole("complementary", { name: "Senior Accountant" });
+
+    await user.selectOptions(screen.getByLabelText("Stage"), "APPLIED");
 
     expect(api.updateApplication).toHaveBeenCalledWith("job-saved", { status: "APPLIED", appliedAt: localToday() });
     expect(await screen.findByText(/Which resume did you send\?/)).toBeInTheDocument();
-    expect(within(rowFor("Senior Accountant")).getByRole("button", { name: "Details" })).toHaveAttribute("aria-expanded", "true");
+    // It left the Saved list, but its details stay open.
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(details("Senior Accountant").getByLabelText("Applied on")).toHaveValue(localToday());
   });
 
-  it("shows the Cover letter chip only on jobs that have a letter", async () => {
-    renderWithProviders(<JobsPage />);
-    await screen.findByRole("heading", { name: "Senior Accountant" });
+  it("keeps unsaved notes when another job is opened, and saves them", async () => {
+    vi.mocked(api.updateApplication).mockImplementation(async (_, input) => ({ ...jobs[1], applicationNotes: input.notes }));
+    const { user } = renderWithProviders(<JobsPage />);
+    await screen.findByRole("complementary", { name: "Finance Analyst" });
+    expect(screen.getByRole("button", { name: "Save details" })).toBeDisabled();
 
-    const chips = screen.getAllByRole("link", { name: "Cover letter" });
-    expect(chips).toHaveLength(1);
-    expect(rowFor("Senior Accountant")).toContainElement(chips[0]);
-    expect(chips[0]).toHaveAttribute("href", "/app/jobs/job-saved/cover-letter");
+    await user.type(screen.getByLabelText("Notes"), "Ask about hours");
+    await user.click(rowButton("Audit Associate"));
+    expect(screen.getByLabelText("Notes")).toHaveValue("");
+    await user.click(rowButton("Finance Analyst"));
+    expect(screen.getByLabelText("Notes")).toHaveValue("Ask about hours");
+    expect(screen.getByText("Not saved yet.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Save details" }));
+    expect(api.updateApplication).toHaveBeenCalledWith("job-overdue", { appliedAt: "2026-11-03", followUpAt: "2020-01-01", notes: "Ask about hours" });
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
+  });
+
+  it("removes a job only after confirming", async () => {
+    vi.mocked(api.deleteJob).mockReset();
+    vi.mocked(api.deleteJob).mockResolvedValue(undefined as never);
+    const { user } = renderWithProviders(<JobsPage />);
+    await user.click(await screen.findByRole("button", { name: "Remove this job" }));
+    expect(api.deleteJob).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Remove job", hidden: true }));
+    expect(api.deleteJob).toHaveBeenCalledWith("job-overdue");
   });
 });

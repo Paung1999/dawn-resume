@@ -34,8 +34,8 @@ export function nextSteps(jobs: JobDescription[], analyses: Analysis[], today = 
       id: "follow-up",
       title: `Follow up with ${due.company || `the ${due.title} team`}`,
       detail: `You set this reminder ${when}. Stage: ${stageLabel(due.applicationStatus)}.`,
-      to: "/app/jobs?stage=followups",
-      action: "Open follow-ups"
+      to: `/app/jobs?job=${encodeURIComponent(due.id)}`,
+      action: "Open application"
     });
   }
 
@@ -47,8 +47,8 @@ export function nextSteps(jobs: JobDescription[], analyses: Analysis[], today = 
       id: "apply",
       title: `Apply to ${best.company || best.title}`,
       detail: `${best.title} is your best saved match, at ${best.bestCheck!.score}.`,
-      to: "/app/jobs?stage=SAVED",
-      action: "Open saved jobs"
+      to: `/app/jobs?job=${encodeURIComponent(best.id)}`,
+      action: "Open job"
     });
   }
 
