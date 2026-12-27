@@ -131,7 +131,7 @@ export function ResumeBuilderStartPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-5 pt-6 sm:px-8 lg:px-12 lg:pt-8">
+    <div className="pb-px">
       <Link to="/app" className="-ml-2 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to overview
       </Link>

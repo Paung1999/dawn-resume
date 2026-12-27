@@ -1,101 +1,109 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { FilePenLine, Gauge, History, LogOut, Menu, Radar, Settings, BriefcaseBusiness, FileSearch, X } from "lucide-react";
+import { ChevronDown, LogOut, Plus, Settings } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { useTheme } from "@/lib/theme";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { DawnLogo } from "@/components/dawn-logo";
 import { cn } from "@/lib/utils";
 
-const links = [
-  { to: "/app", label: "Overview", icon: Gauge, end: true },
-  { to: "/app/jobs", label: "Applications", icon: BriefcaseBusiness },
-  { to: "/app/check", label: "ATS Checker", icon: Radar },
-  { to: "/app/checker", label: "Resume Checker", icon: FileSearch },
-  { to: "/app/resumes/new", label: "Resume Builder", icon: FilePenLine },
-  { to: "/app/analyses", label: "Analysis history", icon: History }
+const checkLinks = [
+  { to: "/app/check", label: "Against a job" },
+  { to: "/app/checker", label: "Resume only" },
+  { to: "/app/analyses", label: "History" }
 ];
 
-// Light mode hovers with raised glass so it stands off the glass sidebar; in dark it resolves to the solid card hover.
-const navHover = "text-sidebar-foreground hover:glass-raised hover:text-foreground";
+const within = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
-function NavItems({ onNavigate }: { onNavigate?: () => void }) {
-  return (
-    <>
-      {links.map((link) => {
-        const Icon = link.icon;
-        return (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            end={link.end}
-            onClick={onNavigate}
-            className={({ isActive }) => cn(
-              "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition",
-              isActive
-                ? "bg-primary text-primary-foreground [box-shadow:var(--shadow-primary)]"
-                : navHover
-            )}
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" />
-            {link.label}
-          </NavLink>
-        );
-      })}
-    </>
-  );
-}
+const mainLinks = [
+  { to: "/app", label: "Overview", isActive: (pathname: string) => pathname === "/app" },
+  { to: "/app/jobs", label: "Applications", isActive: (pathname: string) => within(pathname, "/app/jobs") },
+  { to: "/app/check", label: "Checks", isActive: (pathname: string) => checkLinks.some((link) => within(pathname, link.to)) }
+];
 
-function SettingsLink({ onNavigate }: { onNavigate?: () => void }) {
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The signed-in person's name, opening Settings and Sign out. */
+function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const name = user?.name || "Account";
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    const closeOutside = (event: Event) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [open]);
+
+  const item = cn("flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition hover:bg-accent hover:text-accent-foreground", FOCUS);
+
   return (
-    <NavLink
-      to="/app/settings"
-      onClick={onNavigate}
-      className={({ isActive }) => cn(
-        "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium",
-        isActive ? "bg-card text-foreground shadow-sm" : navHover
+    <div ref={rootRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls="account-menu"
+        onClick={() => setOpen((shown) => !shown)}
+        className={cn("flex h-11 items-center gap-1.5 rounded-lg px-2 text-[0.9375rem] font-medium transition hover:bg-accent hover:text-accent-foreground", FOCUS)}
+      >
+        {/* Phones and tablets have no room for the name, so they show its first letter. */}
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground lg:hidden" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+        <span className="sr-only lg:not-sr-only lg:max-w-[11rem] lg:truncate">{name}</span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open && (
+        <div id="account-menu" className="glass-strong absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-2xl border p-2">
+          <p className="truncate border-b px-3 pb-2.5 pt-1.5 text-xs text-muted-foreground">{user?.email}</p>
+          <Link to="/app/settings" aria-current={pathname === "/app/settings" ? "page" : undefined} onClick={() => setOpen(false)} className={cn(item, "mt-2")}>
+            <Settings className="h-4 w-4" aria-hidden="true" /> Settings
+          </Link>
+          <button type="button" onClick={onSignOut} className={item}>
+            <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
+          </button>
+        </div>
       )}
-    >
-      <Settings className="h-4 w-4" aria-hidden="true" />
-      Settings
-    </NavLink>
+    </div>
   );
 }
 
 export function AppShell() {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const queryClient = useQueryClient();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { resolved } = useTheme();
-  // Light mode is liquid glass: the sidebar floats and the mobile header becomes a glass bar. Dark mode keeps its edge-to-edge chrome.
-  const glass = resolved === "light";
-  const [menuOpen, setMenuOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const previousPath = useRef(location.pathname);
-  const isBuilderRoute = location.pathname === "/app/resumes/new" || /^\/app\/resumes\/[^/]+\/build\//.test(location.pathname);
+  const previousPath = useRef(pathname);
+  // The builder's steps have a top bar of their own.
+  const isBuilderRoute = /^\/app\/resumes\/[^/]+\/build\//.test(pathname);
+  const showCheckLinks = checkLinks.some((link) => link.to === pathname);
 
   // Move focus to the new page so screen reader and keyboard users start at its content, not wherever the old page left them.
   // Pages that focus a specific field after navigating (the builder's issue links) do it a frame later, so they still win.
   useEffect(() => {
-    if (previousPath.current === location.pathname) return;
-    previousPath.current = location.pathname;
-    setMenuOpen(false);
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
     mainRef.current?.focus({ preventScroll: true });
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setMenuOpen(false);
-      menuButtonRef.current?.focus();
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [menuOpen]);
+  }, [pathname]);
 
   async function handleLogout() {
     queryClient.clear();
@@ -108,84 +116,67 @@ export function AppShell() {
       <a href="#main-content" className="sr-only z-50 rounded-lg bg-primary text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-4 focus:py-2 focus:outline-none focus:ring-2 focus:ring-ring">
         Skip to main content
       </a>
-      <div className={cn("flex min-h-screen", isBuilderRoute ? "max-w-none" : "mx-auto max-w-[1440px]")}>
-        <aside className={cn(
-          "hidden w-72 shrink-0 p-5 lg:sticky lg:flex lg:flex-col lg:overflow-y-auto",
-          glass
-            ? "glass lg:top-4 lg:m-4 lg:h-[calc(100vh-2rem)] lg:rounded-3xl lg:border"
-            : "border-r border-sidebar-border bg-sidebar lg:top-0 lg:h-screen",
-          isBuilderRoute && "lg:hidden"
-        )}>
-          <div className="flex flex-col items-start gap-2 px-3 py-4">
-            <div className="rounded-2xl bg-slate-950 px-3 py-1.5 shadow-lg shadow-slate-950/15">
-              <DawnLogo className="block w-40" />
-            </div>
-            <p className="pl-1 text-xs text-muted-foreground">resume intelligence</p>
-          </div>
 
-          <nav aria-label="Main" className="mt-8 space-y-1">
-            <NavItems />
-          </nav>
-
-          <div className="mt-auto space-y-2">
-            <SettingsLink />
-            <div className={cn("rounded-2xl p-3", glass ? "glass-thin" : "border border-sidebar-border bg-card/70")}>
-              <p className="truncate text-sm font-medium">{user?.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
-              <Button className="mt-3 w-full" variant="ghost" size="sm" onClick={handleLogout}>
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Sign out
-              </Button>
-            </div>
-          </div>
-        </aside>
-
-        <main id="main-content" ref={mainRef} tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
-          <header className={cn(
-            "sticky z-30 lg:hidden",
-            glass ? "glass top-3 mx-3 mt-3 rounded-2xl border" : "top-0 border-b border-sidebar-border bg-sidebar/95 backdrop-blur",
-            isBuilderRoute && "hidden"
-          )}>
-            <div className="flex items-center justify-between px-5 py-3">
-              <div className="rounded-lg bg-slate-950 px-2 py-1">
-                <DawnLogo className="block w-20" />
-              </div>
-              <Button
-                ref={menuButtonRef}
-                variant="ghost"
-                size="icon"
-                aria-label={menuOpen ? "Close menu" : "Open menu"}
-                aria-expanded={menuOpen}
-                aria-controls="mobile-nav"
-                onClick={() => setMenuOpen((open) => !open)}
-              >
-                {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-              </Button>
-            </div>
-            {menuOpen && (
-              <nav id="mobile-nav" aria-label="Main" className={cn("space-y-1 overflow-y-auto border-t px-3 pb-4 pt-3", glass ? "max-h-[calc(100dvh-6rem)] border-[rgb(15_23_42/0.07)]" : "max-h-[calc(100dvh-4rem)] border-sidebar-border")}>
-                <NavItems onNavigate={() => setMenuOpen(false)} />
-                <div className="mt-2 space-y-1 border-t border-sidebar-border pt-2">
-                  <SettingsLink onNavigate={() => setMenuOpen(false)} />
-                  <div className="flex items-center justify-between gap-3 rounded-xl px-3 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{user?.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
-                    </div>
-                    <Button variant="outline" size="sm" className="shrink-0" onClick={handleLogout}>
-                      <LogOut className="h-4 w-4" aria-hidden="true" />
-                      Sign out
-                    </Button>
-                  </div>
-                </div>
+      {/* Light mode floats the header as a bar of glass; dark mode runs it edge to edge. It scrolls away on phones, where it takes two rows. */}
+      {!isBuilderRoute && (
+        <div className="relative z-30 mx-auto max-w-[77.5rem] px-5 pt-3 dark:max-w-none dark:px-0 dark:pt-0 sm:px-8 md:sticky md:top-0 dark:sm:px-0">
+          <header className="relative">
+            {/* The glass is a layer behind the content, not a parent of it: the account menu can only blur the page if no parent blurs too. */}
+            <div aria-hidden="true" className="glass absolute inset-0 rounded-2xl border dark:rounded-none dark:border-x-0 dark:border-t-0 dark:bg-sidebar" />
+            <div className="relative mx-auto flex max-w-[77.5rem] flex-wrap items-center gap-x-3 px-3 py-2 dark:px-5 sm:px-4 sm:py-2.5 dark:sm:px-8 lg:gap-x-9">
+              {/* The logo's letters are white, so it always sits on a dark plate. */}
+              <Link to="/app" aria-label="dawn overview" className={cn("rounded-xl bg-slate-950 px-2.5 py-1.5 dark:bg-transparent dark:px-0", FOCUS)}>
+                <DawnLogo className="block w-20 sm:w-24 lg:w-28" />
+              </Link>
+              <nav aria-label="Main" className="order-3 -mx-1 flex basis-full gap-1 md:order-none md:mx-0 md:mr-auto md:basis-auto">
+                {mainLinks.map((link) => {
+                  const active = link.isActive(pathname);
+                  return (
+                    <Link
+                      key={link.to}
+                      to={link.to}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "relative flex h-11 items-center rounded-lg px-3 text-[0.9375rem] transition",
+                        FOCUS,
+                        active
+                          ? "font-semibold text-foreground after:absolute after:inset-x-3 after:bottom-1 after:h-[3px] after:rounded-full after:bg-brand"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {link.label}
+                    </Link>
+                  );
+                })}
               </nav>
-            )}
+              <div className="ml-auto flex items-center gap-1 sm:gap-3">
+                <Link to="/app/resumes/new" className={cn(buttonVariants({ variant: "outline" }), "h-11 whitespace-nowrap px-3 font-semibold sm:px-4")}>
+                  <Plus className="hidden h-4 w-4 sm:block" aria-hidden="true" /> New resume
+                </Link>
+                <AccountMenu onSignOut={handleLogout} />
+              </div>
+            </div>
           </header>
-          <div className={isBuilderRoute ? "p-0" : "p-5 sm:p-8 lg:p-12"}>
-            <Outlet />
-          </div>
-        </main>
-      </div>
+        </div>
+      )}
+
+      <main id="main-content" ref={mainRef} tabIndex={-1} className={cn("focus:outline-none", !isBuilderRoute && "mx-auto max-w-[77.5rem] px-5 pb-16 pt-8 sm:px-8 sm:pt-10")}>
+        {showCheckLinks && (
+          <nav aria-label="Checks" className="mb-6 flex flex-wrap gap-2">
+            {checkLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                aria-current={link.to === pathname ? "page" : undefined}
+                className={cn("flex h-11 items-center rounded-full border px-4 text-sm font-medium transition", FOCUS, link.to === pathname ? "border-brand-border bg-accent text-accent-foreground" : "glass-control text-muted-foreground hover:text-foreground")}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+        <Outlet />
+      </main>
     </div>
   );
 }

@@ -116,7 +116,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
 
       <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
         {/* On phones the sections to check come first; the original file follows. */}
-        <Card className="order-2 h-fit lg:order-1 lg:sticky lg:top-6">
+        <Card className="order-2 h-fit lg:order-1 lg:sticky lg:top-28">
           <CardHeader><CardTitle className="text-base">Your file</CardTitle><CardDescription>The text dawn read from {data.sourceResume.name}. This file is not changed.</CardDescription></CardHeader>
           <CardContent>
             <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-xl bg-surface-muted p-4 font-sans text-xs leading-6 text-muted-foreground">{sourceText?.replace(/\n{2,}/g, "\n") ?? "Loading your file..."}</pre>

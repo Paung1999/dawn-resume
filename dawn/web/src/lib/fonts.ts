@@ -1,3 +1,6 @@
+// Interface font for the signed-in app, with its width axis (headings are set slightly wide).
+import "@fontsource-variable/archivo/wdth.css";
+
 // Resume fonts. Each family loads regular, italic (company names and dates are italic in most templates),
 // semibold where the family has one, and bold, so the browser never has to fake a style.
 // @font-face rules only download a file when a resume actually uses that face.

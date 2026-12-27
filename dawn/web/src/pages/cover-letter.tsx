@@ -161,7 +161,7 @@ function CoverLetterEditor({ jobId, job, letter, suggestedResumeId }: {
         </CardContent>
       </Card>
 
-      <div className="min-w-0 space-y-2 lg:sticky lg:top-6 lg:self-start">
+      <div className="min-w-0 space-y-2 lg:sticky lg:top-28 lg:self-start">
         <p className="text-sm font-medium text-muted-foreground">Preview</p>
         <CoverLetterPaper
           className="rounded-2xl border shadow-sm"
