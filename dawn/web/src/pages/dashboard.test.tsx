@@ -67,7 +67,6 @@ describe("App header", () => {
     const main = within(screen.getByRole("navigation", { name: "Main" }));
     expect(main.getByRole("link", { name: "Checks" })).toHaveAttribute("aria-current", "page");
     expect(main.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
-    expect(within(screen.getByRole("navigation", { name: "Checks" })).getByRole("link", { name: "History" })).toHaveAttribute("aria-current", "page");
   });
 
   it("opens settings from the account menu, and Escape closes it", async () => {

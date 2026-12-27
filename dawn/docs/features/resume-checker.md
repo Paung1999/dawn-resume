@@ -7,7 +7,7 @@ Related features: [ATS Checker](ats-checker.md), [Resume Builder](resume-builder
 
 ## 1. Purpose
 
-Resume Checker gives a broad, explainable health check of one uploaded resume with no job description. It answers:
+Resume Checker gives a broad, explainable health check of one resume with no job description. It answers:
 
 - Can common applicant tracking systems read this document?
 - Did dawn find the contact details and core resume sections?
@@ -21,18 +21,19 @@ The result is advice, not a guarantee of how any employer's ATS will behave.
 
 | Feature | Input | Main question | Job description |
 | --- | --- | --- | --- |
-| Resume Checker | An uploaded resume | Is this resume readable, complete, clear, and credible? | Not used |
+| Resume Checker | An uploaded or Builder resume | Is this resume readable, complete, clear, and credible? | Not used |
 | ATS Checker | An uploaded or Builder resume plus a job | How well does this resume match this job? | Required |
 | Resume Builder | Structured sections | Can the user create, check, and export a resume? | Not required |
 
-Resume Checker reports never call their result a job-match score. Builder resumes are not offered here: the Builder has its own **Resume health** panel in Finalize, which uses the same scoring and the same four lenses.
+Resume Checker reports never call their result a job-match score. The Builder also has its own **Resume health** panel in Finalize, which uses the same scoring and the same four lenses but does not save a report.
 
 ## 3. Flow
 
-1. The user opens **Resume Checker** (`/app/checker`).
-2. They upload a PDF, DOCX, or TXT resume or choose a saved upload. A preview shows the file before the check.
-3. **Analyze my resume** starts a background check and opens the report, which updates as the check runs.
-4. From the setup page, **Edit in Builder** imports the upload into the Builder, and **Need a job match instead?** opens the ATS Checker.
+1. The user opens **Checks** (`/app/check`) and chooses **No job**. `/app/check?mode=none&resumeId=…` preselects both, and the old address `/app/checker` redirects there.
+2. They choose a saved resume, made in dawn or uploaded, or upload a PDF, DOCX, or TXT file. A preview shows it before the check, except on phones.
+3. **Check the resume** starts a background check and opens the report, which updates as the check runs. A Builder resume that changed is saved as a new version first.
+4. **Edit in Builder** opens a Builder resume, or imports an upload into the Builder.
+5. Finished reports are listed under **Past checks** on the same page, together with job checks.
 
 ## 4. Report
 
@@ -83,7 +84,7 @@ Checks move through `QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`, and `CANCELLE
 
 | Route | Purpose |
 | --- | --- |
-| `POST /v1/resume-checks` | `{ resumeId, resumeVersionId? }` for an uploaded resume; returns `202 Accepted` |
+| `POST /v1/resume-checks` | `{ resumeId, resumeVersionId? }` for an uploaded or Builder resume; returns `202 Accepted` |
 | `GET /v1/resume-checks` | The user's reports |
 | `GET /v1/resume-checks/:resumeCheckId` | A report with its four lenses |
 | `GET /v1/resume-checks/:resumeCheckId/status` | Progress |

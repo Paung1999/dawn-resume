@@ -58,7 +58,7 @@ export function AnalysisReportPage() {
   });
 
   if (analysis.isLoading) return <div className="py-20 text-center text-sm text-muted-foreground">Loading your analysis...</div>;
-  if (analysis.isError || !analysis.data) return <div className="py-20 text-center"><AlertTriangle className="mx-auto h-7 w-7 text-danger" /><p className="mt-3 font-medium">This analysis could not be loaded.</p><Link to="/app/analyses" className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>Back to history</Link></div>;
+  if (analysis.isError || !analysis.data) return <div className="py-20 text-center"><AlertTriangle className="mx-auto h-7 w-7 text-danger" /><p className="mt-3 font-medium">This analysis could not be loaded.</p><Link to="/app/check#past-checks" className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>Back to past checks</Link></div>;
 
   const data = analysis.data;
   const breakdown = data.scoreBreakdownJson;
@@ -69,7 +69,7 @@ export function AnalysisReportPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div><Link to="/app/analyses" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Analysis history</Link><p className="eyebrow mt-6">Your match report</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">{isRunning ? "Your AI analysis is running" : data.status === "FAILED" ? "Analysis needs attention" : "Resume analysis complete"}</h1><p className="mt-2 text-muted-foreground">{isRunning ? "We are comparing your resume with the role. This usually takes a few seconds." : "A focused set of signals and recommendations for your next revision."}</p></div>
+        <div><Link to="/app/check#past-checks" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Past checks</Link><p className="eyebrow mt-6">Your match report</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">{isRunning ? "Your AI analysis is running" : data.status === "FAILED" ? "Analysis needs attention" : "Resume analysis complete"}</h1><p className="mt-2 text-muted-foreground">{isRunning ? "We are comparing your resume with the role. This usually takes a few seconds." : "A focused set of signals and recommendations for your next revision."}</p></div>
         <Badge className={data.status === "COMPLETED" ? "w-fit border-brand-border bg-accent px-3 py-1.5 text-brand" : "w-fit border-border bg-surface-muted px-3 py-1.5 text-muted-foreground"}>{data.status.toLowerCase()}</Badge>
       </div>
 

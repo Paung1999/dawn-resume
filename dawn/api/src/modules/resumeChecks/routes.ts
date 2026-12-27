@@ -4,6 +4,7 @@ import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { AppError, asyncHandler } from "../../utils/errors";
 import { processResumeCheck } from "./service";
+import { snapshotVersion } from "../resumeBuilder/versions";
 import { assertAiDailyQuota, MAX_AI_WORK_ATTEMPTS, recordAiUsage, reserveAiWork } from "../aiWork/limits";
 
 const router = Router();
@@ -34,13 +35,13 @@ router.post("/", asyncHandler(async (req, res) => {
     where: { id: input.resumeId, userId: req.userId!, archivedAt: null }
   });
   if (!resume) throw new AppError(404, "RESUME_NOT_FOUND", "The resume was not found.");
-  if (resume.sourceType !== "IMPORTED") {
-    throw new AppError(400, "RESUME_CHECK_UPLOAD_REQUIRED", "Resume Checker only supports uploaded resumes. Upload the original resume to check it.");
+  if (resume.sourceType === "BUILDER" && !resume.plainText.trim()) {
+    throw new AppError(400, "RESUME_EMPTY", "Add some content to this resume before checking it.");
   }
 
   const version = input.resumeVersionId
     ? await prisma.resumeVersion.findFirst({ where: { id: input.resumeVersionId, resumeId: resume.id } })
-    : await prisma.resumeVersion.findFirst({ where: { resumeId: resume.id }, orderBy: { versionNumber: "desc" } });
+    : await snapshotVersion(resume, "Checked without a job", req.userId!);
   if (!version) throw new AppError(400, "RESUME_VERSION_NOT_FOUND", "The resume has no analyzable version.");
 
   const reservation = reserveAiWork();
@@ -68,7 +69,8 @@ router.get("/", asyncHandler(async (req, res) => {
     orderBy: { createdAt: "desc" },
     take: 50,
     include: {
-      resume: { select: { id: true, name: true, sourceType: true } }
+      resume: { select: { id: true, name: true, sourceType: true } },
+      resumeVersion: { select: { id: true, versionNumber: true, createdAt: true } }
     }
   });
   res.json({ data: resumeChecks });

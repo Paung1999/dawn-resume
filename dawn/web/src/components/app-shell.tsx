@@ -7,18 +7,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { DawnLogo } from "@/components/dawn-logo";
 import { cn } from "@/lib/utils";
 
-const checkLinks = [
-  { to: "/app/check", label: "Against a job" },
-  { to: "/app/checker", label: "Resume only" },
-  { to: "/app/analyses", label: "History" }
-];
-
 const within = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
 
 const mainLinks = [
   { to: "/app", label: "Overview", isActive: (pathname: string) => pathname === "/app" },
   { to: "/app/jobs", label: "Applications", isActive: (pathname: string) => within(pathname, "/app/jobs") },
-  { to: "/app/check", label: "Checks", isActive: (pathname: string) => checkLinks.some((link) => within(pathname, link.to)) }
+  { to: "/app/check", label: "Checks", isActive: (pathname: string) => ["/app/check", "/app/checker", "/app/analyses"].some((base) => within(pathname, base)) }
 ];
 
 const TAB = "flex h-11 items-center border-y-[3px] border-transparent";
@@ -97,7 +91,6 @@ export function AppShell() {
   const previousPath = useRef(pathname);
   // The builder's steps have a top bar of their own.
   const isBuilderRoute = /^\/app\/resumes\/[^/]+\/build\//.test(pathname);
-  const showCheckLinks = checkLinks.some((link) => link.to === pathname);
 
   // Move focus to the new page so screen reader and keyboard users start at its content, not wherever the old page left them.
   // Pages that focus a specific field after navigating (the builder's issue links) do it a frame later, so they still win.
@@ -158,20 +151,6 @@ export function AppShell() {
       )}
 
       <main id="main-content" ref={mainRef} tabIndex={-1} className={cn("focus:outline-none", !isBuilderRoute && "mx-auto max-w-[77.5rem] px-5 pb-16 pt-8 sm:px-8 sm:pt-10")}>
-        {showCheckLinks && (
-          <nav aria-label="Checks" className="mb-8 flex flex-wrap gap-x-7 border-b">
-            {checkLinks.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                aria-current={link.to === pathname ? "page" : undefined}
-                className={cn(TAB, FOCUS, link.to === pathname ? ACTIVE_TAB : "text-muted-foreground hover:text-foreground")}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        )}
         <Outlet />
       </main>
     </div>

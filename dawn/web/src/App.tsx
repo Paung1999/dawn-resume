@@ -4,12 +4,10 @@ import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/lib/auth";
 import { AuthPage } from "@/pages/auth";
 import { AnalysisReportPage } from "@/pages/analysis-report";
-import { AnalysesPage } from "@/pages/analyses";
-import { CheckPage } from "@/pages/check";
+import { CheckPage, HistoryRedirect, ResumeCheckerRedirect } from "@/pages/check";
 import { DashboardPage } from "@/pages/dashboard";
 import { JobsPage } from "@/pages/jobs";
 import { LandingPage } from "@/pages/landing";
-import { ResumeCheckerPage } from "@/pages/resume-checker";
 import { ResumeCheckReportPage } from "@/pages/resume-check-report";
 import { SettingsPage } from "@/pages/settings";
 import { ResumeBuilderPage } from "@/pages/resume-builder";
@@ -49,9 +47,9 @@ export function App() {
           <Route path="/app/jobs" element={<JobsPage />} />
           <Route path="/app/jobs/:jobId/cover-letter" element={<CoverLetterPage />} />
           <Route path="/app/check" element={<CheckPage />} />
-          <Route path="/app/checker" element={<ResumeCheckerPage />} />
+          <Route path="/app/checker" element={<ResumeCheckerRedirect />} />
           <Route path="/app/checker/:resumeCheckId" element={<ResumeCheckReportPage />} />
-          <Route path="/app/analyses" element={<AnalysesPage />} />
+          <Route path="/app/analyses" element={<HistoryRedirect />} />
           <Route path="/app/analyses/:analysisId" element={<AnalysisReportPage />} />
           <Route path="/app/analyses/:analysisId/tailor" element={<ResumeTailorPage />} />
           <Route path="/app/settings" element={<SettingsPage />} />

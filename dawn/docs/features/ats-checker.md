@@ -12,10 +12,10 @@ The score is advice, not a prediction of how any employer's ATS will behave.
 
 ## 2. Flow
 
-1. The user opens **ATS Checker** (`/app/check`).
-2. They choose a resume. Saved resumes are grouped as **Uploaded** and **Built in dawn**, or they upload a new PDF, DOCX, or TXT file. A preview shows the resume before the check.
+1. The user opens **Checks** (`/app/check`).
+2. They choose a resume from one list, newest first, marked **Made in dawn** or **Uploaded**, or upload a new PDF, DOCX, or TXT file. A preview shows the resume before the check, except on phones.
 3. They choose a saved job from **Applications** or paste a new job description, which is saved as a job.
-4. **Check my resume** starts a background check and opens the report, which updates as the check runs.
+4. **Check the match** starts a background check and opens the report, which updates as the check runs.
 
 The Builder's **Check against a job** opens this page with the Builder resume already selected. `/app/check?resumeId=…&jobId=…` preselects both.
 
@@ -77,7 +77,7 @@ Actions on the report:
 - **Tailor a copy for this job** for a Builder resume, or **Edit in Builder to tailor** for an upload.
 - **Run another check**, which keeps the same job selected.
 
-`/app/analyses` lists past reports.
+**Past checks** on `/app/check` lists past reports. The old address `/app/analyses` redirects there.
 
 ## 5. Tailoring
 
