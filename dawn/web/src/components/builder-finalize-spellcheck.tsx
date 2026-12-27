@@ -136,7 +136,7 @@ function SpellcheckIssueCard({ issue, field, currentText, onApply, onIgnore, onA
   const sentence = getIssueSentence(field.text, issue.offset, issue.length);
   const stale = currentText !== field.text;
   return <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{field.label}</p>
+    <p className="text-sm font-semibold text-muted-foreground">{field.label}</p>
     <p className="mt-2 text-sm leading-6 text-subtle">“{sentence.before}<mark className="rounded bg-warning-soft px-0.5 text-foreground">{sentence.match}</mark>{sentence.after}”</p>
     <p className="mt-2 text-sm text-subtle">{issue.message}</p>
     {stale && <p className="mt-2 text-xs text-warning" role="status">This field changed after the check. Run the check again before applying a fix.</p>}
@@ -305,7 +305,7 @@ export function BuilderFinalizeSpellcheck({ resumeId, content, updateContent, la
         {spellcheckState === "success" && spellcheckIssues.length === 0 && <div className="rounded-xl border border-brand-border bg-accent p-3 text-sm text-accent-foreground" role="status">{currentSpellcheckFields.length > 0 ? "No issues found in the selected fields." : "There is no headline, summary, bullet, or education description to check yet."}</div>}
         {spellcheckGroups.length > 0 && <div className="space-y-5" aria-live="polite">
           {spellcheckGroups.map((group) => <section key={group.section} className="space-y-3" aria-labelledby={`spellcheck-${group.section}-title`}>
-            <h3 id={`spellcheck-${group.section}-title`} className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{spellcheckSectionTitles[group.section]}</h3>
+            <h3 id={`spellcheck-${group.section}-title`} className="text-sm font-semibold text-muted-foreground">{spellcheckSectionTitles[group.section]}</h3>
             {group.issues.map(({ issue, field, currentText }) => <SpellcheckIssueCard key={`${issue.fieldId}-${issue.offset}-${issue.ruleId}`} issue={issue} field={field} currentText={currentText} onApply={(replacement) => applySpellcheckIssue(issue, replacement)} onIgnore={() => ignoreSpellcheckRule(issue)} onAddDictionary={() => addSpellcheckDictionaryWord(issue)} />)}
           </section>)}
         </div>}

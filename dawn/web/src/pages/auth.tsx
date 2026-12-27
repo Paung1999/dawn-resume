@@ -112,7 +112,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-secondary text-foreground dark:bg-background">
+    <div className="public-site flex min-h-screen flex-col bg-secondary text-foreground dark:bg-background">
       <PublicHeader>
         <div className="ml-auto flex items-center gap-4 text-[0.9375rem]">
           <span className="hidden text-slate-300 sm:inline">{isRegister ? "Already have an account?" : "New to dawn?"}</span>

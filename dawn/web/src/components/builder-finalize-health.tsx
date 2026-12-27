@@ -52,7 +52,7 @@ export function BuilderFinalizeHealth({ resumeId, content, health, healthStale, 
     .slice(0, 3);
 
   return (
-    <Card className="mb-6 border-brand-border bg-gradient-to-br from-accent/70 to-card">
+    <Card className="mb-6 border-brand-border bg-accent">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div><CardTitle className="text-base">Resume health</CardTitle><CardDescription className="mt-1">Advisory score from the same Resume Checker signals. It never blocks export.</CardDescription></div>

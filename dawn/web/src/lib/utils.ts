@@ -1,5 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// The radius names added in tailwind.config.js, so a later rounded-* class still replaces them.
+const twMerge = extendTailwindMerge({ extend: { theme: { radius: ["control", "panel"] } } });
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

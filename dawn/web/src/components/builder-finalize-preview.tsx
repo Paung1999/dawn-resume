@@ -28,7 +28,7 @@ export function BuilderFinalizePreview({
     <section className="min-w-0 xl:col-start-2" aria-labelledby="paper-preview-title">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <p id="paper-preview-title" className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Paper preview</p>
+          <p id="paper-preview-title" className="text-sm font-semibold text-muted-foreground">Paper preview</p>
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={showPageBreaks} onChange={(event) => setShowPageBreaks(event.target.checked)} aria-label="Show page breaks" />Show page breaks</label>
           <span className="text-[11px] text-muted-foreground">Approximate · {previewPageCount} {previewPageCount === 1 ? "page" : "pages"}</span>
         </div>

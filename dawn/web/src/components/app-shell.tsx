@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, LogOut, Plus, Settings } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { buttonVariants } from "@/components/ui/button";
 import { DawnLogo } from "@/components/dawn-logo";
@@ -21,6 +21,8 @@ const mainLinks = [
   { to: "/app/check", label: "Checks", isActive: (pathname: string) => checkLinks.some((link) => within(pathname, link.to)) }
 ];
 
+const TAB = "flex h-11 items-center border-y-[3px] border-transparent";
+const ACTIVE_TAB = "border-b-brand font-semibold text-foreground";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The signed-in person's name, opening Settings and Sign out. */
@@ -54,7 +56,7 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
     };
   }, [open]);
 
-  const item = cn("flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition hover:bg-accent hover:text-accent-foreground", FOCUS);
+  const item = cn("flex min-h-11 w-full items-center rounded-control px-3 text-left transition-colors hover:bg-accent hover:text-accent-foreground", FOCUS);
 
   return (
     <div ref={rootRef} className="relative">
@@ -64,7 +66,7 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
         aria-expanded={open}
         aria-controls="account-menu"
         onClick={() => setOpen((shown) => !shown)}
-        className={cn("flex h-11 items-center gap-1.5 rounded-lg px-2 text-[0.9375rem] font-medium transition hover:bg-accent hover:text-accent-foreground", FOCUS)}
+        className={cn("flex h-11 items-center gap-1.5 rounded-control px-2 transition-colors hover:bg-accent hover:text-accent-foreground", FOCUS)}
       >
         {/* Phones and tablets have no room for the name, so they show its first letter. */}
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground lg:hidden" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
@@ -72,13 +74,13 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
         <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden="true" />
       </button>
       {open && (
-        <div id="account-menu" className="glass-strong absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-2xl border p-2">
-          <p className="truncate border-b px-3 pb-2.5 pt-1.5 text-xs text-muted-foreground">{user?.email}</p>
+        <div id="account-menu" className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-control border bg-card p-2">
+          <p className="truncate border-b px-3 pb-2.5 pt-1.5 text-sm text-muted-foreground">{user?.email}</p>
           <Link to="/app/settings" aria-current={pathname === "/app/settings" ? "page" : undefined} onClick={() => setOpen(false)} className={cn(item, "mt-2")}>
-            <Settings className="h-4 w-4" aria-hidden="true" /> Settings
+            Settings
           </Link>
           <button type="button" onClick={onSignOut} className={item}>
-            <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
+            Sign out
           </button>
         </div>
       )}
@@ -117,58 +119,53 @@ export function AppShell() {
         Skip to main content
       </a>
 
-      {/* Light mode floats the header as a bar of glass; dark mode runs it edge to edge. It scrolls away on phones, where it takes two rows. */}
+      {/* It scrolls away on phones, where it takes two rows. */}
       {!isBuilderRoute && (
-        <div className="relative z-30 mx-auto max-w-[77.5rem] px-5 pt-3 dark:max-w-none dark:px-0 dark:pt-0 sm:px-8 md:sticky md:top-0 dark:sm:px-0">
-          <header className="relative">
-            {/* The glass is a layer behind the content, not a parent of it: the account menu can only blur the page if no parent blurs too. */}
-            <div aria-hidden="true" className="glass absolute inset-0 rounded-2xl border dark:rounded-none dark:border-x-0 dark:border-t-0 dark:bg-sidebar" />
-            <div className="relative mx-auto flex max-w-[77.5rem] flex-wrap items-center gap-x-3 px-3 py-2 dark:px-5 sm:px-4 sm:py-2.5 dark:sm:px-8 lg:gap-x-9">
-              {/* The logo's letters are white, so it always sits on a dark plate. */}
-              <Link to="/app" aria-label="dawn overview" className={cn("rounded-xl bg-slate-950 px-2.5 py-1.5 dark:bg-transparent dark:px-0", FOCUS)}>
-                <DawnLogo className="block w-20 sm:w-24 lg:w-28" />
+        <header className="relative z-30 border-b bg-card dark:bg-sidebar md:sticky md:top-0">
+          <div className="mx-auto flex max-w-[77.5rem] flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3 sm:px-8 lg:gap-x-9">
+            <Link to="/app" aria-label="dawn overview" className={cn("flex h-11 items-center rounded-control", FOCUS)}>
+              <DawnLogo themed className="block w-24 lg:w-[7.25rem]" />
+            </Link>
+            <nav aria-label="Main" className="order-3 flex basis-full gap-7 md:order-none md:mr-auto md:basis-auto md:gap-5 lg:gap-7">
+              {mainLinks.map((link) => {
+                const active = link.isActive(pathname);
+                return (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      TAB,
+                      FOCUS,
+                      active
+                        ? ACTIVE_TAB
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="ml-auto flex items-center gap-1 sm:gap-3">
+              <Link to="/app/resumes/new" className={cn(buttonVariants({ variant: "outline" }), "whitespace-nowrap text-base")}>
+                New resume
               </Link>
-              <nav aria-label="Main" className="order-3 -mx-1 flex basis-full gap-1 md:order-none md:mx-0 md:mr-auto md:basis-auto">
-                {mainLinks.map((link) => {
-                  const active = link.isActive(pathname);
-                  return (
-                    <Link
-                      key={link.to}
-                      to={link.to}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "relative flex h-11 items-center rounded-lg px-3 text-[0.9375rem] transition",
-                        FOCUS,
-                        active
-                          ? "font-semibold text-foreground after:absolute after:inset-x-3 after:bottom-1 after:h-[3px] after:rounded-full after:bg-brand"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-              <div className="ml-auto flex items-center gap-1 sm:gap-3">
-                <Link to="/app/resumes/new" className={cn(buttonVariants({ variant: "outline" }), "h-11 whitespace-nowrap px-3 font-semibold sm:px-4")}>
-                  <Plus className="hidden h-4 w-4 sm:block" aria-hidden="true" /> New resume
-                </Link>
-                <AccountMenu onSignOut={handleLogout} />
-              </div>
+              <AccountMenu onSignOut={handleLogout} />
             </div>
-          </header>
-        </div>
+          </div>
+        </header>
       )}
 
       <main id="main-content" ref={mainRef} tabIndex={-1} className={cn("focus:outline-none", !isBuilderRoute && "mx-auto max-w-[77.5rem] px-5 pb-16 pt-8 sm:px-8 sm:pt-10")}>
         {showCheckLinks && (
-          <nav aria-label="Checks" className="mb-6 flex flex-wrap gap-2">
+          <nav aria-label="Checks" className="mb-8 flex flex-wrap gap-x-7 border-b">
             {checkLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
                 aria-current={link.to === pathname ? "page" : undefined}
-                className={cn("flex h-11 items-center rounded-full border px-4 text-sm font-medium transition", FOCUS, link.to === pathname ? "border-brand-border bg-accent text-accent-foreground" : "glass-control text-muted-foreground hover:text-foreground")}
+                className={cn(TAB, FOCUS, link.to === pathname ? ACTIVE_TAB : "text-muted-foreground hover:text-foreground")}
               >
                 {link.label}
               </Link>

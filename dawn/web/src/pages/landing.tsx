@@ -84,7 +84,7 @@ export function LandingPage() {
   }, [accountDeleted]);
 
   return (
-    <div id="top" className="min-h-screen bg-card text-[1.0625rem] leading-relaxed text-foreground dark:bg-background">
+    <div id="top" className="public-site min-h-screen bg-card text-[1.0625rem] leading-relaxed text-foreground dark:bg-background">
       <PublicHeader onLanding>
         <nav aria-label="Main" className="hidden gap-8 whitespace-nowrap text-[0.9375rem] lg:flex">
           {NAV_LINKS.map((link) => <a key={link.href} href={link.href} className={NIGHT_LINK}>{link.label}</a>)}

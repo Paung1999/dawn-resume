@@ -99,7 +99,7 @@ export function AnalysisReportPage() {
                   <div className="space-y-4">
                     {missing.required.length > 0 && (
                       <div>
-                        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-danger">Required by the job</h3>
+                        <h3 className="mb-2 text-sm font-medium text-danger">Required by the job</h3>
                         <ul className="flex flex-wrap gap-2" aria-label="Missing required keywords">
                           {missing.required.map((keyword) => <li key={keyword}><Badge className="border-danger-border bg-danger-soft text-danger"><AlertTriangle className="mr-1 h-3 w-3" aria-hidden="true" />{keyword}</Badge></li>)}
                         </ul>
@@ -107,7 +107,7 @@ export function AnalysisReportPage() {
                     )}
                     {missing.other.length > 0 && (
                       <div>
-                        {missing.required.length > 0 && <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Other gaps</h3>}
+                        {missing.required.length > 0 && <h3 className="mb-2 text-sm font-medium text-muted-foreground">Other gaps</h3>}
                         <ul className="flex flex-wrap gap-2" aria-label="Other missing keywords">
                           {missing.other.map((keyword) => <li key={keyword}><Badge className="border-warning-border bg-warning-soft text-warning">{keyword}</Badge></li>)}
                         </ul>
