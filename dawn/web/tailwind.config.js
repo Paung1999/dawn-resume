@@ -37,6 +37,8 @@ export default {
         "surface-muted": "hsl(var(--surface-muted))",
         subtle: "hsl(var(--subtle-foreground))",
         canvas: "hsl(var(--canvas))",
+        // Brand "Night": the dark sections of the landing page. The same in both themes.
+        night: "#0B1220",
         brand: {
           DEFAULT: "hsl(var(--brand))",
           foreground: "hsl(var(--brand-foreground))",
