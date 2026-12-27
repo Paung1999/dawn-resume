@@ -6,7 +6,6 @@ import { nextSteps } from "@/lib/do-next";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { DashboardApplications } from "@/components/dashboard-applications";
 import { DashboardChecks } from "@/components/dashboard-checks";
 import { DashboardResumes } from "@/components/dashboard-resumes";
@@ -28,28 +27,28 @@ export function DashboardPage() {
   const steps = jobs.isLoading || analyses.isLoading ? [] : nextSteps(jobs.data ?? [], analyses.data ?? []);
 
   return (
-    <div className="space-y-6">
-      <h1 className="pb-2 text-3xl font-semibold tracking-tight sm:text-4xl">{greetingFor(new Date())}, {user?.name.split(" ")[0]}</h1>
+    <div className="space-y-14">
+      <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-[2.5rem]">{greetingFor(new Date())}, {user?.name.split(" ")[0]}</h1>
 
-      {searchParams.get("builder") === "complete" && <div className="rounded-2xl border border-brand-border bg-accent p-4 text-sm text-accent-foreground" role="status"><p className="font-semibold">Resume saved.</p><p className="mt-1">You can edit it or check it against a job at any time.</p></div>}
+      {searchParams.get("builder") === "complete" && <div className="border-l-[3px] border-brand bg-secondary p-4" role="status"><p className="font-semibold">Resume saved.</p><p className="mt-1">You can edit it or check it against a job at any time.</p></div>}
 
       {/* minmax(0,…) stops long names from widening the column past the screen. */}
-      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", steps.length > 0 && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start")}>
+      <div className={cn("!mt-8 grid grid-cols-[minmax(0,1fr)] gap-10", steps.length > 0 && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-16")}>
         {steps.length > 0 && (
-          <Card className="p-6">
-            <h2 className="text-xl font-semibold">Do next</h2>
-            <ul className="mt-2 divide-y">
+          <section aria-labelledby="do-next-heading">
+            <h2 id="do-next-heading" className="text-[1.375rem] font-semibold leading-tight">Do next</h2>
+            <ul className="mt-3.5 border-t border-foreground">
               {steps.map((step, index) => (
-                <li key={step.id} className="flex flex-col gap-3 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <li key={step.id} className="flex flex-col gap-3 border-b py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                   <div className="min-w-0">
-                    <h3 className="break-words text-lg font-semibold leading-snug">{step.title}</h3>
+                    <h3 className="break-words text-[1.1875rem] font-semibold leading-snug">{step.title}</h3>
                     <p className="mt-1 break-words text-muted-foreground">{step.detail}</p>
                   </div>
-                  <Link to={step.to} className={cn(buttonVariants({ variant: index === 0 ? "default" : "outline" }), "h-11 shrink-0 self-start font-semibold sm:self-center")}>{step.action}</Link>
+                  <Link to={step.to} className={cn(buttonVariants({ variant: index === 0 ? "default" : "outline" }), "shrink-0 self-start text-base sm:self-center")}>{step.action}</Link>
                 </li>
               ))}
             </ul>
-          </Card>
+          </section>
         )}
         <DashboardApplications wide={steps.length === 0} />
       </div>
