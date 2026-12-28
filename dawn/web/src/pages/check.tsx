@@ -36,7 +36,7 @@ function SelectedResume({ resume, preview }: { resume: ResumeSummary; preview: R
   }
   if (built.isError) return <p className="text-muted-foreground">The preview could not be loaded. You can still check this resume.</p>;
   return (
-    <div role="img" aria-label={`First page of ${resume.name}`} className="shadow-xl shadow-slate-900/15 [&_.template-thumbnail]:rounded-none [&_.template-thumbnail]:border-0">
+    <div role="img" aria-label={`First page of ${resume.name}`} className="shadow-xl shadow-slate-900/15 [&_.template-thumbnail]:border-0">
       {built.data ? <TemplateThumbnail content={built.data.content} layout={built.data.layout} /> : <div className="w-full animate-pulse bg-white" style={{ aspectRatio: "210 / 297" }} />}
     </div>
   );
@@ -140,7 +140,7 @@ export function CheckPage() {
               ))}
             </div>
 
-            <div className="mt-4 min-h-[6.25rem]">
+            <div className="mt-4">
               {mode === "saved" && (jobs.isError ? (
                 <div className="flex flex-wrap items-center gap-3" role="alert">
                   <p className="text-danger">Could not load your saved jobs.</p>
@@ -172,7 +172,7 @@ export function CheckPage() {
             </div>
 
             {check.error && <p role="alert" className="mt-4 rounded-control bg-danger-soft px-3 py-2 text-danger">{check.error instanceof ApiError ? check.error.message : "Could not start the check. Try again."}</p>}
-            <Button type="submit" disabled={!readable || check.isPending} className="mt-4 h-[3.25rem] px-6 text-lg">{check.isPending ? "Starting the check..." : mode === "none" ? "Check the resume" : "Check the match"}</Button>
+            <Button type="submit" disabled={!readable || check.isPending} className="mt-6 h-[3.25rem] px-6 text-lg">{check.isPending ? "Starting the check..." : mode === "none" ? "Check the resume" : "Check the match"}</Button>
           </fieldset>
         </form>
 

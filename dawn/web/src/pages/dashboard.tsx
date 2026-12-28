@@ -41,7 +41,7 @@ export function DashboardPage() {
               {steps.map((step, index) => (
                 <li key={step.id} className="flex flex-col gap-3 border-b py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                   <div className="min-w-0">
-                    <h3 className="break-words text-[1.1875rem] font-semibold leading-snug">{step.title}</h3>
+                    <h3 className="break-words text-lg font-semibold leading-snug">{step.title}</h3>
                     <p className="mt-1 break-words text-muted-foreground">{step.detail}</p>
                   </div>
                   <Link to={step.to} className={cn(buttonVariants({ variant: index === 0 ? "default" : "outline" }), "shrink-0 self-start text-base sm:self-center")}>{step.action}</Link>

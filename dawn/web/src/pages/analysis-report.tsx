@@ -82,7 +82,7 @@ export function AnalysisReportPage() {
                 {data.recommendationsJson!.map((item) => (
                   <li key={item.id} className="border-b py-5">
                     <p className="text-[0.9375rem] text-muted-foreground">{SEVERITY[item.severity]}</p>
-                    <h3 className="break-words text-[1.1875rem] font-semibold leading-snug">{item.title}</h3>
+                    <h3 className="break-words text-lg font-semibold leading-snug">{item.title}</h3>
                     <p className="mt-1 max-w-[68ch] break-words text-muted-foreground">{item.explanation}</p>
                     <p className="mt-2 max-w-[68ch] break-words">{item.suggestedAction}</p>
                   </li>

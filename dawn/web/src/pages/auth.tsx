@@ -77,16 +77,16 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
       <form className="mt-8 space-y-6" onSubmit={submit}>
         {isRegister && (
           <div className="space-y-2.5">
-            <Label htmlFor="name" className="block font-semibold">Name</Label>
+            <Label htmlFor="name" className="block text-sm font-semibold leading-none">Name</Label>
             <Input id="name" className={FIELD} value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={120} required />
           </div>
         )}
         <div className="space-y-2.5">
-          <Label htmlFor="email" className="block font-semibold">Email</Label>
+          <Label htmlFor="email" className="block text-sm font-semibold leading-none">Email</Label>
           <Input id="email" className={FIELD} type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete={isRegister ? "email" : "username"} required />
         </div>
         <div>
-          <Label htmlFor="password" className="block font-semibold">Password</Label>
+          <Label htmlFor="password" className="block text-sm font-semibold leading-none">Password</Label>
           <div className="relative mt-2.5">
             <Input id="password" className={cn(FIELD, "pr-20")} type={showPassword ? "text" : "password"} minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={isRegister ? "new-password" : "current-password"} aria-describedby={isRegister ? "password-hint" : undefined} required />
             <button

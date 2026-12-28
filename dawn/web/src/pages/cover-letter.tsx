@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Check, Copy, Download, FileText, Info, Loader2, Save, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Copy, Download, FileText, Info, Loader2, Save, Sparkles, Trash2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { usePageTitle } from "@/lib/use-page-title";
 import { downloadBlob } from "@/lib/utils";
@@ -12,6 +12,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Label } from "@/components/ui/label";
+import { SELECT } from "@/components/builder-stage-layout";
+import { BackLink, PAGE_TITLE } from "@/components/page-layout";
 import { Textarea } from "@/components/ui/textarea";
 
 const MAX_LENGTH = 8000;
@@ -27,8 +29,8 @@ function DraftSource({ draft }: { draft: CoverLetterDraft }) {
       {draft.source === "provider"
         ? <Badge className="w-fit border-brand-border bg-accent text-accent-foreground"><Sparkles className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Drafted with AI from your resume</Badge>
         : <Badge className="w-fit border-border bg-surface-muted text-muted-foreground"><FileText className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />Started from dawn's template</Badge>}
-      {draft.notice && <p className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-soft p-3 text-sm text-warning"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{draft.notice}</p>}
-      {draft.removedSentences > 0 && <p className="flex items-start gap-2 rounded-xl border bg-surface-muted p-3 text-sm text-muted-foreground"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />dawn removed {draft.removedSentences} sentence{draft.removedSentences === 1 ? "" : "s"} that mentioned details not in your resume.</p>}
+      {draft.notice && <p className="flex items-start gap-2 border-l-[3px] border-warning bg-warning-soft p-3 text-warning"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{draft.notice}</p>}
+      {draft.removedSentences > 0 && <p className="flex items-start gap-2 bg-secondary p-3 text-muted-foreground"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />dawn removed {draft.removedSentences} sentence{draft.removedSentences === 1 ? "" : "s"} that mentioned details not in your resume.</p>}
     </div>
   );
 }
@@ -133,7 +135,7 @@ function CoverLetterEditor({ jobId, job, letter, suggestedResumeId }: {
           <div className="flex flex-col gap-3">
             <div className="min-w-0 space-y-2">
               <Label htmlFor="cover-letter-resume">Based on</Label>
-              <select id="cover-letter-resume" className="flex h-10 w-full rounded-xl border border-input bg-field px-3 text-sm outline-none focus:ring-2 focus:ring-ring" value={resumeId} onChange={(event) => setResumeId(event.target.value)}>
+              <select id="cover-letter-resume" className={SELECT} value={resumeId} onChange={(event) => setResumeId(event.target.value)}>
                 <option value="">Choose a resume</option>
                 {builderResumes.data?.length ? <optgroup label="Built in dawn">{builderResumes.data.map((resume) => <option key={resume.id} value={resume.id}>{resume.name}</option>)}</optgroup> : null}
                 {uploads.data?.some((resume) => resume.sourceType === "IMPORTED") ? <optgroup label="Uploaded">{uploads.data.filter((resume) => resume.sourceType === "IMPORTED").map((resume) => <option key={resume.id} value={resume.id}>{resume.name}</option>)}</optgroup> : null}
@@ -146,12 +148,12 @@ function CoverLetterEditor({ jobId, job, letter, suggestedResumeId }: {
           {lastDraft && <DraftSource draft={lastDraft} />}
           <div className="space-y-2">
             <Label htmlFor="cover-letter-body">Letter</Label>
-            <Textarea id="cover-letter-body" className="min-h-[28rem] font-sans leading-6" value={body} maxLength={MAX_LENGTH} placeholder="Draft with dawn, or start writing your letter here." onChange={(event) => { setBody(event.target.value); setCopied(false); setCopyFailed(false); save.reset(); }} />
-            <p className="text-xs text-muted-foreground" aria-live="polite">{body.length.toLocaleString()} / {MAX_LENGTH.toLocaleString()} characters{dirty ? " · Unsaved changes" : hasSaved ? " · Saved" : ""}</p>
+            <Textarea id="cover-letter-body" className="min-h-[28rem] leading-6" value={body} maxLength={MAX_LENGTH} placeholder="Draft with dawn, or start writing your letter here." onChange={(event) => { setBody(event.target.value); setCopied(false); setCopyFailed(false); save.reset(); }} />
+            <p className="text-sm text-muted-foreground" aria-live="polite">{body.length.toLocaleString()} / {MAX_LENGTH.toLocaleString()} characters{dirty ? " · Unsaved changes" : hasSaved ? " · Saved" : ""}</p>
           </div>
-          {error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{errorMessage(error, "Something went wrong. Please try again.")}</p>}
-          {copied && <p role="status" className="flex items-center gap-2 text-sm text-brand"><Check className="h-4 w-4" aria-hidden="true" />Copied. Paste it into an email or an application form.</p>}
-          {copyFailed && <p role="alert" className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">Your browser blocked copying. The letter is selected; press Ctrl+C (or ⌘C on a Mac) to copy it.</p>}
+          {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-danger">{errorMessage(error, "Something went wrong. Please try again.")}</p>}
+          {copied && <p role="status" className="flex items-center gap-2 text-brand"><Check className="h-4 w-4" aria-hidden="true" />Copied. Paste it into an email or an application form.</p>}
+          {copyFailed && <p role="alert" className="border-l-[3px] border-warning bg-warning-soft p-3 text-warning">Your browser blocked copying. The letter is selected; press Ctrl+C (or ⌘C on a Mac) to copy it.</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={!body.trim() || !dirty || busy} onClick={() => save.mutate()}>{save.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving...</> : <><Save className="h-4 w-4" /> Save</>}</Button>
             <Button type="button" variant="outline" disabled={!body.trim()} onClick={() => void copyText()}><Copy className="h-4 w-4" /> Copy text</Button>
@@ -162,9 +164,9 @@ function CoverLetterEditor({ jobId, job, letter, suggestedResumeId }: {
       </Card>
 
       <div className="min-w-0 space-y-2 lg:sticky lg:top-24 lg:self-start">
-        <p className="text-sm font-medium text-muted-foreground">Preview</p>
+        <p className="font-semibold text-muted-foreground">Preview</p>
         <CoverLetterPaper
-          className="rounded-2xl border shadow-sm"
+          className="shadow-xl shadow-slate-900/15"
           sender={sender.data ?? DEFAULT_SENDER}
           job={job}
           date={new Date()}
@@ -203,19 +205,16 @@ export function CoverLetterPage() {
   usePageTitle(job ? `Cover letter · ${job.title}` : "Cover letter");
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <Link to="/app/jobs" className="-ml-2 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to applications
-      </Link>
-      <div className="max-w-2xl">
-        <p className="eyebrow">Cover letter</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{job ? `${job.title}${job.company ? ` at ${job.company}` : ""}` : "Cover letter"}</h1>
-        <p className="mt-3 text-muted-foreground">Draft a short letter from your resume, edit it, then copy the text or download a PDF that matches your resume.</p>
+    <div className="space-y-6">
+      <BackLink to="/app/jobs">Back to applications</BackLink>
+      <div className="max-w-[60ch]">
+        <h1 className={PAGE_TITLE}>{job ? `${job.title}${job.company ? ` at ${job.company}` : ""}` : "Cover letter"}</h1>
+        <p className="mt-2 text-lg text-muted-foreground">Draft a short letter from your resume, edit it, then copy the text or download a PDF that matches your resume.</p>
       </div>
       {letter.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading...</p>
+        <p className="text-muted-foreground">Loading...</p>
       ) : letter.isError || !letter.data ? (
-        <Card className="border-danger-border bg-danger-soft"><CardContent className="py-10 text-center"><p className="font-medium text-danger">This cover letter couldn't be loaded</p><p className="mt-1 text-sm text-danger/80">{errorMessage(letter.error, "Please try again.")}</p><Link to="/app/jobs" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Back to applications</Link></CardContent></Card>
+        <Card className="border-danger-border bg-danger-soft"><CardContent className="py-10 text-center"><p className="font-semibold text-danger">This cover letter couldn't be loaded</p><p className="mt-1 text-danger/80">{errorMessage(letter.error, "Please try again.")}</p><Link to="/app/jobs" className={buttonVariants({ variant: "outline", className: "mt-4" })}>Back to applications</Link></CardContent></Card>
       ) : (
         <CoverLetterEditor jobId={jobId} job={letter.data.job} letter={letter.data.letter} suggestedResumeId={letter.data.suggestedResumeId} />
       )}

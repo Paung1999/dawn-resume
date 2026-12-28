@@ -1,7 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 
 export type ThemePreference = "system" | "light" | "dark";
 type ResolvedTheme = "light" | "dark";
+
+export const themeOptions: Array<{ value: ThemePreference; label: string; icon: LucideIcon }> = [
+  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon }
+];
 
 // Keep in sync with the inline script in index.html, which applies the theme before first paint.
 const STORAGE_KEY = "dawn:theme";

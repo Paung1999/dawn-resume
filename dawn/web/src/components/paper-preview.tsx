@@ -276,7 +276,7 @@ export function PaperPreview({
                   className="preview-page-break-guide pointer-events-none absolute inset-x-0 z-30 border-t-2 border-dashed border-amber-500"
                   style={{ top: `${pageBreak.top}px` }}
                 >
-                  <span className="absolute -top-3 right-1 rounded bg-warning-soft px-1.5 py-0.5 text-[9px] font-semibold leading-none text-warning shadow-sm">Page {pageBreak.page}</span>
+                  <span className="absolute -top-3 right-1 rounded-control bg-warning-soft px-1.5 py-1 text-xs font-semibold leading-none text-warning">Page {pageBreak.page}</span>
                 </div>
               ))}
             </div>

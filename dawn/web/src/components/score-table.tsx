@@ -31,7 +31,7 @@ export function ScoreTable({ analysis, usedAi }: { analysis: Analysis; usedAi: b
               const value = Math.max(0, Math.min(100, breakdown[key] ?? 0));
               return (
                 <tr key={key} className="border-b align-top last:border-b-0">
-                  <th scope="row" className="break-words py-4 pr-4 font-normal"><span className="block text-[1.1875rem] font-semibold leading-snug">{name}</span><span className="mt-0.5 block text-muted-foreground">{detail}</span></th>
+                  <th scope="row" className="break-words py-4 pr-4 font-normal"><span className="block text-lg font-semibold leading-snug">{name}</span><span className="mt-0.5 block text-muted-foreground">{detail}</span></th>
                   <td className="py-5 pr-4">
                     <div className="h-3.5 bg-muted" style={{ width: weighted ? `${(weight / HEAVIEST) * 100}%` : "100%" }}><div className="h-3.5 bg-brand" style={{ width: `${value}%` }} /></div>
                     {weighted && <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">{weight}%</p>}

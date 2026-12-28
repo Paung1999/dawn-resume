@@ -31,7 +31,7 @@ function aiSummaryOf(report: ResumeCheck) {
 function EverythingChecked({ report }: { report: ResumeCheck }) {
   return (
     <section aria-labelledby="checked-heading">
-      <h2 id="checked-heading" className="text-2xl font-semibold leading-tight sm:text-[1.75rem]">Everything dawn checked</h2>
+      <h2 id="checked-heading" className="text-[1.375rem] font-semibold leading-tight">Everything dawn checked</h2>
       <div className="mt-4 border-t border-foreground">
         {REPORT_SECTIONS.map(({ key, title, question }, index) => {
           const section = report[key];

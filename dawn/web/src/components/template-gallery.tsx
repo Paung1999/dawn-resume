@@ -61,7 +61,7 @@ export const TemplateThumbnail = memo(function TemplateThumbnail({ content, layo
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={frameRef} aria-hidden="true" className="template-thumbnail pointer-events-none relative w-full min-w-0 overflow-hidden rounded-lg border border-border bg-white" style={{ aspectRatio: "210 / 297" }}>
+    <div ref={frameRef} aria-hidden="true" className="template-thumbnail pointer-events-none relative w-full min-w-0 overflow-hidden border border-border bg-white" style={{ aspectRatio: "210 / 297" }}>
       <div className="absolute left-0 top-0" style={{ width: A4_WIDTH_PX, transform: `scale(${scale})`, transformOrigin: "top left" }}>
         {/* Sample resumes get a silhouette; the user's own resume keeps whatever photo the page provides. */}
         {isTemplateSample(content)
@@ -93,17 +93,17 @@ export function TemplateBadges({ template }: { template: TemplateDefinition }) {
   if (!template.atsSafe && !template.supportsPhoto) return null;
   return (
     <span className="flex shrink-0 flex-wrap justify-end gap-1">
-      {template.supportsPhoto && <Badge className="border-border bg-surface-muted text-[10px] text-foreground">Photo</Badge>}
-      {template.atsSafe && <Badge className="border-brand-border bg-accent text-[10px] text-accent-foreground">ATS-safe</Badge>}
+      {template.supportsPhoto && <Badge className="border-border bg-surface-muted text-foreground">Photo</Badge>}
+      {template.atsSafe && <Badge className="border-brand-border bg-accent text-accent-foreground">ATS-safe</Badge>}
     </span>
   );
 }
 
 export function TemplateFilterChips({ value, onChange }: { value: TemplateFilter; onChange: (filter: TemplateFilter) => void }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter templates">
+    <div className="flex flex-wrap gap-x-6 border-b border-foreground" role="group" aria-label="Filter templates">
       {templateFilters.map((option) => (
-        <button key={option.key} type="button" aria-pressed={value === option.key} onClick={() => onChange(option.key)} className={cn("rounded-full border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", value === option.key ? "border-ring bg-accent text-accent-foreground" : "border-border text-muted-foreground hover:border-muted-foreground")}>{option.label}</button>
+        <button key={option.key} type="button" aria-pressed={value === option.key} onClick={() => onChange(option.key)} className={cn("h-[2.875rem] border-y-[3px] border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", value === option.key ? "border-b-brand font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>{option.label}</button>
       ))}
     </div>
   );

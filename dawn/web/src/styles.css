@@ -196,10 +196,6 @@
     font-stretch: 106%;
   }
 
-  .eyebrow {
-    @apply text-sm font-semibold text-brand;
-  }
-
   .builder-paper[data-bold-body="true"] .resume-entry > p,
   .builder-paper[data-bold-body="true"] .resume-bullets {
     font-weight: 600 !important;

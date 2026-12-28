@@ -5,6 +5,7 @@ import { ExamplePaper } from "@/components/example-paper";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BackLink, PAGE_TITLE, SECTION_TITLE } from "@/components/page-layout";
 import { exampleFields, exampleLayout, exampleResumes, experienceLabel, findExample, resumeFromExample, startingPageContent, type ExampleField, type ExampleResume } from "@/lib/example-resumes";
 import { api, ApiError } from "@/lib/api";
 import type { BuilderArrivalState } from "@/lib/types";
@@ -12,8 +13,6 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const TITLE = "text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-[2.5rem]";
-const HEADING = "text-[1.375rem] font-semibold leading-tight";
 
 const filters: Array<{ key: ExampleField | "all"; label: string }> = [{ key: "all", label: "All" }, ...exampleFields];
 const cards = exampleResumes.map((example) => ({ example, layout: exampleLayout(example) }));
@@ -34,7 +33,7 @@ export function ExamplesPage() {
 
   return (
     <div>
-      <h1 className={TITLE}>Resume examples</h1>
+      <h1 className={PAGE_TITLE}>Resume examples</h1>
       <p className="mt-2.5 max-w-[60ch] text-pretty text-lg text-muted-foreground">See a finished resume for your kind of work, and why it works. The people and companies are invented.</p>
 
       <div className="mt-7 max-w-[32.5rem] space-y-1.5">
@@ -65,7 +64,7 @@ export function ExamplesPage() {
         </ul>
       ) : (
         <div className="mt-9">
-          <h2 className={HEADING}>No example for that job yet</h2>
+          <h2 className={SECTION_TITLE}>No example for that job yet</h2>
           <p className="mt-1.5 text-muted-foreground">Try a shorter word, or look at a job with similar tasks.</p>
           <Button type="button" variant="outline" className="mt-4 text-base" onClick={showAll}>Show all examples</Button>
         </div>
@@ -73,7 +72,7 @@ export function ExamplesPage() {
 
       <div className="mt-16 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-foreground pt-6">
         <div>
-          <h2 className={HEADING}>Know what you want to write?</h2>
+          <h2 className={SECTION_TITLE}>Know what you want to write?</h2>
           <p className="mt-1 text-muted-foreground">Choose a template and start with a blank resume.</p>
         </div>
         <Link to="/app/resumes/new" className={cn(buttonVariants({ variant: "outline" }), "text-base")}>Choose a template</Link>
@@ -82,18 +81,14 @@ export function ExamplesPage() {
   );
 }
 
-function AllExamplesLink() {
-  return <Link to="/app/examples" className={cn("-my-2.5 inline-block rounded py-2.5 text-muted-foreground underline underline-offset-4 hover:text-foreground", FOCUS)}>All examples</Link>;
-}
-
 export function ExampleDetailPage() {
   const example = findExample(useParams().key);
   usePageTitle(example ? `${example.role} resume example` : "Example not found");
   if (!example) {
     return (
       <div>
-        <AllExamplesLink />
-        <h1 className={cn(TITLE, "mt-4")}>There is no example here</h1>
+        <BackLink to="/app/examples">All examples</BackLink>
+        <h1 className={cn(PAGE_TITLE, "mt-4")}>There is no example here</h1>
         <p className="mt-2 text-muted-foreground">It may have been renamed. Choose another from the list.</p>
       </div>
     );
@@ -124,10 +119,10 @@ function ExampleDetail({ example }: { example: ExampleResume }) {
 
   return (
     <div>
-      <AllExamplesLink />
+      <BackLink to="/app/examples">All examples</BackLink>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
         <div>
-          <h1 className={TITLE}>{example.role} resume example</h1>
+          <h1 className={PAGE_TITLE}>{example.role} resume example</h1>
           <p className="mt-2 max-w-[68ch] text-pretty text-muted-foreground">
             {experienceLabel(example)}. {content.contact.name} and the employers are invented.{content.certifications.length > 0 && " Licenses and the bodies that issue them are real."}
           </p>
@@ -139,7 +134,7 @@ function ExampleDetail({ example }: { example: ExampleResume }) {
       <div className="-mx-5 mt-8 bg-secondary px-5 py-8 sm:-mx-8 sm:px-8 sm:py-12">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-14">
           <div>
-            <h2 className={HEADING}>Why it works</h2>
+            <h2 className={SECTION_TITLE}>Why it works</h2>
             <p className="mb-4 mt-1 text-muted-foreground">Choose a reason to see it on the resume.</p>
             <ul className="border-t border-foreground">
               {notes.map((note, index) => {
@@ -157,7 +152,7 @@ function ExampleDetail({ example }: { example: ExampleResume }) {
             </ul>
 
             <div className="mt-8 border-t border-foreground pt-5">
-              <h2 className={HEADING}>What dawn copies</h2>
+              <h2 className={SECTION_TITLE}>What dawn copies</h2>
               <p className="mt-1.5 max-w-[46ch] text-muted-foreground">Only the sections, skill headings and writing hints. {firstName}’s jobs and results stay here, so nothing untrue ends up in your resume.</p>
               <button type="button" onClick={() => { setView("starting"); if (!window.matchMedia("(min-width: 1024px)").matches) showPaper(); }} className={cn("mt-1 min-h-11 rounded font-semibold text-brand underline underline-offset-4 hover:text-foreground", FOCUS)}>See your starting page</button>
             </div>

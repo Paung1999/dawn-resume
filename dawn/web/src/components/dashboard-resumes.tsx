@@ -30,7 +30,7 @@ function ResumeThumbnail({ resume }: { resume: ResumeSummary }) {
   // Kept apart from the builder's own "builder-resume" cache, which holds the draft being edited.
   const full = useQuery({ queryKey: ["resume-thumbnail", resume.id, resume.updatedAt], queryFn: () => api.getBuilderResume(resume.id), staleTime: Infinity, enabled: near });
   return (
-    <div ref={frameRef} className="w-32 shrink-0 [&_.template-thumbnail]:rounded-none">
+    <div ref={frameRef} className="w-32 shrink-0">
       {full.data
         ? <TemplateThumbnail content={full.data.content} layout={full.data.layout} />
         : <div aria-hidden="true" className={cn("w-full border bg-white", full.isLoading && "animate-pulse")} style={{ aspectRatio: "210 / 297" }} />}

@@ -43,7 +43,7 @@ function JobLines({ resumeId, entry, language, hints, onChange }: { resumeId: st
       {offer && (
         <div className="mt-2.5 bg-secondary px-[1.125rem] py-4" role="group" aria-label="Suggested line">
           <div aria-live="polite">
-            <p className="text-[1.0625rem]">{offer.text}</p>
+            <p>{offer.text}</p>
             <p className="mt-1.5 text-muted-foreground">{offer.rationale} Add it only if it's true for you.</p>
             {bulletNeedsDetails(offer.text) && <p className="mt-1.5 text-warning">It has a placeholder to replace with your own details.</p>}
             {suggest.data?.notice && <p className="mt-1.5 text-muted-foreground">{suggest.data.notice}</p>}
