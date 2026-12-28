@@ -16,6 +16,7 @@ import { hashPassword, verifyPassword } from "../../services/password";
 import { hashToken, issueAccessToken, issueRefreshToken, refreshTokenExpiry } from "../../services/token";
 import { AppError, asyncHandler } from "../../utils/errors";
 import { accountRouter } from "./account";
+import { passwordResetRouter } from "./passwordReset";
 import { clearRefreshCookie, publicPreferences, publicUser, setRefreshCookie } from "./session";
 
 const router = Router();
@@ -206,6 +207,8 @@ router.get("/me", authenticate, asyncHandler(async (req, res) => {
   if (!user || user.deletedAt) throw new AppError(404, "USER_NOT_FOUND", "The user was not found.");
   res.json({ user: { ...publicUser(user), preferences: publicPreferences(user.preferences) } });
 }));
+
+router.use(passwordResetRouter((email) => { void loginAccountRateLimit.resetKey(`account:${email}`); }));
 
 // Account settings live under /v1/auth so they can see this session's refresh cookie.
 router.use(accountRouter);

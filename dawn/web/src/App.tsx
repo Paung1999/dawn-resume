@@ -10,6 +10,7 @@ import { DashboardPage } from "@/pages/dashboard";
 import { ExampleDetailPage, ExamplesPage } from "@/pages/examples";
 import { JobsPage } from "@/pages/jobs";
 import { LandingPage } from "@/pages/landing";
+import { ForgotPasswordPage, ResetPasswordPage } from "@/pages/password-reset";
 import { ResumeCheckReportPage } from "@/pages/resume-check-report";
 import { SettingsPage } from "@/pages/settings";
 import { ResumeBuilderPage } from "@/pages/resume-builder";
@@ -38,6 +39,8 @@ export function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/print/resume/:resumeId" element={<ResumePrintPage />} />
       <Route path="/print/cover-letter/:jobId" element={<CoverLetterPrintPage />} />
       <Route element={<ProtectedRoute />}>

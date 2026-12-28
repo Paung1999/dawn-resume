@@ -24,6 +24,10 @@ const envSchema = z.object({
   AUTH_LEGACY_REFRESH_COMPAT: z.enum(["true", "false"]).default("true").transform((value) => value === "true"),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   WEB_APP_URL: z.string().url().default("http://localhost:5173"),
+  // log prints emails to the console (development only); resend sends them through resend.com.
+  EMAIL_PROVIDER: z.enum(["log", "resend"]).default("log"),
+  RESEND_API_KEY: z.preprocess(blankToUndefined, z.string().optional()),
+  EMAIL_FROM: z.preprocess(blankToUndefined, z.string().optional()),
   // local keeps uploads on this server's disk; supabase keeps them in a private Supabase Storage bucket.
   STORAGE_DRIVER: z.enum(["local", "supabase"]).default("local"),
   UPLOAD_DIR: z.string().default("storage/uploads"),
@@ -60,6 +64,13 @@ const envSchema = z.object({
     for (const key of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const) {
       if (!values[key]) {
         context.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: "is required when STORAGE_DRIVER is supabase" });
+      }
+    }
+  }
+  if (values.EMAIL_PROVIDER === "resend") {
+    for (const key of ["RESEND_API_KEY", "EMAIL_FROM"] as const) {
+      if (!values[key]) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: "is required when EMAIL_PROVIDER is resend" });
       }
     }
   }
