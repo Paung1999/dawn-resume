@@ -229,6 +229,17 @@ describe("uploaded resume import parser", () => {
     expect(content.education[0]).toMatchObject({ degree: "Bachelor of Engineering (Electrical Power)", institution: "Example Technological University" });
   });
 
+  it.each([
+    ["(512) 555-0174", "(512) 555-0174"],
+    ["(+95) 9 123 456 789", "(+95) 9 123 456 789"],
+    ["+1 (512) 555-0174", "+1 (512) 555-0174"],
+    ["(512 555 0174)", "512 555 0174"]
+  ])("reads the phone number in %s", (written, phone) => {
+    const { contact } = parseResumeForBuilder(`Jane Doe\n${written} | jane@example.com | Austin, TX\n\nSUMMARY\nAccountant.`).content;
+
+    expect(contact).toMatchObject({ name: "Jane Doe", phone, email: "jane@example.com" });
+  });
+
   it("does not take a referee's email when the resume already has one at the top", () => {
     const { contact } = parseResumeForBuilder("Jane Doe\njane@example.com\n\nCERTIFICATIONS\nCPA\nReferee: john@example.org").content;
 
