@@ -11,7 +11,11 @@ export function issueRefreshToken(userId: string) {
   return jwt.sign(
     { sub: userId, type: "refresh" },
     env.JWT_REFRESH_SECRET,
-    { expiresIn: (String(env.REFRESH_TOKEN_TTL_DAYS) + "d") as SignOptions["expiresIn"] }
+    {
+      expiresIn: (String(env.REFRESH_TOKEN_TTL_DAYS) + "d") as SignOptions["expiresIn"],
+      // JWT times have one-second resolution, so a random id keeps same-second tokens distinct.
+      jwtid: crypto.randomUUID()
+    }
   );
 }
 

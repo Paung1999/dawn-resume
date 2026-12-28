@@ -3,7 +3,9 @@ import { z } from "zod";
 import { prisma } from "../../db";
 import { authenticate } from "../../middleware/auth";
 import { AppError, asyncHandler } from "../../utils/errors";
+import { linesWithoutResult } from "../../services/resumeChecker/results";
 import { processResumeCheck } from "./service";
+import { snapshotVersion } from "../resumeBuilder/versions";
 import { assertAiDailyQuota, MAX_AI_WORK_ATTEMPTS, recordAiUsage, reserveAiWork } from "../aiWork/limits";
 
 const router = Router();
@@ -19,7 +21,7 @@ async function getOwnedResumeCheck(userId: string, resumeCheckId: string) {
     where: { id: resumeCheckId, userId },
     include: {
       resume: { select: { id: true, name: true, sourceType: true } },
-      resumeVersion: { select: { id: true, versionNumber: true, createdAt: true } },
+      resumeVersion: { select: { id: true, versionNumber: true, createdAt: true, plainText: true } },
       job: true
     }
   });
@@ -34,13 +36,13 @@ router.post("/", asyncHandler(async (req, res) => {
     where: { id: input.resumeId, userId: req.userId!, archivedAt: null }
   });
   if (!resume) throw new AppError(404, "RESUME_NOT_FOUND", "The resume was not found.");
-  if (resume.sourceType !== "IMPORTED") {
-    throw new AppError(400, "RESUME_CHECK_UPLOAD_REQUIRED", "Resume Checker only supports uploaded resumes. Upload the original resume to check it.");
+  if (resume.sourceType === "BUILDER" && !resume.plainText.trim()) {
+    throw new AppError(400, "RESUME_EMPTY", "Add some content to this resume before checking it.");
   }
 
   const version = input.resumeVersionId
     ? await prisma.resumeVersion.findFirst({ where: { id: input.resumeVersionId, resumeId: resume.id } })
-    : await prisma.resumeVersion.findFirst({ where: { resumeId: resume.id }, orderBy: { versionNumber: "desc" } });
+    : await snapshotVersion(resume, "Checked without a job", req.userId!);
   if (!version) throw new AppError(400, "RESUME_VERSION_NOT_FOUND", "The resume has no analyzable version.");
 
   const reservation = reserveAiWork();
@@ -68,7 +70,8 @@ router.get("/", asyncHandler(async (req, res) => {
     orderBy: { createdAt: "desc" },
     take: 50,
     include: {
-      resume: { select: { id: true, name: true, sourceType: true } }
+      resume: { select: { id: true, name: true, sourceType: true } },
+      resumeVersion: { select: { id: true, versionNumber: true, createdAt: true } }
     }
   });
   res.json({ data: resumeChecks });
@@ -76,7 +79,8 @@ router.get("/", asyncHandler(async (req, res) => {
 
 router.get("/:resumeCheckId", asyncHandler(async (req, res) => {
   const resumeCheck = await getOwnedResumeCheck(req.userId!, String(req.params.resumeCheckId));
-  res.json({ resumeCheck });
+  // Worked out here, not saved, so checks made before the report showed them have them too.
+  res.json({ resumeCheck: { ...resumeCheck, linesWithoutResult: resumeCheck.status === "COMPLETED" ? linesWithoutResult(resumeCheck.resumeVersion.plainText) : [] } });
 }));
 
 router.get("/:resumeCheckId/status", asyncHandler(async (req, res) => {

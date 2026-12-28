@@ -51,14 +51,15 @@ The logo is in the app at [web/public/dawn-logo-transparent.png](../../web/publi
 | Version | Use it for | File |
 | --- | --- | --- |
 | Full logo (mark + DAWN) | Banners, covers, headers, website | `web/public/dawn-logo-transparent.png` |
+| Light-background logo (navy letters) | The app header in light mode, and other white or very light backgrounds | `web/public/dawn-logo-light.png` |
 | D mark only | Profile pictures, app icon, small spaces, watermarks | [assets/profile-picture-1080.png](assets/profile-picture-1080.png) |
 
 ### Rules
 
-- **Use on dark backgrounds only.** The DAWN letters are white, so the current logo disappears on white or light colours. Use Night `#0B1220` or Navy `#0F172A` behind it.
+- **Match the logo to the background.** The main logo has white letters, so use it on Night `#0B1220` or Navy `#0F172A`. On white or very light backgrounds, use the version with navy letters. It is the only approved recolour.
 - **Leave space around it.** Keep empty space on every side at least as wide as one speed line is long.
 - **Minimum size:** full logo 120 px wide on screen; D mark 32 px.
-- **Don't** stretch, rotate, recolour, add shadows or outlines, or place it over busy photos.
+- **Don't** stretch, rotate, recolour (beyond the two versions above), add shadows or outlines, or place it over busy photos.
 - **Don't** redraw the wordmark in another font.
 
 ### Writing the name

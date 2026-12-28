@@ -1,7 +1,8 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import pdfParse from "pdf-parse";
 
-const apiUrl = (process.env.E2E_API_URL ?? "http://127.0.0.1:4000").replace(/\/$/, "");
+// Same host name as the web app uses, or the browser would not send it the sign-in cookie.
+const apiUrl = (process.env.E2E_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 const email = process.env.E2E_EMAIL ?? "demo@dawn.local";
 const password = process.env.E2E_PASSWORD ?? "DemoPass123!";
 
@@ -187,7 +188,15 @@ const photoTemplateCases = [
   { key: "portrait", label: "Portrait", showsPhoto: true },
   { key: "horizon", label: "Horizon", showsPhoto: true },
   { key: "studio", label: "Studio", showsPhoto: true },
-  { key: "clarity", label: "Clarity", showsPhoto: false }
+  { key: "clarity", label: "Clarity", showsPhoto: false },
+  { key: "spotlight", label: "Spotlight", showsPhoto: false },
+  { key: "harbor", label: "Harbor", showsPhoto: true },
+  { key: "scholar", label: "Scholar", showsPhoto: false },
+  { key: "engineer", label: "Engineer", showsPhoto: false },
+  { key: "marker", label: "Marker", showsPhoto: false },
+  { key: "broadsheet", label: "Broadsheet", showsPhoto: false },
+  { key: "salon", label: "Salon", showsPhoto: true },
+  { key: "frame", label: "Frame", showsPhoto: true }
 ] as const;
 
 for (const template of photoTemplateCases) {
@@ -242,10 +251,10 @@ test("margin sliders update PDF margins and the preview guide matches exported p
 
   const marginResumeId = await createResume("PDF margin control fixture", "multi-page");
   await page.goto(`/app/resumes/${marginResumeId}/build/finalize`, { waitUntil: "networkidle" });
-  await page.getByRole("tab", { name: "Layout" }).click();
+  await page.getByText("Margins and spacing").click();
 
-  const topBottomSlider = page.getByRole("slider", { name: "Top and bottom" });
-  const leftRightSlider = page.getByRole("slider", { name: "Left and right" });
+  const topBottomSlider = page.getByRole("slider", { name: "Top and bottom margins" });
+  const leftRightSlider = page.getByRole("slider", { name: "Side margins" });
   const setSliderValue = async (slider: typeof topBottomSlider, target: number) => {
     const current = Number(await slider.getAttribute("aria-valuenow"));
     await slider.focus();

@@ -1,27 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { scrollBehavior } from "@/lib/motion";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, Eye, FileText, Loader2, RefreshCw, Save } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { BuilderAdditionalSectionsStage } from "@/components/builder-additional-sections-stage";
-import { accentOptions } from "@/components/template-gallery";
+import { BuilderResumePaper } from "@/components/builder-resume-paper";
 import { DawnLogo } from "@/components/dawn-logo";
-import { FONTS, fontGroups, type FontDef } from "@/lib/font-registry";
 import type { BuilderArrivalState, BuilderContent, BuilderLayout, BuilderResumeIssue } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/use-page-title";
-import { Badge } from "@/components/ui/badge";
+import { PaperPreview } from "@/components/paper-preview";
+import { StageNote, TextButton } from "@/components/builder-stage-layout";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { type StageKey, type FoundationStage, stages, foundationStages, validStage, validateStage, stageComplete, stageHasContent, completionPercent, issueTargetId, fallbackIssueTarget } from "@/components/builder-stage-rules";
+import { type StageKey, stages, validStage, validateStage, fixCount, issueTargetId, startedStepIssues } from "@/components/builder-stage-rules";
 import { HeadingStage } from "@/components/builder-heading-stage";
 import { EducationStage } from "@/components/builder-education-stage";
 import { ExperienceStage } from "@/components/builder-experience-stage";
 import { SkillsStage } from "@/components/builder-skills-stage";
 import { SummaryStage } from "@/components/builder-summary-stage";
 import { FinalizeStage } from "@/components/builder-finalize-stage";
-import { BuilderPreviewDialog } from "@/components/builder-preview-dialog";
 import { ResumePhotoProvider } from "@/components/resume-primitives";
 import { useBuilderPhoto } from "@/lib/resume-photo";
 
@@ -55,7 +52,7 @@ export function ResumeBuilderPage() {
     queryFn: () => api.getBuilderResumeHealth(resumeId!),
     enabled: Boolean(resumeId)
   });
-  // Every preview on the page (stage preview, Finalize, template thumbnails) reads the photo from one provider.
+  // Every preview on the page (step preview, Finish, template thumbnails) reads the photo from one provider.
   const photo = useBuilderPhoto(resumeId);
   const [content, setContent] = useState<BuilderContent | null>(null);
   const [layout, setLayout] = useState<BuilderLayout | null>(null);
@@ -66,10 +63,9 @@ export function ResumeBuilderPage() {
   const [resumeValidationPending, setResumeValidationPending] = useState(stage === "finalize");
   const [resumeValidationError, setResumeValidationError] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ issue: BuilderResumeIssue; token: number } | null>(null);
-  const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
   const [focusedPreviewSection, setFocusedPreviewSection] = useState<Exclude<StageKey, "finalize"> | undefined>();
+  const stepsRef = useRef<HTMLElement>(null);
   const [offline, setOffline] = useState(() => typeof navigator !== "undefined" && !navigator.onLine);
-  const closePreviewDialog = useCallback(() => setPreviewDialogOpen(false), []);
   const hydratedId = useRef("");
   const savedUpdatedAt = useRef("");
   const savePromiseRef = useRef<Promise<unknown> | null>(null);
@@ -127,8 +123,17 @@ export function ResumeBuilderPage() {
 
   useEffect(() => {
     setFocusedPreviewSection(undefined);
-    setPreviewDialogOpen(false);
+    setValidationErrors([]);
+    window.scrollTo(0, 0);
   }, [stage]);
+
+  // On phones the steps scroll sideways, so keep the current one in view.
+  const ready = Boolean(content && layout);
+  useLayoutEffect(() => {
+    const steps = stepsRef.current;
+    const current = steps?.querySelector<HTMLElement>("[aria-current]");
+    if (steps && current) steps.scrollLeft = current.offsetLeft - (steps.clientWidth - current.offsetWidth) / 2;
+  }, [stage, ready]);
 
   const stagePreviewSection = stage === "finalize" ? undefined : stage;
 
@@ -138,7 +143,7 @@ export function ResumeBuilderPage() {
       const target = event.target;
       if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)) return;
       setFocusedPreviewSection(stagePreviewSection);
-      if (window.innerWidth < 1280) return;
+      if (window.innerWidth < 1024) return;
       window.requestAnimationFrame(() => {
         document.getElementById(`builder-preview-section-${stagePreviewSection}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
       });
@@ -213,8 +218,10 @@ export function ResumeBuilderPage() {
     setResumeValidationError(null);
     try {
       const response = await api.validateBuilderResume(resumeId, draft);
-      if (validationRequestRef.current === requestId) setResumeIssues(response.issues);
-      return response.issues;
+      // The server checks the writing; the steps know which fields are still missing.
+      const issues = [...stages.flatMap((item) => startedStepIssues(item.key, draft)), ...response.issues];
+      if (validationRequestRef.current === requestId) setResumeIssues(issues);
+      return issues;
     } catch (error) {
       if (validationRequestRef.current === requestId) setResumeValidationError(error instanceof ApiError ? error.message : "Could not review this resume right now.");
       throw error;
@@ -237,38 +244,30 @@ export function ResumeBuilderPage() {
 
   useEffect(() => {
     const issue = focusRequest?.issue;
-    if (!issue || stage !== issue.location.step || ((issue.location.step === "experience" || issue.location.step === "education" || issue.location.step === "additional") && issue.location.entryId)) return;
+    // Steps with entries that open and close move focus themselves, in useEntryEditing.
+    if (!issue || stage !== issue.location.step || ["education", "experience", "additional"].includes(stage)) return;
     let secondFrame = 0;
     const frame = window.requestAnimationFrame(() => {
       secondFrame = window.requestAnimationFrame(() => {
         const target = document.getElementById(issueTargetId(issue));
-        (target ?? fallbackIssueTarget(issue))?.focus();
-        (target ?? fallbackIssueTarget(issue))?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
       });
     });
     return () => { window.cancelAnimationFrame(frame); window.cancelAnimationFrame(secondFrame); };
   }, [focusRequest, stage]);
 
-  const completion = content ? completionPercent(content) : 0;
   const contentHasUnsavedHealthChanges = Boolean(content && savedContentSnapshot && JSON.stringify(content) !== savedContentSnapshot);
   const healthIsStale = contentHasUnsavedHealthChanges || resumeHealth.data?.reviewState === "stale";
-  const healthStatusLabel = resumeHealth.isError
-    ? "Score unavailable"
-    : healthIsStale
-      ? "Stale · content changed"
-      : resumeHealth.data?.reviewState === "current"
-        ? "Current"
-        : resumeHealth.data?.reviewState === "unavailable"
-          ? "AI review unavailable"
-          : "Not checked yet";
-  const hasResumeErrors = Boolean(resumeIssues?.some((issue) => issue.severity === "error"));
   const stageIndex = stages.findIndex((item) => item.key === stage);
   const nextStage = stages[stageIndex + 1]?.key;
-  const previousStage = stages[Math.max(stageIndex - 1, 0)]?.key;
+  const previousStage = stages[stageIndex - 1]?.key;
 
-  function moveTo(next: StageKey) {
+  const stepPath = (step: StageKey) => `/app/resumes/${resumeId}/build/${step}`;
+
+  function leaveStep() {
+    setFocusRequest(null);
     void saveNow().catch(() => undefined);
-    navigate(`/app/resumes/${resumeId}/build/${next}`);
   }
 
   function finishBuilder() {
@@ -282,8 +281,8 @@ export function ResumeBuilderPage() {
       setValidationErrors(errors);
       return;
     }
-    setValidationErrors([]);
-    moveTo(nextStage);
+    leaveStep();
+    navigate(stepPath(nextStage));
   }
 
   function retrySave() {
@@ -291,73 +290,86 @@ export function ResumeBuilderPage() {
     void saveNow().catch(() => undefined);
   }
 
-  if (resume.isLoading || !content || !layout) return <div className="flex min-h-[560px] items-center justify-center gap-3 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin text-brand" /> Loading your builder...</div>;
-  if (resume.isError) return <div className="mx-auto max-w-xl py-16 text-center"><p className="eyebrow">Resume Builder</p><h1 className="mt-3 text-2xl font-semibold">This builder draft is unavailable.</h1><p className="mt-2 text-sm text-muted-foreground">It may have been archived or you may need to reload the page.</p><Link to="/app/resumes/new" className={cn(buttonVariants(), "mt-6")}>Start another resume</Link></div>;
+  if (resume.isError && !content) return (
+    <div className="mx-auto max-w-[77.5rem] px-5 py-12 sm:px-8">
+      <h1 className="text-[2rem] font-semibold leading-tight">This resume could not be loaded</h1>
+      <p className="mt-1.5 text-muted-foreground">It may have been deleted, or the connection dropped.</p>
+      <div className="mt-5 flex flex-wrap gap-3"><Button type="button" className="text-base" onClick={() => void resume.refetch()}>Try again</Button><Link to="/app" className={cn(buttonVariants({ variant: "outline" }), "text-base")}>Go to Overview</Link></div>
+    </div>
+  );
+  if (!content || !layout) return <p className="px-5 py-12 text-muted-foreground sm:px-8" role="status">Loading your resume...</p>;
 
-  const statusLabel = offline ? "Offline · Retry" : save.isPending ? "Saving..." : save.error ? "Save failed" : "Saved";
-  const highlightSection = focusedPreviewSection ?? (stage === "heading" ? "heading" : foundationStages.includes(stage as FoundationStage) ? stage as FoundationStage : stage === "summary" ? "summary" : stage === "skills" ? "skills" : undefined);
+  const stepFocus = focusRequest?.issue.location.step === stage ? focusRequest : null;
+  const saveFailed = offline || Boolean(save.error);
+  const saveStatus = offline ? "Offline" : save.isPending ? "Saving..." : save.error ? "Not saved" : "Saved";
 
   return (
     <ResumePhotoProvider url={photo.url}>
-    <div className="builder-workspace min-h-screen dark:bg-background">
-      <header className="sticky top-0 z-20 flex flex-col gap-3 glass border-b px-5 py-4 dark:bg-card/95 dark:backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <div className="flex min-w-0 items-center gap-3"><Link to="/app" className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Back to dashboard"><ArrowLeft className="h-4 w-4" /></Link><div className="min-w-0"><p className="truncate text-sm font-semibold">Resume Builder</p><div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className={cn("inline-flex items-center gap-1", (offline || save.error) && "text-danger")}><Save className="h-3 w-3" />{statusLabel}</span><span aria-hidden="true">·</span><span>{hasResumeErrors ? "Needs review" : resumeValidationError ? "Review unavailable" : resumeValidationPending && stage === "finalize" ? "Reviewing content..." : `${completion}% complete`}</span>{(offline || save.error) && <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs text-subtle" onClick={retrySave}><RefreshCw className="h-3 w-3" /> Retry</Button>}</div></div></div>
-        <div className="flex items-center gap-2"><Input aria-label="Internal resume name" value={name} onChange={(event) => setName(event.target.value)} className="h-9 w-full max-w-[240px] bg-card text-xs" autoComplete="off" /><Badge className="hidden border-brand-border bg-accent text-accent-foreground sm:inline-flex">Draft</Badge></div>
-      </header>
-
-      <div className={cn("grid", stage !== "finalize" ? "lg:grid-cols-[250px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)]")}>
-        <aside className="border-b bg-slate-950 px-5 py-7 text-white lg:sticky lg:top-[73px] lg:h-[calc(100vh-73px)] lg:self-start lg:overflow-y-auto lg:border-b-0 lg:px-6">
-          <div className="flex items-center gap-2 text-sm font-semibold"><DawnLogo className="block w-32" /><span>builder</span></div>
-          <div className="mt-8 rounded-xl border border-slate-700 bg-slate-900/70 p-3" aria-live="polite">
-            <div className="flex items-center justify-between gap-2"><p className="text-xs font-medium text-slate-300">Resume health</p><span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", healthIsStale ? "bg-amber-200 text-amber-950" : "bg-slate-700 text-slate-200")}>{healthStatusLabel}</span></div>
-            <div className="mt-2 flex items-baseline gap-2"><span className="text-3xl font-semibold tracking-tight text-white">{resumeHealth.data?.overallScore ?? "—"}</span><span className="text-xs text-slate-400">/ 100</span><Badge className="ml-auto border-teal-300/30 bg-teal-300/10 text-teal-200">{resumeHealth.data?.grade ?? "—"}</Badge></div>
+      {/* The top bar stays on screen, so what is focused must stop below it. */}
+      <div className="[&_:is(input,select,textarea)]:text-base [&_:is(input,select,textarea,button,summary)]:scroll-mt-32">
+        <header className="z-20 border-b bg-card dark:bg-sidebar md:sticky md:top-0">
+          <div className="flex items-center gap-x-6 gap-y-2 px-5 pt-3 sm:px-8">
+            <Link to="/app" aria-label="Back to overview" onClick={leaveStep} className="flex h-11 shrink-0 items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><DawnLogo themed className="block w-24 lg:w-[7.25rem]" /></Link>
+            <input aria-label="Resume name" title="Only you see this name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" className="h-11 min-w-0 max-w-[18rem] flex-1 truncate rounded-control border border-transparent bg-transparent px-2.5 !text-lg font-semibold hover:border-input focus-visible:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <span role="status" className={cn("mr-auto whitespace-nowrap", saveFailed ? "font-semibold text-danger" : "hidden text-muted-foreground sm:inline")}>{saveStatus}</span>
+            {resumeHealth.data && <span className="hidden whitespace-nowrap text-muted-foreground md:inline">Health <strong className="ml-1 text-xl font-semibold tabular-nums text-foreground">{resumeHealth.data.overallScore}</strong></span>}
+            {stage !== "finalize" && <Link to={stepPath("finalize")} onClick={leaveStep} className={cn(buttonVariants({ variant: "outline" }), "hidden whitespace-nowrap text-base md:inline-flex")}>Review and download</Link>}
           </div>
-          <nav aria-label="Resume builder stages" className="mt-8 grid grid-cols-2 gap-2 lg:block lg:space-y-2">
-            {stages.map((item, index) => {
-              const completed = stageComplete(item.key, content);
-              const attention = stageHasContent(item.key, content) && !completed;
+          <nav ref={stepsRef} aria-label="Resume steps" className="relative flex gap-7 overflow-x-auto px-5 [scrollbar-width:none] sm:px-8 [&::-webkit-scrollbar]:hidden">
+            {stages.map((item) => {
               const active = item.key === stage;
-              return <button key={item.key} type="button" onClick={() => moveTo(item.key)} aria-current={active ? "step" : undefined} className={cn("group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition", active ? "bg-white text-slate-950" : "text-slate-300 hover:bg-slate-800 hover:text-white")}><span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs", active ? "border-slate-950 bg-slate-950 text-white" : completed ? "border-teal-300 bg-teal-300 text-slate-950" : attention ? "border-amber-300 text-amber-200" : "border-slate-600 text-slate-300")}>{completed ? <Check className="h-4 w-4" /> : attention ? "!" : index + 1}</span><span className="min-w-0"><span className="block text-sm font-medium">{item.label}</span><span className={cn("mt-0.5 hidden text-[11px] lg:block", active ? "text-slate-500" : "text-slate-500")}>{item.description}</span></span></button>;
+              const fixes = fixCount(item.key, content);
+              return (
+                <Link key={item.key} to={stepPath(item.key)} onClick={leaveStep} aria-current={active ? "step" : undefined} className={cn("flex h-12 shrink-0 items-center gap-2 whitespace-nowrap border-y-[3px] border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", active ? "border-b-brand font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                  {item.label}{fixes > 0 && <span className="text-[0.9375rem] font-semibold text-warning">{fixes} to fix</span>}
+                </Link>
+              );
             })}
           </nav>
-        </aside>
+        </header>
 
-        <div className={cn("min-w-0 dark:bg-background", stage === "finalize" ? "px-3 py-7 sm:px-5 lg:px-7 xl:px-8 2xl:px-10" : "px-5 py-9 sm:px-8 lg:px-10 xl:px-14")}>
-          <div className={cn("mx-auto", stage === "finalize" ? "w-full max-w-[1600px]" : "w-full max-w-5xl")}>
-            {arrival && (
-              <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-brand-border bg-accent p-4 text-sm text-accent-foreground sm:flex-row sm:items-start" role="status">
-                <FileText className="mt-0.5 hidden h-4 w-4 shrink-0 text-brand sm:block" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <p>{arrival.notice}</p>
-                  {checkJob.error && <p className="mt-1 text-danger">{checkJob.error instanceof ApiError ? checkJob.error.message : "Could not start the check."}</p>}
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  {arrival.checkJob && (
-                    <Button type="button" size="sm" disabled={checkJob.isPending} onClick={() => checkJob.mutate(arrival.checkJob!.id)}>
-                      {checkJob.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Starting check...</> : <>Check against {arrival.checkJob.title}</>}
-                    </Button>
-                  )}
-                  <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={dismissArrivalBanner}>Dismiss</Button>
+        {saveFailed && (
+          <div role="alert" className="flex flex-wrap items-center gap-x-5 border-b border-danger-border bg-danger-soft px-5 py-1.5 text-danger sm:px-8">
+            <p>{offline ? "You're offline. Your changes are kept in this browser." : save.error instanceof ApiError ? save.error.message : "Your changes could not be saved. They are kept in this browser."}</p>
+            <TextButton className="text-danger" onClick={retrySave}>Try again</TextButton>
+          </div>
+        )}
+        {arrival && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-panel-line bg-secondary px-5 py-2.5 sm:px-8" role="status">
+            <p className="min-w-0 break-words">{arrival.notice}</p>
+            {arrival.checkJob && <TextButton disabled={checkJob.isPending} onClick={() => checkJob.mutate(arrival.checkJob!.id)}>{checkJob.isPending ? "Starting the check..." : `Check against ${arrival.checkJob.title}`}</TextButton>}
+            <TextButton className="font-normal" onClick={dismissArrivalBanner}>Dismiss</TextButton>
+            {checkJob.error && <p className="basis-full text-danger">{checkJob.error instanceof ApiError ? checkJob.error.message : "Could not start the check."}</p>}
+          </div>
+        )}
+
+        {stage === "finalize" ? (
+          <FinalizeStage resumeId={resumeId!} resumeName={name} content={content} updateContent={setDraftContent} layout={layout} setLayout={setLayout} issues={resumeIssues ?? []} validationPending={resumeValidationPending} validationError={resumeValidationError} health={resumeHealth.data} healthStale={healthIsStale} healthLoading={resumeHealth.isLoading} onValidateNow={validateDraftNow} onFocusIssue={(issue) => { setFocusRequest({ issue, token: Date.now() }); navigate(stepPath(issue.location.step)); }} onSaveNow={saveNow} onFinish={finishBuilder} />
+        ) : (
+          <div className="grid grid-cols-[minmax(0,1fr)] lg:min-h-[calc(100vh-6.75rem)] lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)]">
+            <div className="px-5 pb-12 pt-9 sm:px-8 lg:px-10">
+              <div className="mx-auto max-w-[40rem]">
+                {stage === "heading" && <HeadingStage content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} resumeId={resumeId} templateKey={layout.templateKey} />}
+                {stage === "education" && <EducationStage content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} focusRequest={stepFocus} />}
+                {stage === "experience" && <ExperienceStage resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} focusRequest={stepFocus} />}
+                {stage === "skills" && <SkillsStage resumeId={resumeId!} content={content} updateContent={setDraftContent} />}
+                {stage === "additional" && <BuilderAdditionalSectionsStage content={content} updateContent={setDraftContent} layout={layout} setLayout={setLayout} focusRequest={stepFocus} />}
+                {stage === "summary" && <SummaryStage resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} />}
+                {validationErrors.length > 0 && <div className="mt-7"><StageNote role="alert"><span className="font-semibold">Before you go on:</span> {[...new Set(validationErrors)].join(" ")}</StageNote></div>}
+                <div className="mt-7 flex justify-between gap-4">
+                  {previousStage ? <Link to={stepPath(previousStage)} onClick={leaveStep} className={cn(buttonVariants({ variant: "outline" }), "text-base")}>Back</Link> : <span />}
+                  <Button type="button" className="text-base" onClick={goNext}>Next: {stages[stageIndex + 1]?.label}</Button>
                 </div>
               </div>
-            )}
-            {stage !== "finalize" && <div className="mb-6 flex flex-wrap items-center justify-between gap-3 glass rounded-2xl border px-4 py-3"><div><p className="text-sm font-semibold text-foreground">Quick style</p><p className="text-xs text-muted-foreground">Adjust the resume typography and accent as you build.</p></div><div className="flex flex-wrap items-center gap-2"><select aria-label="Resume font" value={layout.typographyKey} onChange={(event) => setLayout({ ...layout, typographyKey: event.target.value as BuilderLayout["typographyKey"] })} className="h-9 rounded-lg border border-input bg-card px-3 text-sm">{fontGroups.map((group) => <optgroup key={group} label={group}>{FONTS.filter((font) => font.group === group).map((font: FontDef) => <option key={font.key} value={font.key}>{font.note ? `${font.label} (${font.note})` : font.label}</option>)}</optgroup>)}</select><div className="flex items-center gap-1 rounded-lg border border-border bg-card p-1" aria-label="Resume accent color">{accentOptions.map((option) => <button key={option.key} type="button" title={option.name} aria-label={`Set ${option.name} accent`} aria-pressed={layout.accentColor === option.key} onClick={() => setLayout({ ...layout, accentColor: option.key })} className={cn("h-6 w-6 rounded-full", option.swatch, layout.accentColor === option.key && "ring-2 ring-offset-2 ring-foreground")} />)}</div><Button type="button" size="sm" variant={layout.boldBody ? "default" : "outline"} aria-pressed={layout.boldBody} onClick={() => setLayout({ ...layout, boldBody: !layout.boldBody })} className="font-bold">B</Button><Button type="button" variant="outline" onClick={() => setPreviewDialogOpen(true)}><Eye className="h-4 w-4" />Show preview</Button></div></div>}
-            {stage === "heading" && <HeadingStage content={content} updateContent={setDraftContent} errors={validationErrors} language={layout.spellcheckLanguage} resumeId={resumeId} templateKey={layout.templateKey} />}
-            {stage === "education" && <EducationStage content={content} updateContent={setDraftContent} errors={validationErrors} language={layout.spellcheckLanguage} focusRequest={focusRequest?.issue.location.step === "education" ? focusRequest : null} />}
-            {stage === "experience" && <ExperienceStage resumeId={resumeId!} content={content} updateContent={setDraftContent} errors={validationErrors} language={layout.spellcheckLanguage} focusRequest={focusRequest?.issue.location.step === "experience" ? focusRequest : null} />}
-            {stage === "skills" && <SkillsStage resumeId={resumeId!} content={content} updateContent={setDraftContent} errors={validationErrors} />}
-            {stage === "additional" && <BuilderAdditionalSectionsStage content={content} updateContent={setDraftContent} errors={validationErrors} layout={layout} setLayout={setLayout} focusRequest={focusRequest?.issue.location.step === "additional" ? focusRequest : null} />}
-            {stage === "summary" && <SummaryStage resumeId={resumeId!} content={content} updateContent={setDraftContent} errors={validationErrors} language={layout.spellcheckLanguage} />}
-            {stage === "finalize" && <FinalizeStage resumeId={resumeId!} resumeName={name} content={content} updateContent={setDraftContent} layout={layout} setLayout={setLayout} issues={resumeIssues ?? []} validationPending={resumeValidationPending} validationError={resumeValidationError} health={resumeHealth.data} healthStale={healthIsStale} healthLoading={resumeHealth.isLoading} onValidateNow={validateDraftNow} onFocusIssue={(issue) => { setFocusRequest({ issue, token: Date.now() }); navigate(`/app/resumes/${resumeId}/build/${issue.location.step}`); }} onSaveNow={saveNow} onFinish={finishBuilder} />}
-            <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t pt-5"><Button variant="ghost" onClick={() => previousStage && moveTo(previousStage)} disabled={stageIndex === 0}><ArrowLeft className="h-4 w-4" /> Back</Button><div className="flex flex-wrap justify-end gap-3">{stageIndex < stages.length - 1 ? <Button size="lg" onClick={goNext}>Next: {stages[stageIndex + 1]?.label} <ArrowRight className="h-4 w-4" /></Button> : <Button size="lg" onClick={() => void saveNow().catch(() => undefined)} disabled={save.isPending}><Save className="h-4 w-4" /> {save.isPending ? "Saving..." : "Save draft"}</Button>}</div></div>
-            {validationErrors.length > 0 && <p className="mt-3 text-right text-xs text-danger" role="alert">Complete the highlighted details before continuing.</p>}
-            {save.error && <p className="mt-2 text-right text-xs text-danger">{save.error instanceof ApiError ? save.error.message : "Your edits are kept locally. Retry when the connection is ready."}</p>}
+            </div>
+            <section aria-label="Resume preview" className="bg-canvas">
+              <div className="mx-auto max-w-[48rem] lg:sticky lg:top-[6.75rem] lg:max-h-[calc(100vh-6.75rem)] lg:overflow-y-auto">
+                <PaperPreview pageMargin={layout.pageMargin}><BuilderResumePaper content={content} layout={layout} highlightSection={focusedPreviewSection} /></PaperPreview>
+              </div>
+            </section>
           </div>
-        </div>
-
-        {stage !== "finalize" && previewDialogOpen && <BuilderPreviewDialog content={content} layout={layout} highlightSection={highlightSection} onClose={closePreviewDialog} />}
+        )}
       </div>
-    </div>
     </ResumePhotoProvider>
   );
 }

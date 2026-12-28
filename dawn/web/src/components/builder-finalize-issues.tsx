@@ -1,42 +1,45 @@
-import { issueStepTitles } from "@/components/builder-finalize-helpers";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import { stepTitle } from "@/components/builder-finalize-helpers";
+import { TextButton } from "@/components/builder-stage-layout";
 import type { BuilderContent, BuilderResumeIssue } from "@/lib/types";
-import { cn } from "@/lib/utils";
+
+const FIRST_COUNT = 3;
+const inWords = (count: number) => ["No", "One", "Two", "Three", "Four", "Five"][count] ?? String(count);
 
 type BuilderFinalizeIssuesProps = {
   issues: BuilderResumeIssue[];
-  issueErrorCount: number;
   validationPending: boolean;
   validationError: string | null;
+  pageCount: number;
   content: BuilderContent;
   onValidateNow: (content: BuilderContent) => Promise<BuilderResumeIssue[]>;
   onFocusIssue: (issue: BuilderResumeIssue) => void;
 };
 
-export function BuilderFinalizeIssues({ issues, issueErrorCount, validationPending, validationError, content, onValidateNow, onFocusIssue }: BuilderFinalizeIssuesProps) {
-  const issueGroups = (Object.keys(issueStepTitles) as Array<keyof typeof issueStepTitles>).map((step) => ({
-    step,
-    title: issueStepTitles[step],
-    issues: issues.filter((issue) => issue.location.step === step)
-  })).filter((group) => group.issues.length > 0);
-
+/** How long the resume is, and what to fix or look at before downloading. */
+export function BuilderFinalizeIssues({ issues, validationPending, validationError, pageCount, content, onValidateNow, onFocusIssue }: BuilderFinalizeIssuesProps) {
+  const [showAll, setShowAll] = useState(false);
+  const errors = issues.filter((issue) => issue.severity === "error");
+  const ordered = [...errors, ...issues.filter((issue) => issue.severity !== "error")];
+  const status = validationPending ? "Checking it now..."
+    : validationError ? "It could not be checked."
+      : errors.length ? `${inWords(errors.length)} ${errors.length === 1 ? "thing" : "things"} to fix.`
+        : issues.length ? "Ready to download, with something to look at." : "Ready to download.";
   return (
-    <Card className={cn("mb-6 border", issueErrorCount ? "border-danger-border bg-danger-soft/40" : "border-border")}>
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><CardTitle className="text-base">Issues</CardTitle><CardDescription>{validationPending ? "Checking the current draft…" : validationError ? "The draft could not be reviewed. Retry before exporting." : issueErrorCount ? `${issueErrorCount} issues need attention before export.` : issues.length ? "Warnings are shown for review; they do not block export." : "No content issues found."}</CardDescription></div>
-          <Badge className={cn("border", validationPending ? "border-border bg-card text-muted-foreground" : validationError ? "border-danger-border bg-danger-soft text-danger" : issueErrorCount ? "border-danger-border bg-danger-soft text-danger" : "border-brand-border bg-accent text-accent-foreground")}>{validationPending ? "Checking…" : validationError ? "Review unavailable" : issueErrorCount ? `${issueErrorCount} issues to fix` : "Ready to export"}</Badge>
-        </div>
-      </CardHeader>
-      {validationError && <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-0"><p className="rounded-xl border border-warning-border bg-warning-soft p-3 text-sm text-warning" role="alert">{validationError}</p><Button type="button" variant="outline" disabled={validationPending} onClick={() => { void onValidateNow(content).catch(() => undefined); }}>Retry content review</Button></CardContent>}
-      {issueGroups.length > 0 && <CardContent className="grid gap-5 pt-0 md:grid-cols-2">
-        {issueGroups.map((group) => <section key={group.step} aria-labelledby={`resume-issues-${group.step}`} className="space-y-2">
-          <h3 id={`resume-issues-${group.step}`} className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{group.title}</h3>
-          <ul className="space-y-2">{group.issues.map((issue) => <li key={issue.id}><button type="button" onClick={() => onFocusIssue(issue)} className="flex w-full items-start gap-2 rounded-lg border border-border bg-card p-3 text-left text-sm leading-5 text-subtle hover:border-ring hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Badge className={cn("mt-0.5 shrink-0 border", issue.severity === "error" ? "border-danger-border bg-danger-soft text-danger" : "border-warning-border bg-warning-soft text-warning")}>{issue.severity}</Badge><span className="flex-1">{issue.message}<span className="mt-1 block text-xs font-medium text-accent-foreground">Go to {group.title.toLowerCase()} field</span></span></button></li>)}</ul>
-        </section>)}
-      </CardContent>}
-    </Card>
+    <>
+      <p className="mt-1.5 text-muted-foreground" role="status">About {inWords(pageCount).toLowerCase()} {pageCount === 1 ? "page" : "pages"}. {status}</p>
+      {validationError && <><p className="mt-1 text-danger" role="alert">{validationError}</p><TextButton disabled={validationPending} onClick={() => { void onValidateNow(content).catch(() => undefined); }}>Check again</TextButton></>}
+      {ordered.length > 0 && (
+        <ul className="mt-3 border-t border-foreground">
+          {(showAll ? ordered : ordered.slice(0, FIRST_COUNT)).map((issue) => (
+            <li key={issue.id} className="border-b border-border pt-2.5">
+              <p className="break-words"><span className={issue.severity === "error" ? "font-semibold text-warning" : "font-semibold"}>{issue.severity === "error" ? "Fix: " : "Look at: "}</span>{issue.message}</p>
+              <TextButton onClick={() => onFocusIssue(issue)}>Go to {stepTitle(issue.location.step)}</TextButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ordered.length > FIRST_COUNT && <TextButton aria-expanded={showAll} onClick={() => setShowAll((shown) => !shown)}>{showAll ? "Show fewer" : `Show all ${ordered.length}`}</TextButton>}
+    </>
   );
 }

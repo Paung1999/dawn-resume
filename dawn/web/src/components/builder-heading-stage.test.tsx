@@ -21,7 +21,7 @@ const empty: BuilderContent = {
 /** Holds the content in state, the way the Builder page does. */
 function Stage({ initial = empty }: { initial?: BuilderContent }) {
   const [content, setContent] = useState(initial);
-  return <HeadingStage content={content} updateContent={(updater) => setContent(updater)} errors={[]} language="en-US" />;
+  return <HeadingStage content={content} updateContent={(updater) => setContent(updater)} language="en-US" />;
 }
 
 /** A text field by its accessible name, which leaves out the hidden "*" on required labels. */

@@ -184,6 +184,10 @@ export type BuilderPreviewSection = {
     id: string;
     title?: string;
     subtitle?: string;
+    /** Parts of the subtitle for jobs and education, for templates that place them separately. */
+    org?: string;
+    place?: string;
+    field?: string;
     meta?: string;
     details?: string;
     bullets?: string[];
@@ -421,6 +425,20 @@ export type ScoreBreakdown = {
   jobCoverage: number;
 };
 
+/** One line of the job post, and the resume lines that support it. */
+export type ProofRequirement = {
+  text: string;
+  importance: "required" | "general" | "preferred";
+  status: "found" | "partly" | "missing" | "unclear";
+  /** `places` are positions in MatchProof.places; empty means the term was not found. */
+  terms: Array<{ term: string; isSkill: boolean; places: number[] }>;
+};
+
+/** One resume line, as a character range in the checked version's plainText. */
+export type ProofPlace = { start: number; end: number; section: string | null; hasNumber: boolean };
+
+export type MatchProof = { version: 1; requirements: ProofRequirement[]; places: ProofPlace[] };
+
 export type Analysis = {
   id: string;
   userId: string;
@@ -435,6 +453,8 @@ export type Analysis = {
   recommendationsJson?: Recommendation[] | null;
   scoringVersion: string;
   aiMetadataJson?: Record<string, unknown> | null;
+  /** Only in the single-analysis endpoint. Null for checks made before proof was saved. */
+  proofJson?: MatchProof | null;
   startedAt?: string | null;
   completedAt?: string | null;
   errorCode?: string | null;
@@ -442,7 +462,7 @@ export type Analysis = {
   updatedAt: string;
   /** Included by the list and single-analysis endpoints. */
   resume?: { name: string; sourceType: "BUILDER" | "IMPORTED" };
-  resumeVersion?: { versionNumber: number; label?: string | null; contentJson?: unknown; layoutJson?: unknown };
+  resumeVersion?: { versionNumber: number; label?: string | null; contentJson?: unknown; layoutJson?: unknown; plainText?: string };
   jobDescription?: { title: string; company?: string | null };
 };
 
@@ -508,7 +528,9 @@ export type ResumeCheck = {
   createdAt: string;
   updatedAt: string;
   resume?: Pick<ResumeSummary, "id" | "name" | "sourceType">;
-  resumeVersion?: Pick<ResumeVersion, "id" | "versionNumber" | "createdAt"> | null;
+  resumeVersion?: (Pick<ResumeVersion, "id" | "versionNumber" | "createdAt"> & { plainText?: string }) | null;
+  /** Character ranges in the checked version's plainText. Only in the single-check endpoint. */
+  linesWithoutResult?: Array<{ start: number; end: number }>;
 };
 
 export type BuilderResumeHealth = {

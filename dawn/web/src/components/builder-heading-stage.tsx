@@ -1,41 +1,74 @@
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { X } from "lucide-react";
 import type { BuilderContent, BuilderLayout } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { isPopulated, emailError, phoneError, urlError } from "@/components/builder-stage-rules";
-import { Field, StageIntro } from "@/components/builder-stage-layout";
+import { Field, FieldGrid, StageIntro, StageSection, type UpdateContent } from "@/components/builder-stage-layout";
 import { BuilderPhotoCard } from "@/components/builder-photo-card";
 
-/** `resumeId` and `templateKey` turn on the profile photo card; without them (as in isolated tests) it is left out. */
-export function HeadingStage({ content, updateContent, errors, language, resumeId, templateKey }: { content: BuilderContent; updateContent: (updater: (current: BuilderContent) => BuilderContent) => void; errors: string[]; language: BuilderLayout["spellcheckLanguage"]; resumeId?: string; templateKey?: string }) {
-  const updateContact = (field: "name" | "headline" | "country" | "city" | "postcode" | "phone" | "email", value: string) => updateContent((current) => ({ ...current, contact: { ...current.contact, [field]: value } }));
-  const nameError = !isPopulated(content.contact.name) ? "Full name is required." : undefined;
-  const headlineError = !isPopulated(content.contact.headline) ? "Professional headline is required." : undefined;
-  const countryValue = content.contact.country ?? content.contact.location ?? "";
-  const countryError = !isPopulated(countryValue) ? "Country or region is required." : undefined;
-  const emailFieldError = emailError(content.contact.email, true);
-  const phoneFieldError = phoneError(content.contact.phone, true);
-  const [linkLabel, setLinkLabel] = useState("");
-  const [linkUrl, setLinkUrl] = useState("");
+type ContactLink = { label: string; url: string };
+const LINK_ROW = "grid gap-4 border-b border-border py-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]";
+
+/** `resumeId` and `templateKey` turn on the profile photo; without them (as in isolated tests) it is left out. */
+export function HeadingStage({ content, updateContent, language, resumeId, templateKey }: { content: BuilderContent; updateContent: UpdateContent; language: BuilderLayout["spellcheckLanguage"]; resumeId?: string; templateKey?: string }) {
+  const { contact } = content;
+  const updateContact = (patch: Partial<BuilderContent["contact"]>) => updateContent((current) => ({ ...current, contact: { ...current.contact, ...patch } }));
+  const updateLinks = (change: (links: ContactLink[]) => ContactLink[]) => updateContent((current) => ({ ...current, contact: { ...current.contact, links: change(current.contact.links ?? []) } }));
+  const nameError = !isPopulated(contact.name) ? "Full name is required." : undefined;
+  const headlineError = !isPopulated(contact.headline) ? "Professional headline is required." : undefined;
+  const country = contact.country ?? contact.location ?? "";
+  const countryError = !isPopulated(country) ? "Country or region is required." : undefined;
+  const emailFieldError = emailError(contact.email, true);
+  const phoneFieldError = phoneError(contact.phone, true);
+  const [newLink, setNewLink] = useState<ContactLink>({ label: "", url: "" });
   const [linkError, setLinkError] = useState<string | undefined>();
+  const editNewLink = (patch: Partial<ContactLink>) => { setNewLink((current) => ({ ...current, ...patch })); setLinkError(undefined); };
 
   const addLink = () => {
-    const label = linkLabel.trim();
-    const url = linkUrl.trim();
-    const error = !label ? "Add a label for the link." : urlError(url, true);
+    const link = { label: newLink.label.trim(), url: newLink.url.trim() };
+    const error = !link.label ? "Add a label for the link." : urlError(link.url, true);
     if (error) {
       setLinkError(error);
       return;
     }
-    updateContent((current) => ({ ...current, contact: { ...current.contact, links: [...(current.contact.links ?? []), { label, url }] } }));
-    setLinkLabel("");
-    setLinkUrl("");
-    setLinkError(undefined);
+    updateLinks((links) => [...links, link]);
+    editNewLink({ label: "", url: "" });
   };
 
-  return <StageIntro eyebrow="Step 1 of 7" title="How should employers reach you?" description="Add the contact details and professional context you want at the top of your resume." tip="Use a professional email address and a headline that accurately describes the work you want next." errors={errors}><div className="space-y-7"><Card><CardHeader><CardTitle className="text-base">Contact details</CardTitle><CardDescription>Fields marked with an asterisk are required to continue.</CardDescription></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2"><Field id="builder-name-field" label="Full name" required valid={!nameError} error={nameError}><Input id="builder-name-field" value={content.contact.name} onChange={(event) => updateContact("name", event.target.value)} placeholder="Your full name" autoComplete="name" aria-invalid={Boolean(nameError)} /></Field><Field id="builder-headline" label="Professional headline" required error={headlineError} valid={!headlineError}><Input id="builder-headline" value={content.contact.headline ?? ""} onChange={(event) => updateContact("headline", event.target.value)} placeholder="Product designer" aria-invalid={Boolean(headlineError)} spellCheck lang={language} /></Field><Field id="builder-country" label="Country or region" required error={countryError} valid={!countryError}><Input id="builder-country" value={countryValue} onChange={(event) => updateContact("country", event.target.value)} placeholder="Country or region" autoComplete="country-name" aria-invalid={Boolean(countryError)} /></Field><Field id="builder-city" label="City"><Input id="builder-city" value={content.contact.city ?? ""} onChange={(event) => updateContact("city", event.target.value)} placeholder="City" autoComplete="address-level2" /></Field><Field id="builder-postcode" label="Postcode" hint="Optional — leave this blank if it is not useful in your region."><Input id="builder-postcode" value={content.contact.postcode ?? ""} onChange={(event) => updateContact("postcode", event.target.value)} placeholder="Postcode" autoComplete="postal-code" /></Field><Field id="builder-phone" label="Phone" required error={phoneFieldError} valid={!phoneFieldError}><Input id="builder-phone" type="tel" value={content.contact.phone ?? ""} onChange={(event) => updateContact("phone", event.target.value)} placeholder="+1 555 0100" autoComplete="tel" aria-invalid={Boolean(phoneFieldError)} /></Field><Field id="builder-email" label="Email address" required error={emailFieldError} valid={!emailFieldError}><Input id="builder-email" type="email" value={content.contact.email ?? ""} onChange={(event) => updateContact("email", event.target.value)} placeholder="you@example.com" autoComplete="email" aria-invalid={Boolean(emailFieldError)} /></Field></CardContent></Card>
+  return (
+    <StageIntro title="Heading" description="Who you are and how to reach you. This goes at the top of the page.">
+      <div className="border-y border-b-border border-t-foreground py-[1.375rem]">
+        <FieldGrid>
+          <Field id="builder-name-field" label="Full name" required error={nameError}><Input id="builder-name-field" value={contact.name} onChange={(event) => updateContact({ name: event.target.value })} autoComplete="name" aria-invalid={Boolean(nameError)} /></Field>
+          <Field id="builder-headline" label="Professional headline" required error={headlineError}><Input id="builder-headline" value={contact.headline ?? ""} onChange={(event) => updateContact({ headline: event.target.value })} placeholder="Product designer" aria-invalid={Boolean(headlineError)} spellCheck lang={language} /></Field>
+          <Field id="builder-email" label="Email address" required error={emailFieldError}><Input id="builder-email" type="email" value={contact.email ?? ""} onChange={(event) => updateContact({ email: event.target.value })} placeholder="you@example.com" autoComplete="email" aria-invalid={Boolean(emailFieldError)} /></Field>
+          <Field id="builder-phone" label="Phone" required error={phoneFieldError}><Input id="builder-phone" type="tel" value={contact.phone ?? ""} onChange={(event) => updateContact({ phone: event.target.value })} placeholder="+1 555 0100" autoComplete="tel" aria-invalid={Boolean(phoneFieldError)} /></Field>
+          <Field id="builder-country" label="Country or region" required error={countryError}><Input id="builder-country" value={country} onChange={(event) => updateContact({ country: event.target.value })} autoComplete="country-name" aria-invalid={Boolean(countryError)} /></Field>
+          <Field id="builder-city" label="City"><Input id="builder-city" value={contact.city ?? ""} onChange={(event) => updateContact({ city: event.target.value })} autoComplete="address-level2" /></Field>
+          <Field id="builder-postcode" label="Postcode"><Input id="builder-postcode" value={contact.postcode ?? ""} onChange={(event) => updateContact({ postcode: event.target.value })} autoComplete="postal-code" /></Field>
+        </FieldGrid>
+      </div>
 
-      <Card><CardHeader><CardTitle className="text-base">Links</CardTitle><CardDescription>Optional — add a portfolio, LinkedIn profile, or another professional link.</CardDescription></CardHeader><CardContent className="space-y-4">{(content.contact.links ?? []).map((link, index) => { const error = urlError(link.url); return <div key={`${link.label}-${index}`} className="rounded-xl border border-border p-4"><div className="grid gap-4 sm:grid-cols-[0.8fr_1.2fr_auto]"><Field id={`builder-link-label-${index}`} label="Label"><Input id={`builder-link-label-${index}`} value={link.label} onChange={(event) => updateContent((current) => ({ ...current, contact: { ...current.contact, links: current.contact.links?.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item) } }))} placeholder="LinkedIn" /></Field><Field id={`builder-link-url-${index}`} label="URL" error={error} valid={!error}><Input id={`builder-link-url-${index}`} type="url" value={link.url} onChange={(event) => updateContent((current) => ({ ...current, contact: { ...current.contact, links: current.contact.links?.map((item, itemIndex) => itemIndex === index ? { ...item, url: event.target.value } : item) } }))} placeholder="https://linkedin.com/in/you" aria-invalid={Boolean(error)} /></Field><Button type="button" size="icon" variant="ghost" className="mt-7" aria-label={`Remove ${link.label || `link ${index + 1}`}`} onClick={() => updateContent((current) => ({ ...current, contact: { ...current.contact, links: current.contact.links?.filter((_, itemIndex) => itemIndex !== index) } }))}><Trash2 className="h-4 w-4 text-danger" /></Button></div></div>; })}<div className="grid gap-4 rounded-xl border border-dashed border-input p-4 sm:grid-cols-[0.8fr_1.2fr_auto]"><Field id="builder-new-link-label" label="Label"><Input id="builder-new-link-label" value={linkLabel} onChange={(event) => { setLinkLabel(event.target.value); setLinkError(undefined); }} placeholder="Portfolio" /></Field><Field id="builder-new-link-url" label="URL" error={linkError}><Input id="builder-new-link-url" type="url" value={linkUrl} onChange={(event) => { setLinkUrl(event.target.value); setLinkError(undefined); }} placeholder="https://example.com" /></Field><Button type="button" variant="outline" className="mt-7" onClick={addLink}><Plus className="h-4 w-4" /> Add link</Button></div></CardContent></Card>{resumeId && templateKey && <BuilderPhotoCard resumeId={resumeId} templateKey={templateKey} />}</div></StageIntro>;
+      <StageSection title="Links" description="Your LinkedIn profile, portfolio or code, if you have one.">
+        {(contact.links ?? []).map((link, index) => {
+          const error = urlError(link.url, true);
+          const edit = (patch: Partial<ContactLink>) => updateLinks((links) => links.map((item, position) => position === index ? { ...item, ...patch } : item));
+          return (
+            <div key={index} className={LINK_ROW}>
+              <Field id={`builder-link-label-${index}`} label="Label"><Input id={`builder-link-label-${index}`} value={link.label} onChange={(event) => edit({ label: event.target.value })} /></Field>
+              <Field id={`builder-link-url-${index}`} label="URL" error={error}><Input id={`builder-link-url-${index}`} type="url" value={link.url} onChange={(event) => edit({ url: event.target.value })} aria-invalid={Boolean(error)} /></Field>
+              <Button type="button" size="icon" variant="ghost" className="h-11 w-11 text-muted-foreground sm:mt-[1.6875rem]" aria-label={`Remove ${link.label || `link ${index + 1}`}`} onClick={() => { updateLinks((links) => links.filter((_, position) => position !== index)); document.getElementById("builder-new-link-label")?.focus(); }}><X className="h-5 w-5" /></Button>
+            </div>
+          );
+        })}
+        <div className={LINK_ROW}>
+          <Field id="builder-new-link-label" label="Label"><Input id="builder-new-link-label" value={newLink.label} onChange={(event) => editNewLink({ label: event.target.value })} placeholder="LinkedIn" /></Field>
+          <Field id="builder-new-link-url" label="URL" error={linkError}><Input id="builder-new-link-url" type="url" value={newLink.url} onChange={(event) => editNewLink({ url: event.target.value })} placeholder="https://linkedin.com/in/you" /></Field>
+          <Button type="button" variant="outline" className="justify-self-start text-base sm:mt-[1.6875rem]" onClick={addLink}>Add link</Button>
+        </div>
+      </StageSection>
+      {resumeId && templateKey && <BuilderPhotoCard resumeId={resumeId} templateKey={templateKey} />}
+    </StageIntro>
+  );
 }

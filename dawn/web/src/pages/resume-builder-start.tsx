@@ -131,7 +131,7 @@ export function ResumeBuilderStartPage() {
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-5 pt-6 sm:px-8 lg:px-12 lg:pt-8">
+    <div className="pb-px">
       <Link to="/app" className="-ml-2 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to overview
       </Link>
@@ -164,11 +164,11 @@ export function ResumeBuilderStartPage() {
       </div>
 
       <form
-        className="sticky bottom-4 z-20 mb-6 mt-8 flex items-center gap-3 rounded-2xl glass-strong border p-3 dark:bg-card/95 dark:shadow-xl dark:shadow-slate-900/10 dark:backdrop-blur sm:items-end sm:gap-4 sm:p-5"
+        className="sticky bottom-4 z-20 mb-6 mt-8 flex items-center gap-3 rounded-panel border bg-card p-3 sm:items-end sm:gap-4 sm:p-5"
         onSubmit={(event) => { event.preventDefault(); create.mutate(); }}
       >
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Selected</p>
+          <p className="text-sm font-medium text-muted-foreground">Selected</p>
           <p className="mt-1 truncate text-base font-semibold text-foreground" aria-live="polite">{selected.name}{selectedAccent ? ` · ${selectedAccent.name}` : ""}</p>
           {create.error && <p className="mt-1 text-sm text-danger">{create.error instanceof ApiError ? create.error.message : "Could not start the builder."}</p>}
         </div>

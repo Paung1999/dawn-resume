@@ -35,29 +35,31 @@ The editor lives at `/app/resumes/:resumeId/build/:stage` and has seven steps:
 | 2. Education | `education` | Degree or qualification, institution, field of study, location, dates, and coursework, honors, or description |
 | 3. Experience | `experience` | Job title, employer, location, employment type, dates or "I currently work here", and achievement bullets |
 | 4. Skills | `skills` | Skill groups, each with a category and comma-separated items |
-| 5. Additional sections | `additional` | Projects, certifications, awards, languages, and up to three custom sections |
+| 5. More sections | `additional` | Projects, certifications, awards, languages, and up to three custom sections |
 | 6. Summary | `summary` | A short professional summary |
-| 7. Finalize | `finalize` | Design, preview, health review, spellcheck, export, versions, and job checks |
+| 7. Finish | `finalize` | Design, preview, health review, spellcheck, export, versions, and job checks |
 
-The sidebar stepper shows the active step, completed steps, and steps that need attention, with a completion percentage based on filled, useful fields. The percentage is not an ATS score. Heading, Education, and Experience are the foundation steps: **Next** explains what is missing instead of erasing anything.
+The steps are links along the top of the page, in any order, with the resume name, save status, and health score above them. A step the user has started shows how many things are left, such as "2 to fix". Steps with nothing in them are not flagged. **Next** saves and moves on, or lists what is missing on the current step instead of erasing anything.
 
-Repeatable entries (education, experience, skill groups, projects, certifications, awards, languages, custom entries, and bullets) can be added, edited, deleted, and moved with up and down buttons. An entry that is incomplete shows an app-level warning such as "Add the job title." that never appears in the document. An empty entry, and a section with no content, are left out of the resume.
+The form is on the left and a live preview of the resume on the right. On phones the preview is below the form.
+
+Repeatable entries (education, experience, projects, certifications, awards, and custom entries) are rows with **Edit**. One is open at a time, with **Done**, **Move up**, **Move down**, and **Delete**. Skill groups, languages, and bullets are edited in place. An entry that is incomplete shows an app-level warning such as "Add the job title." that never appears in the document. An empty entry, and a section with no content, are left out of the resume.
 
 ### 3.1 Profile photo
 
-The Heading step has an optional **Profile photo** card. The browser crops the chosen JPEG, PNG, or WebP to a square (a little above center, where faces usually are) and re-encodes it as a JPEG of at most 512 px, which also drops metadata such as GPS position. Only that JPEG is uploaded. The card lists the templates that show a photo, warns when the current template doesn't, and notes that photos are usual in much of Europe, Asia, and the Middle East but usually left off in the US, UK, Canada, and Australia.
+The Heading step has an optional **Profile photo** section. The browser crops the chosen JPEG, PNG, or WebP to a square (a little above center, where faces usually are) and re-encodes it as a JPEG of at most 512 px, which also drops metadata such as GPS position. Only that JPEG is uploaded. It lists the templates that show a photo, warns when the current template doesn't, and notes that photos are usual in much of Europe, Asia, and the Middle East but usually left off in the US, UK, Canada, and Australia.
 
-Only templates marked **Photo** show it (Sidebar, Bold Header, Portrait, Horizon, and Studio). Other templates leave it out, so switching templates never loses it. **Show photo** in Finalize → Template hides it on this resume without deleting it.
+Only templates marked **Photo** show it (Sidebar, Bold Header, Portrait, Horizon, Studio, Harbor, Salon, and Frame). Other templates leave it out, so switching templates never loses it. **Show my photo** on Finish hides it on this resume without deleting it.
 
 The photo belongs to the resume rather than its content: it isn't sent to the AI, isn't in the text export, and isn't part of saved versions, so restoring a version keeps the current photo. Imported and tailored drafts start without one. Deleting the resume deletes the photo.
 
 ### 3.2 Saving
 
-Changes autosave. The header shows **Saving...**, **Saved**, **Offline · Retry**, or **Save failed**. Unsaved edits are also kept in the browser's local storage, so they can be recovered after a failed save or a closed tab. Saves send `expectedUpdatedAt`, so two tabs can't silently overwrite each other, and a save is skipped when nothing changed.
+Changes autosave. The header shows **Saving...**, **Saved**, **Offline**, or **Not saved**, with a bar and **Try again** when a save fails. Unsaved edits are also kept in the browser's local storage, so they can be recovered after a failed save or a closed tab. Saves send `expectedUpdatedAt`, so two tabs can't silently overwrite each other, and a save is skipped when nothing changed.
 
 ## 4. AI suggestions
 
-AI suggestions are optional, marked with a sparkle icon, and never added without a click. The server validates every response and removes anything that breaks dawn's rules. If the AI provider is unavailable, the Builder shows clearly labelled rule-based examples with a notice instead.
+AI suggestions are optional and never added without a click. The server validates every response and removes anything that breaks dawn's rules. If the AI provider is unavailable, the Builder shows clearly labelled rule-based examples with a notice instead.
 
 All three suggestion types use the user's career preferences from Settings (target role, industry, experience level) when the resume doesn't say. The prompts treat these as context, not permission to claim seniority.
 
@@ -67,7 +69,7 @@ On the Skills step the user can enter a target role and ask for role-aware sugge
 
 ### 4.2 Summary drafts
 
-On the Summary step the user can ask for up to three drafts based on their saved resume. Each has a title, and the user chooses **Use this version** or **I'll add my own**. Drafts must:
+On the Summary step the user can ask for up to three drafts based on their saved resume. Each has a title, and the user chooses **Use this draft** or **No thanks**. A draft replaces the summary, and **Undo** brings the old text back. Drafts must:
 
 - Have at most three sentences.
 - Use no personal pronouns and not include the person's name.
@@ -76,7 +78,7 @@ On the Summary step the user can ask for up to three drafts based on their saved
 
 ### 4.3 Experience bullets
 
-Each experience entry has an **AI suggestions** button. The request sends the entry's job title, employer, employment type, whether it is current, and its existing bullets. The server adds the rest of the resume and the user's industry and experience level.
+Each experience entry has a **Suggest a line** button. Suggestions are offered one at a time, with **Yes, add it** and **No thanks**. The request sends the entry's job title, employer, employment type, whether it is current, and its existing bullets. The server adds the rest of the resume and the user's industry and experience level.
 
 The AI suggests three to five bullets describing work that is common for that job title, preferring skills and tools already on the resume. Bullets use the present tense for a current role and the past tense otherwise. Each one comes with a note on what to confirm. Because these describe typical duties, the user must check that each one is true before adding it.
 
@@ -87,18 +89,18 @@ The server drops a suggestion that:
 - Has a placeholder such as `[metric]`, `XX%`, or `TBD`.
 - Only repeats the job title, employer, location, or dates.
 
-When nothing is left, the panel asks the user to add a job title or write their own bullet. Without a job title, the AI returns no suggestions.
+When nothing is left, a note asks the user to add a job title or write their own bullet. Without a job title, the AI returns no suggestions.
 
-## 5. Finalize
+## 5. Finish
 
-Finalize is a review and presentation workspace:
+Finish has the design on the left, the preview in the middle, and downloads and checks on the right. On phones they stack, with the preview between them.
 
-- **Design and formatting**: the template gallery (**Change template**, with **ATS-safe** and **With photo** filters), **Show photo** for photo templates, accent color (five presets or any hex color), 15 fonts, font size (Small, Normal, or Large), bold body text, section, paragraph, and line spacing, page margins (top and bottom, left and right), and section order (drag rows or use the arrows).
-- **Paper preview** with **Show page breaks**. It uses the same renderer as the PDF.
-- **Resume health**: four lenses (ATS Compatibility, Resume Completeness, Writing Quality, and Career Impact) and top recommendations, using the same scoring as the [Resume Checker](resume-checker.md). The rule-based part updates as the resume changes; an AI review runs on request and is marked out of date after later edits.
-- **Spellcheck** in US or UK English, with **Ignore** and **Add to dictionary**. Ignored rules and dictionary words are saved with the layout, never in the resume.
-- **Issues**: before export, dawn validates the content (placeholders, duplicate bullets, bullets that only repeat the job details, impossible dates, empty entries) and offers **Fix issues** or **Export anyway**.
-- **Actions**: **Download text** (made in the browser), **Print / save PDF** (made on the server), **Save version**, **Check against a job**, and **Finish resume**.
+- **Design**: the template gallery (**Change**, with **ATS-safe** and **With photo** filters), **Show my photo** for photo templates, five accent colors (the API also accepts any hex color), 15 fonts, font size (Small, Normal, or Large), bold body text, section, paragraph, and line spacing, page margins (top and bottom, left and right), and section order (drag rows or use the arrows).
+- **Preview**, with **Show where pages end** when there is more than one page. It uses the same renderer as the PDF.
+- **Health**: the score, the biggest gain with a link to its step, and under **See the scores** four lenses (ATS Compatibility, Resume Completeness, Writing Quality, and Career Impact) and the next recommendations, using the same scoring as the [Resume Checker](resume-checker.md). The rule-based part updates as the resume changes; an AI review runs on request and is marked out of date after later edits.
+- **Spelling and grammar** in US or UK English, with **Ignore** and **Add to dictionary**. Ignored rules and dictionary words are saved with the layout, never in the resume.
+- **What to fix**: dawn lists missing fields and content problems (placeholders, duplicate bullets, bullets that only repeat the job details, impossible dates, empty entries) with a link to each one. Downloading with something left to fix asks first: **Fix it first** or **Download anyway**.
+- **Actions**: **Download PDF** (made on the server), **Download as text** (made in the browser), **Check against a job**, **Save version**, and **Save and go to Overview**.
 
 **Check against a job** saves the draft and opens the [ATS Checker](ats-checker.md) with this resume selected. When the check starts, dawn saves a version if the draft has changed, so the report matches the text that was scored.
 
@@ -181,7 +183,7 @@ Legacy `tight`, `standard`, and `generous` spacing values are converted when an 
 
 ### 8.3 Preview and export parity
 
-The template thumbnails, the editor preview, Finalize, and the PDF all render through the same `BuilderResumePaper` component. The API makes PDFs by opening the web app's `/print/resume/:id` page in headless Chromium with a two-minute token (see [api/README.md](../../api/README.md)).
+The template thumbnails, the editor preview, the Finish page, and the PDF all render through the same `BuilderResumePaper` component. The API makes PDFs by opening the web app's `/print/resume/:id` page in headless Chromium with a two-minute token (see [api/README.md](../../api/README.md)).
 
 ## 9. API
 

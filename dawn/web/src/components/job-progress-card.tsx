@@ -9,8 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { compareChecks } from "@/lib/check-progress";
 
-export { BREAKDOWN_LABELS } from "@/lib/check-progress";
-
 function checkName(analysis: Analysis) {
   return `${analysis.resume?.name ?? "Resume"}${analysis.resumeVersion ? ` · v${analysis.resumeVersion.versionNumber}` : ""}`;
 }

@@ -218,7 +218,8 @@ function groupBlocks(
 // ---------------------------------------------------------------------------
 
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-const PHONE_PATTERN = /\+?\d[\d\s().-]{7,}\d/g;
+// Starts at a bracket only when it closes around an area or country code, as in "(512) 555-0174".
+const PHONE_PATTERN = /(?:\((?=\+?\d{1,5}\)))?\+?\d[\d\s().-]{7,}\d/g;
 const URL_PATTERN = /(?:https?:\/\/)?(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s|,]*)?/gi;
 
 function findPhone(text: string) {

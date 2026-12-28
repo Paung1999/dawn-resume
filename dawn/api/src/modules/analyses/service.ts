@@ -4,6 +4,7 @@ import { env } from "../../config/env";
 import { aiProvider } from "../../services/ai";
 import { withAiFallback } from "../../services/ai/fallback";
 import { MockResumeAiProvider } from "../../services/ai/mockProvider";
+import { buildMatchProof } from "../../services/analysis/proof";
 import { runDeterministicScoring } from "../../services/analysis/scoring";
 import { AppError } from "../../utils/errors";
 
@@ -76,6 +77,7 @@ export async function processAnalysis(analysisId: string) {
           matchedKeywordsJson: ai.matchedKeywords as Prisma.InputJsonValue,
           missingKeywordsJson: ai.missingKeywords as Prisma.InputJsonValue,
           recommendationsJson: ai.recommendations as Prisma.InputJsonValue,
+          proofJson: buildMatchProof(analysis.resumeVersion.plainText, jobDescriptionText) as Prisma.InputJsonValue,
           scoringVersion: deterministic.scoringVersion,
           aiMetadataJson: {
             provider: env.AI_PROVIDER,
@@ -84,7 +86,7 @@ export async function processAnalysis(analysisId: string) {
             ...(response.notice ? { aiFallbackReason: response.notice } : {}),
             deterministicScore: deterministic.overallScore,
             deterministicBreakdown: deterministic.breakdown,
-            keywordImportance: deterministic.keywords.slice(0, 60).map(({ term, importance, matched }) => ({ term, importance, matched })),
+            keywordImportance: deterministic.keywords.slice(0, 60).map(({ term, importance, matched, isSkill }) => ({ term, importance, matched, isSkill })),
             achievementSignals: deterministic.achievementSignals
           } as Prisma.InputJsonValue,
           completedAt: new Date()

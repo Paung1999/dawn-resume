@@ -1,13 +1,7 @@
+import { stages } from "@/components/builder-stage-rules";
 import type { BuilderContent, BuilderResumeIssue, ResumeCheckFinding } from "@/lib/types";
 
-export const issueStepTitles: Record<BuilderResumeIssue["location"]["step"], string> = {
-  heading: "Heading",
-  education: "Education",
-  experience: "Experience",
-  skills: "Skills",
-  additional: "Additional sections",
-  summary: "Summary"
-};
+export const stepTitle = (step: BuilderResumeIssue["location"]["step"]) => stages.find((stage) => stage.key === step)!.label;
 
 export function resumeHealthRecommendationIssue(finding: ResumeCheckFinding, content: BuilderContent): BuilderResumeIssue {
   const text = `${finding.section} ${finding.title} ${finding.suggestedAction}`.toLowerCase();

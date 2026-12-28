@@ -1,69 +1,49 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { BellRing } from "lucide-react";
 import { api } from "@/lib/api";
-import { formatDateOnly, localToday, needsFollowUp } from "@/lib/applications";
+import { localToday, needsFollowUp, stageLabel } from "@/lib/applications";
 import type { ApplicationStatus } from "@/lib/types";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-const SUMMARY_STAGES: Array<{ value: ApplicationStatus; label: string }> = [
-  { value: "SAVED", label: "Saved" },
-  { value: "APPLIED", label: "Applied" },
-  { value: "INTERVIEW", label: "Interview" },
-  { value: "OFFER", label: "Offer" }
-];
+const SUMMARY_STAGES: ApplicationStatus[] = ["SAVED", "APPLIED", "INTERVIEW", "OFFER"];
 
-/** Overview of the job search: how many applications are in each stage, and follow-ups due. */
-export function DashboardApplications() {
+function CountRow({ label, count, to, highlight }: { label: string; count: number; to: string; highlight?: string }) {
+  return (
+    <li>
+      <Link to={to} className="flex min-h-[3.25rem] items-center justify-between gap-4 border-b border-panel-line transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span>{label}</span>
+        <span className={cn("text-[1.375rem] font-semibold tabular-nums", count === 0 ? "text-muted-foreground" : highlight)}>{count}</span>
+      </Link>
+    </li>
+  );
+}
+
+/** How many applications are in each stage, and how many follow-ups are due. `wide` lays the counts side by side when the card has the row to itself. */
+export function DashboardApplications({ wide = false }: { wide?: boolean }) {
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: api.listJobs });
   const all = jobs.data ?? [];
   const today = localToday();
-  const due = all
-    .filter((job) => needsFollowUp(job, today))
-    .sort((left, right) => (left.followUpAt ?? "").localeCompare(right.followUpAt ?? ""));
+  const due = all.filter((job) => needsFollowUp(job, today)).length;
 
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between">
-        <div><CardTitle>Applications</CardTitle><CardDescription className="mt-1">Where each job you've saved stands.</CardDescription></div>
-        <Link to="/app/jobs" className="text-sm font-medium text-brand hover:underline">View all</Link>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {jobs.isLoading ? <p className="text-sm text-muted-foreground">Loading applications...</p> : jobs.isError ? (
-          <p className="text-sm text-danger" role="alert">Could not load your applications.</p>
-        ) : all.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Save a job to start tracking your applications. <Link to="/app/jobs" className="font-medium text-brand hover:underline">Add a job</Link></p>
-        ) : (
-          <>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Applications by stage">
-              {SUMMARY_STAGES.map((stage) => (
-                <li key={stage.value}>
-                  <Link to={`/app/jobs?stage=${stage.value}`} className="glass-thin block rounded-xl p-3 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="block text-xs text-muted-foreground">{stage.label}</span>
-                    <span className="mt-1 block text-2xl font-semibold tabular-nums">{all.filter((job) => job.applicationStatus === stage.value).length}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {due.length > 0 && (
-              <div>
-                <h3 className="flex items-center gap-2 text-sm font-medium"><BellRing className="h-4 w-4 text-warning" aria-hidden="true" />Follow-ups due</h3>
-                <ul className="mt-2 divide-y text-sm">
-                  {due.slice(0, 3).map((job) => (
-                    <li key={job.id} className="flex items-center justify-between gap-3 py-2">
-                      <span className="min-w-0 truncate">{job.title}{job.company ? ` at ${job.company}` : ""}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground">{job.followUpAt && job.followUpAt.slice(0, 10) < today ? `Overdue · ${formatDateOnly(job.followUpAt)}` : "Today"}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link to="/app/jobs?stage=followups" className="mt-2 inline-block text-sm font-medium text-brand hover:underline">
-                  {due.length > 3 ? `See all ${due.length} follow-ups` : "Open follow-ups"}
-                </Link>
-              </div>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <section aria-labelledby="dashboard-applications-heading" className="bg-secondary px-6 pb-7 pt-6 sm:px-7">
+      <h2 id="dashboard-applications-heading" className="text-[1.375rem] font-semibold leading-tight">Applications</h2>
+      {jobs.isLoading ? <p className="mt-3 text-muted-foreground">Loading applications...</p> : jobs.isError ? (
+        <div className="mt-3 space-y-3" role="alert">
+          <p className="text-danger">Could not load your applications.</p>
+          <Button type="button" variant="outline" size="sm" disabled={jobs.isFetching} onClick={() => void jobs.refetch()}>{jobs.isFetching ? "Retrying..." : "Retry"}</Button>
+        </div>
+      ) : all.length === 0 ? (
+        <p className="mt-3 text-muted-foreground">Save a job to start tracking your applications. <Link to="/app/jobs" className="font-medium text-brand underline underline-offset-4">Add a job</Link></p>
+      ) : (
+        <ul className={cn("mt-2", wide && "sm:flex sm:gap-10 sm:[&>li]:flex-1")} aria-label="Applications by stage">
+          {SUMMARY_STAGES.map((stage) => (
+            <CountRow key={stage} label={stageLabel(stage)} count={all.filter((job) => job.applicationStatus === stage).length} to={`/app/jobs?stage=${stage}`} highlight={stage === "INTERVIEW" || stage === "OFFER" ? "text-brand" : undefined} />
+          ))}
+          {due > 0 && <CountRow label="Follow-ups due" count={due} to="/app/jobs?stage=followups" highlight="text-warning" />}
+        </ul>
+      )}
+    </section>
   );
 }

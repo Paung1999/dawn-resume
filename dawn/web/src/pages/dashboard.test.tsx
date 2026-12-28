@@ -1,0 +1,99 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, within } from "@testing-library/react";
+import { Route, Routes } from "react-router-dom";
+import { renderWithProviders } from "@/test/render";
+import { AppShell } from "@/components/app-shell";
+import { DashboardPage } from "@/pages/dashboard";
+import { api } from "@/lib/api";
+
+const auth = vi.hoisted(() => ({ user: { id: "user-1", email: "mya@example.com", name: "Mya Thandar" }, logout: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => auth }));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return { ...actual, api: { listJobs: vi.fn(), listAnalyses: vi.fn(), listBuilderResumes: vi.fn(), getBuilderResume: vi.fn() } };
+});
+
+// jsdom has no IntersectionObserver, which resume previews use to load when they come near the screen.
+vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
+
+const app = (
+  <Routes>
+    <Route element={<AppShell />}>
+      <Route path="/app" element={<DashboardPage />} />
+      <Route path="/app/settings" element={<p>Settings page</p>} />
+      <Route path="/app/analyses" element={<p>History page</p>} />
+      <Route path="/app/resumes/:id/build/:stage" element={<p>Builder page</p>} />
+    </Route>
+    <Route path="/login" element={<p>Signed out</p>} />
+  </Routes>
+);
+
+beforeEach(() => {
+  auth.logout.mockReset().mockResolvedValue(undefined);
+  vi.mocked(api.listJobs).mockResolvedValue([]);
+  vi.mocked(api.listAnalyses).mockResolvedValue([]);
+  vi.mocked(api.listBuilderResumes).mockResolvedValue([]);
+});
+
+describe("Overview", () => {
+  it("names the job and resume in recent checks, and shows a status until there is a score", async () => {
+    const base = { resumeId: "cmresume0001", jobDescriptionId: "cmjob0000001", createdAt: "2026-12-27T10:00:00Z", resume: { name: "Backend resume", sourceType: "BUILDER" }, resumeVersion: { versionNumber: 2 } };
+    vi.mocked(api.listAnalyses).mockResolvedValue([
+      { ...base, id: "one", status: "COMPLETED", overallScore: 79, jobDescription: { title: "Senior Backend Engineer", company: "Marlow Freight" } },
+      { ...base, id: "two", status: "FAILED", jobDescription: { title: "Platform Engineer", company: null } }
+    ] as never);
+    renderWithProviders(app, { route: "/app" });
+
+    const first = (await screen.findByRole("link", { name: "Senior Backend Engineer" })).closest("tr")!;
+    expect(first).toHaveTextContent("Marlow Freight");
+    expect(first).toHaveTextContent("Backend resume, version 2");
+    expect(first).toHaveTextContent("79");
+    expect(screen.getByRole("link", { name: "Platform Engineer" }).closest("tr")).toHaveTextContent("Failed");
+    expect(screen.queryByText(/cmresume/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Do next" })).not.toBeInTheDocument();
+  });
+
+  it("links each resume to editing and checking it", async () => {
+    vi.mocked(api.listBuilderResumes).mockResolvedValue([{ id: "r1", name: "Backend resume", updatedAt: "2026-01-02T10:00:00Z", templateKey: "timeline" }] as never);
+    renderWithProviders(app, { route: "/app" });
+    expect(await screen.findByRole("link", { name: "Edit Backend resume" })).toHaveAttribute("href", "/app/resumes/r1/build/heading");
+    expect(screen.getByRole("link", { name: "Check Backend resume" })).toHaveAttribute("href", "/app/check?resumeId=r1");
+  });
+});
+
+describe("App header", () => {
+  it("marks the current section, including pages under Checks", () => {
+    renderWithProviders(app, { route: "/app/analyses" });
+    const main = within(screen.getByRole("navigation", { name: "Main" }));
+    expect(main.getByRole("link", { name: "Checks" })).toHaveAttribute("aria-current", "page");
+    expect(main.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("opens settings from the account menu, and Escape closes it", async () => {
+    const { user } = renderWithProviders(app, { route: "/app" });
+    const button = screen.getByRole("button", { name: "Mya Thandar" });
+    await user.click(button);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+
+    await user.click(button);
+    await user.click(screen.getByRole("link", { name: "Settings" }));
+    expect(screen.getByText("Settings page")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+  });
+
+  it("signs out", async () => {
+    const { user } = renderWithProviders(app, { route: "/app" });
+    await user.click(screen.getByRole("button", { name: "Mya Thandar" }));
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText("Signed out")).toBeInTheDocument();
+    expect(auth.logout).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the top bar to the builder on its steps", () => {
+    renderWithProviders(app, { route: "/app/resumes/r1/build/heading" });
+    expect(screen.getByText("Builder page")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+  });
+});

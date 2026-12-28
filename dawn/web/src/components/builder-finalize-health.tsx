@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Sparkles } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { TextButton } from "@/components/builder-stage-layout";
 import type { BuilderContent, BuilderResumeHealth, BuilderResumeIssue } from "@/lib/types";
-import { cn } from "@/lib/utils";
-import { issueStepTitles, resumeHealthRecommendationIssue } from "@/components/builder-finalize-helpers";
+import { REPORT_SECTIONS } from "@/lib/resume-report";
+import { resumeHealthRecommendationIssue, stepTitle } from "@/components/builder-finalize-helpers";
+
+const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 };
 
 type BuilderFinalizeHealthProps = {
   resumeId: string;
@@ -40,51 +39,36 @@ export function BuilderFinalizeHealth({ resumeId, content, health, healthStale, 
     }
   };
 
-  const healthLenses = [
-    { key: "documentSynopsis", label: "ATS Compatibility", section: health?.documentSynopsis },
-    { key: "dataIdentification", label: "Resume Completeness", section: health?.dataIdentification },
-    { key: "lexicalAnalysis", label: "Writing Quality", section: health?.lexicalAnalysis },
-    { key: "semanticAnalysis", label: "Career Impact", section: health?.semanticAnalysis }
-  ];
-  const recommendationOrder = { high: 0, medium: 1, low: 2 };
-  const topHealthRecommendations = [...(health?.recommendations ?? [])]
-    .sort((left, right) => recommendationOrder[left.severity] - recommendationOrder[right.severity])
-    .slice(0, 3);
+  const [first, ...others] = [...(health?.recommendations ?? [])].sort((left, right) => SEVERITY_ORDER[left.severity] - SEVERITY_ORDER[right.severity]).slice(0, 3);
+  const lensScores = [health?.documentSynopsis, health?.dataIdentification, health?.lexicalAnalysis, health?.semanticAnalysis].map((section) => section?.score ?? "—");
+  const goTo = (finding: NonNullable<typeof first>) => {
+    const issue = resumeHealthRecommendationIssue(finding, content);
+    return <TextButton onClick={() => onFocusIssue(issue)}>Go to {stepTitle(issue.location.step)}</TextButton>;
+  };
+  const aiStatus = healthStale ? "You've changed the resume since the AI review."
+    : health?.reviewState === "current" ? "Includes an AI review."
+      : health?.reviewState === "unavailable" ? "The AI review wasn't available, so this comes from dawn's rules only."
+        : "From dawn's rules. An AI review looks at the writing too.";
 
   return (
-    <Card className="mb-6 border-brand-border bg-gradient-to-br from-accent/70 to-card">
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div><CardTitle className="text-base">Resume health</CardTitle><CardDescription className="mt-1">Advisory score from the same Resume Checker signals. It never blocks export.</CardDescription></div>
-          <div className="flex items-center gap-3">
-            <div className="text-right"><p className="text-2xl font-semibold tracking-tight text-foreground">{health?.overallScore ?? "—"}<span className="ml-1 text-xs font-normal text-muted-foreground">/ 100</span></p><Badge className="border-brand-border bg-accent text-accent-foreground">Grade {health?.grade ?? "—"}</Badge></div>
-            <Button type="button" onClick={() => void runHealthReview()} disabled={healthReviewLoading || healthLoading}>
-              {healthReviewLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {healthReviewLoading ? "Reviewing..." : healthReviewError || health?.reviewState === "unavailable" ? "Retry AI review" : "Check my resume"}
-            </Button>
-          </div>
-        </div>
-        <p className={cn("text-xs", healthStale ? "text-warning" : health?.reviewState === "current" ? "text-accent-foreground" : "text-muted-foreground")} role="status">
-          {healthStale ? "Stale · resume content changed since the last AI review." : health?.reviewState === "current" ? "AI review is current for this resume." : health?.reviewState === "unavailable" ? "AI review unavailable. The deterministic score is shown; retry when ready." : healthLoading ? "Loading deterministic resume signals…" : "Not checked yet · the score below uses deterministic resume signals."}
-        </p>
-        {healthReviewError && <p className="rounded-lg border border-danger-border bg-danger-soft p-3 text-sm text-danger" role="alert">{healthReviewError}</p>}
-        {health?.aiReviewUnavailable && health.aiErrorMessage && <p className="rounded-lg border border-warning-border bg-warning-soft p-3 text-sm text-warning" role="alert">{health.aiErrorMessage}</p>}
-      </CardHeader>
-      {health && <CardContent className="grid gap-6 pt-0 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="space-y-3" aria-label="Resume health lens scores">
-          {healthLenses.map(({ key, label, section }) => {
-            const score = section?.score ?? 0;
-            return <div key={key}><div className="mb-1.5 flex justify-between gap-3 text-sm"><span className="text-subtle">{label}</span><span className="font-semibold text-foreground">{score}</span></div><div className="h-2 overflow-hidden rounded-full bg-canvas"><div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} /></div></div>;
-          })}
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">Top recommendations</h3>
-          {topHealthRecommendations.length ? <ul className="mt-2 space-y-2">{topHealthRecommendations.map((finding) => {
-            const issue = resumeHealthRecommendationIssue(finding, content);
-            return <li key={finding.id}><button type="button" onClick={() => onFocusIssue(issue)} className="w-full rounded-lg border border-border bg-card p-3 text-left hover:border-ring hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="block text-sm font-medium text-foreground">{finding.title}</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">{finding.suggestedAction}</span><span className="mt-1.5 block text-xs font-medium text-accent-foreground">Go to {issueStepTitles[issue.location.step].toLowerCase()} field</span></button></li>;
-          })}</ul> : <p className="mt-2 text-sm text-muted-foreground">No recommendations returned yet. Run the review after adding your resume details.</p>}
-        </div>
-      </CardContent>}
-    </Card>
+    <>
+      <h2 className="text-lg font-semibold">Health {health?.overallScore ?? (healthLoading ? "" : "not available")}</h2>
+      {health && (
+        <>
+          {first ? <><p className="mt-1 break-words"><span className="text-muted-foreground">Biggest gain: {first.title.replace(/\.$/, "")}.</span> {first.suggestedAction}</p>{goTo(first)}</> : <p className="mt-1 text-muted-foreground">Nothing to improve.</p>}
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer items-center rounded font-semibold text-brand underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">See the scores</summary>
+            <ul className="mb-3 border-t border-foreground">
+              {REPORT_SECTIONS.map(({ title }, index) => <li key={title} className="flex justify-between gap-4 border-b border-border py-2.5"><span>{title}</span><span className="font-semibold tabular-nums">{lensScores[index]}</span></li>)}
+            </ul>
+            {others.map((finding) => <div key={finding.id} className="border-b border-border pt-2.5"><p className="break-words"><span className="font-semibold">{finding.title}.</span> {finding.suggestedAction}</p>{goTo(finding)}</div>)}
+          </details>
+          <p className="mt-2 text-muted-foreground" role="status">{aiStatus}</p>
+          {health.aiReviewUnavailable && health.aiErrorMessage && <p className="mt-1 text-warning">{health.aiErrorMessage}</p>}
+        </>
+      )}
+      {healthReviewError && <p className="mt-1 text-danger" role="alert">{healthReviewError}</p>}
+      <TextButton disabled={healthReviewLoading || healthLoading} onClick={() => void runHealthReview()}>{healthReviewLoading ? "Reviewing..." : healthReviewError || health?.reviewState === "unavailable" ? "Try the AI review again" : healthStale ? "Update the AI review" : health?.reviewState === "current" ? "Run the AI review again" : "Run an AI review"}</TextButton>
+    </>
   );
 }

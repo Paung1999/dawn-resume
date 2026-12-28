@@ -1,26 +1,13 @@
 import { useState } from "react";
-import { CheckCircle2, Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { Field, SELECT, StageNote, TextButton } from "@/components/builder-stage-layout";
 import type { BuilderContent, BuilderLayout, BuilderSpellcheckIssue } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-type SpellcheckFieldSection = "headline" | "summary" | "experience" | "education";
 
 type SpellcheckField = {
   id: string;
-  section: SpellcheckFieldSection;
   label: string;
   text: string;
-};
-
-const spellcheckSectionTitles: Record<SpellcheckFieldSection, string> = {
-  headline: "Headline",
-  summary: "Summary",
-  experience: "Experience",
-  education: "Education"
 };
 
 function isPopulated(value: string | undefined) {
@@ -30,10 +17,10 @@ function isPopulated(value: string | undefined) {
 function collectSpellcheckFields(content: BuilderContent): SpellcheckField[] {
   const fields: SpellcheckField[] = [];
   if (isPopulated(content.contact.headline)) {
-    fields.push({ id: "contact.headline", section: "headline", label: "Headline", text: content.contact.headline! });
+    fields.push({ id: "contact.headline", label: "Headline", text: content.contact.headline! });
   }
   if (isPopulated(content.summary)) {
-    fields.push({ id: "summary", section: "summary", label: "Summary", text: content.summary });
+    fields.push({ id: "summary", label: "Summary", text: content.summary });
   }
   content.experience.forEach((entry) => {
     (entry.bullets ?? []).forEach((bullet, index) => {
@@ -41,8 +28,7 @@ function collectSpellcheckFields(content: BuilderContent): SpellcheckField[] {
       const entryLabel = entry.title || entry.employer || "Experience entry";
       fields.push({
         id: `experience.${entry.id}.bullet.${index}`,
-        section: "experience",
-        label: `${entryLabel} · Bullet ${index + 1}`,
+        label: `${entryLabel}, line ${index + 1}`,
         text: bullet
       });
     });
@@ -52,8 +38,7 @@ function collectSpellcheckFields(content: BuilderContent): SpellcheckField[] {
     const entryLabel = entry.degree || entry.institution || "Education entry";
     fields.push({
       id: `education.${entry.id}.details`,
-      section: "education",
-      label: `${entryLabel} · Description`,
+      label: `${entryLabel}, description`,
       text: entry.details!
     });
   });
@@ -135,17 +120,19 @@ function SpellcheckIssueCard({ issue, field, currentText, onApply, onIgnore, onA
 }) {
   const sentence = getIssueSentence(field.text, issue.offset, issue.length);
   const stale = currentText !== field.text;
-  return <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{field.label}</p>
-    <p className="mt-2 text-sm leading-6 text-subtle">“{sentence.before}<mark className="rounded bg-warning-soft px-0.5 text-foreground">{sentence.match}</mark>{sentence.after}”</p>
-    <p className="mt-2 text-sm text-subtle">{issue.message}</p>
-    {stale && <p className="mt-2 text-xs text-warning" role="status">This field changed after the check. Run the check again before applying a fix.</p>}
-    <div className="mt-3 flex flex-wrap items-center gap-2">
-      {issue.replacements.map((replacement, index) => <Button key={`${issue.ruleId}-${replacement}-${index}`} type="button" size="sm" variant={index === 0 ? "default" : "outline"} disabled={stale} onClick={() => onApply(replacement)}>{index === 0 ? "Apply" : "Use"} <span className="max-w-48 truncate">“{replacement}”</span></Button>)}
-      <Button type="button" size="sm" variant="ghost" onClick={onIgnore}>Ignore</Button>
-      <Button type="button" size="sm" variant="ghost" onClick={onAddDictionary}>Add to dictionary</Button>
-    </div>
-  </div>;
+  return (
+    <li className="border-b border-border py-3.5">
+      <p className="break-words text-muted-foreground">{field.label}</p>
+      <p className="mt-1 break-words">“{sentence.before}<mark className="bg-fix-soft px-0.5 text-slate-900">{sentence.match}</mark>{sentence.after}”</p>
+      <p className="mt-1 text-muted-foreground">{issue.message}</p>
+      {stale && <p className="mt-1 text-warning" role="status">You've changed this since. Check again before using a fix.</p>}
+      <div className="mt-1 flex flex-wrap items-center gap-x-5">
+        {issue.replacements.map((replacement) => <TextButton key={replacement} disabled={stale} aria-label={`Change to ${replacement}`} onClick={() => onApply(replacement)}>{replacement}</TextButton>)}
+        <TextButton className="font-normal" onClick={onIgnore}>Ignore</TextButton>
+        <TextButton className="font-normal" onClick={onAddDictionary}>Add to dictionary</TextButton>
+      </div>
+    </li>
+  );
 }
 
 type BuilderFinalizeSpellcheckProps = {
@@ -277,41 +264,26 @@ export function BuilderFinalizeSpellcheck({ resumeId, content, updateContent, la
     if (!field) return undefined;
     return { issue, field, currentText: currentSpellcheckFields.find((candidate) => candidate.id === issue.fieldId)?.text };
   }).filter((entry): entry is { issue: BuilderSpellcheckIssue; field: SpellcheckField; currentText: string | undefined } => Boolean(entry));
-  const spellcheckGroups = (Object.keys(spellcheckSectionTitles) as SpellcheckFieldSection[]).map((section) => ({
-    section,
-    issues: spellcheckIssueEntries.filter((entry) => entry.field.section === section)
-  })).filter((group) => group.issues.length > 0);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Spelling &amp; grammar</CardTitle>
-        <CardDescription>Check your headline, summary, bullets, and education descriptions. Names, contact details, employers, institutions, and URLs are skipped.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="spellcheck-language">Language</Label>
-          <select id="spellcheck-language" value={layout.spellcheckLanguage} onChange={(event) => { updateLayout("spellcheckLanguage", event.target.value as BuilderLayout["spellcheckLanguage"]); setSpellcheckState("idle"); setSpellcheckIssues([]); setSpellcheckError(null); setSpellcheckNotice(null); }} className="flex h-10 w-full rounded-xl border border-input bg-field px-3 text-sm outline-none focus:ring-2 focus:ring-ring">
-            <option value="en-US">English (US)</option>
-            <option value="en-GB">English (UK)</option>
-          </select>
-        </div>
-        <Button type="button" className="w-full" variant="outline" onClick={() => void runSpellcheck()} disabled={spellcheckState === "loading" || recheckingFieldId !== null}>
-          {spellcheckState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-          {spellcheckState === "loading" ? "Checking..." : "Check spelling & grammar"}
-        </Button>
-        {spellcheckError && <div className={cn("rounded-xl border p-3 text-sm", spellcheckState === "unavailable" ? "border-warning-border bg-warning-soft text-warning" : "border-danger-border bg-danger-soft text-danger")} role="alert">{spellcheckError}</div>}
-        {spellcheckNotice && <div className="rounded-xl border border-warning-border bg-warning-soft p-3 text-xs leading-5 text-warning" role="status">{spellcheckNotice}</div>}
-        {spellcheckState === "success" && spellcheckIssues.length === 0 && <div className="rounded-xl border border-brand-border bg-accent p-3 text-sm text-accent-foreground" role="status">{currentSpellcheckFields.length > 0 ? "No issues found in the selected fields." : "There is no headline, summary, bullet, or education description to check yet."}</div>}
-        {spellcheckGroups.length > 0 && <div className="space-y-5" aria-live="polite">
-          {spellcheckGroups.map((group) => <section key={group.section} className="space-y-3" aria-labelledby={`spellcheck-${group.section}-title`}>
-            <h3 id={`spellcheck-${group.section}-title`} className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{spellcheckSectionTitles[group.section]}</h3>
-            {group.issues.map(({ issue, field, currentText }) => <SpellcheckIssueCard key={`${issue.fieldId}-${issue.offset}-${issue.ruleId}`} issue={issue} field={field} currentText={currentText} onApply={(replacement) => applySpellcheckIssue(issue, replacement)} onIgnore={() => ignoreSpellcheckRule(issue)} onAddDictionary={() => addSpellcheckDictionaryWord(issue)} />)}
-          </section>)}
-        </div>}
-        {recheckingFieldId && <p className="text-xs text-muted-foreground" role="status"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" /> Re-checking the updated field...</p>}
-        {spellcheckState === "idle" && <p className="text-xs leading-5 text-muted-foreground">Run a check when you are ready. Nothing changes in your resume until you choose Apply.</p>}
-      </CardContent>
-    </Card>
+    <>
+      <h2 className="text-lg font-semibold">Spelling and grammar</h2>
+      <p className="mb-3 mt-1 text-muted-foreground">Checks your headline, summary, job lines and education notes. Nothing changes until you choose a fix.</p>
+      <Field id="spellcheck-language" label="Language">
+        <select id="spellcheck-language" value={layout.spellcheckLanguage} onChange={(event) => { updateLayout("spellcheckLanguage", event.target.value as BuilderLayout["spellcheckLanguage"]); setSpellcheckState("idle"); setSpellcheckIssues([]); setSpellcheckError(null); setSpellcheckNotice(null); }} className={SELECT}>
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+        </select>
+      </Field>
+      <TextButton onClick={() => void runSpellcheck()} disabled={spellcheckState === "loading" || recheckingFieldId !== null}>{spellcheckState === "loading" ? "Checking..." : "Check spelling and grammar"}</TextButton>
+      {spellcheckError && <StageNote role="alert">{spellcheckError}</StageNote>}
+      {spellcheckNotice && <StageNote>{spellcheckNotice}</StageNote>}
+      {spellcheckState === "success" && spellcheckIssues.length === 0 && <p role="status">{currentSpellcheckFields.length > 0 ? "No mistakes found." : "There is nothing to check yet."}</p>}
+      {spellcheckIssueEntries.length > 0 && (
+        <ul className="mt-2 border-t border-foreground" aria-live="polite">
+          {spellcheckIssueEntries.map(({ issue, field, currentText }) => <SpellcheckIssueCard key={`${issue.fieldId}-${issue.offset}-${issue.ruleId}`} issue={issue} field={field} currentText={currentText} onApply={(replacement) => applySpellcheckIssue(issue, replacement)} onIgnore={() => ignoreSpellcheckRule(issue)} onAddDictionary={() => addSpellcheckDictionaryWord(issue)} />)}
+        </ul>
+      )}
+    </>
   );
 }

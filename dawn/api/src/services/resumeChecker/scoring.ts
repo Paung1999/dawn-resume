@@ -145,8 +145,8 @@ function topWords(words: string[]) {
 }
 
 function matchingTerms(text: string, terms: string[]) {
-  const normalized = text.toLowerCase();
-  return terms.filter((term) => normalized.includes(term.toLowerCase()));
+  // Whole words only: "github.com" is not Git, and "JavaScript" is not Java.
+  return terms.filter((term) => new RegExp("(?<![a-z0-9])" + term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![a-z0-9])", "i").test(text));
 }
 
 function achievementLines(text: string) {

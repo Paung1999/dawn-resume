@@ -143,7 +143,7 @@ describe("job checks for Builder resumes", () => {
 });
 
 describe("listing checks", () => {
-  it("filters by job and includes resume, version, and job names", async () => {
+  it("filters by job and includes resume, version, and job names, without the proof", async () => {
     mocks.analysis.findMany.mockResolvedValue([]);
 
     const response = await fetch(`${await startServer()}?jobDescriptionId=job-1`);
@@ -151,6 +151,7 @@ describe("listing checks", () => {
     expect(response.status).toBe(200);
     expect(mocks.analysis.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { userId: "user-1", jobDescriptionId: "job-1" },
+      omit: { proofJson: true },
       include: {
         resume: { select: { name: true, sourceType: true } },
         resumeVersion: { select: { versionNumber: true, label: true } },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateOnly, followUpState, formatDateOnly, needsFollowUp } from "@/lib/applications";
+import { dateOnly, followUpState, formatDateOnly, needsFollowUp, nextStepFor } from "@/lib/applications";
 import type { ApplicationStatus } from "@/lib/types";
 
 const job = (followUpAt: string | null, applicationStatus: ApplicationStatus = "APPLIED") => ({ followUpAt, applicationStatus });
@@ -29,5 +29,26 @@ describe("follow-up dates", () => {
     // Stored as midnight UTC; a local-time formatter would show 25 November west of UTC.
     expect(formatDateOnly("2026-11-26T00:00:00.000Z")).toBe("Nov 26, 2026");
     expect(dateOnly("2026-11-26T00:00:00.000Z")).toBe("2026-11-26");
+  });
+});
+
+describe("nextStepFor", () => {
+  const step = (applicationStatus: ApplicationStatus, fields: { followUpAt?: string; score?: number } = {}) => nextStepFor({
+    applicationStatus, followUpAt: fields.followUpAt, bestCheck: fields.score === undefined ? null : { analysisId: "check-1", score: fields.score }
+  }, today);
+
+  it("puts follow-ups first, and marks the ones that are due", () => {
+    expect(step("SAVED", { followUpAt: "2026-11-20T00:00:00.000Z" })).toEqual({ label: "Follow up, due Nov 20, 2026", urgent: true });
+    expect(step("INTERVIEW", { followUpAt: "2026-11-26T00:00:00.000Z" })).toEqual({ label: "Follow up today", urgent: true });
+    expect(step("APPLIED", { followUpAt: "2026-12-01T00:00:00.000Z" })).toEqual({ label: "Follow up Dec 1, 2026", urgent: false });
+  });
+
+  it("depends on the match for a saved job, and on the stage after that", () => {
+    expect(step("SAVED").label).toBe("Check your match");
+    expect(step("SAVED", { score: 59 }).label).toBe("Improve your match");
+    expect(step("SAVED", { score: 60 }).label).toBe("Apply");
+    expect(step("APPLIED").label).toBe("Set a follow-up date");
+    expect(step("OFFER").label).toBe("Reply to the offer");
+    expect(step("REJECTED", { followUpAt: "2026-11-20T00:00:00.000Z" })).toEqual({ label: "Closed", urgent: false });
   });
 });

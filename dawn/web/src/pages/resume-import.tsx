@@ -116,7 +116,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
 
       <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
         {/* On phones the sections to check come first; the original file follows. */}
-        <Card className="order-2 h-fit lg:order-1 lg:sticky lg:top-6">
+        <Card className="order-2 h-fit lg:order-1 lg:sticky lg:top-24">
           <CardHeader><CardTitle className="text-base">Your file</CardTitle><CardDescription>The text dawn read from {data.sourceResume.name}. This file is not changed.</CardDescription></CardHeader>
           <CardContent>
             <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-xl bg-surface-muted p-4 font-sans text-xs leading-6 text-muted-foreground">{sourceText?.replace(/\n{2,}/g, "\n") ?? "Loading your file..."}</pre>
@@ -250,7 +250,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
       </div>
 
       <form
-        className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-2xl glass-strong border p-3 dark:bg-card/95 dark:shadow-xl dark:shadow-slate-900/10 dark:backdrop-blur sm:flex-row sm:items-end sm:gap-4 sm:p-5"
+        className="sticky bottom-4 z-20 flex flex-col gap-3 rounded-panel border bg-card p-3 sm:flex-row sm:items-end sm:gap-4 sm:p-5"
         onSubmit={(event) => { event.preventDefault(); create.mutate(); }}
       >
         <div className="min-w-0 flex-1 space-y-1.5">

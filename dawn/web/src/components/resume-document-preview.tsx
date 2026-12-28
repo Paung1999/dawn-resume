@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-import { ChevronLeft, ChevronRight, FileText, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { ResumePreview } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 
+/** Paper stays white in both themes. */
+const SHEET = "bg-white shadow-xl shadow-slate-900/15";
+
+/** An uploaded resume in its original layout where possible. The panel around it is the page's own. */
 export function ResumeDocumentPreview({ resumeId, data }: { resumeId: string; data: ResumePreview }) {
   const isPdf = data.file?.format === "PDF";
   const isDocx = data.file?.format === "DOCX";
@@ -118,14 +121,36 @@ export function ResumeDocumentPreview({ resumeId, data }: { resumeId: string; da
     };
   }, [containerWidth, pageNumber, pdf]);
 
-  if (isPdf) {
-    return <div className="space-y-4 p-4 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-accent px-4 py-3 text-xs text-accent-foreground"><span><strong>Original PDF preview</strong> · fitted to the card with no nested browser toolbar.</span>{pdf && <div className="flex items-center gap-2"><span className="font-medium">Page {pageNumber} of {pdf.numPages}</span><Button type="button" variant="outline" size="sm" aria-label="Previous page" disabled={pageNumber <= 1} onClick={() => setPageNumber((current) => current - 1)}><ChevronLeft className="h-4 w-4" /> Previous</Button><Button type="button" variant="outline" size="sm" aria-label="Next page" disabled={pageNumber >= pdf.numPages} onClick={() => setPageNumber((current) => current + 1)}>Next <ChevronRight className="h-4 w-4" /></Button></div>}</div><div ref={canvasContainerRef} className="flex max-h-[760px] min-h-[520px] justify-center overflow-y-auto [scrollbar-gutter:stable] overflow-x-hidden rounded-2xl border bg-canvas p-4 shadow-inner sm:p-6">{sourceFile.isLoading && <div className="flex items-center gap-2 self-center text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin text-brand" /> Loading the original document...</div>}{(sourceFile.isError || pdfError) && <div className="flex max-w-sm flex-col items-center justify-center self-center text-center"><FileText className="h-8 w-8 text-danger" /><p className="mt-3 text-sm font-medium">Visual preview unavailable</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{pdfError || "The original PDF could not be loaded. The ATS-readable text is still available below."}</p></div>}<canvas ref={canvasRef} className={pdf && !pdfError ? "h-auto max-w-full rounded-sm bg-card shadow-xl" : "hidden"} /></div><details className="rounded-xl border bg-surface-muted px-4 py-3"><summary className="cursor-pointer text-sm font-medium text-subtle">Show ATS-readable text</summary><pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap border-t pt-3 font-sans text-xs leading-6 text-muted-foreground">{data.preview.text || "No readable text was found."}</pre></details></div>;
+  if (isPdf && !sourceFile.isError && !pdfError) {
+    return (
+      <div className="space-y-4">
+        <div ref={canvasContainerRef}>
+          {!pdf && <p className="text-muted-foreground">Opening your resume...</p>}
+          <canvas ref={canvasRef} role="img" aria-label={`Page ${pageNumber} of ${data.resume.name}`} className={pdf ? `h-auto max-w-full ${SHEET}` : "hidden"} />
+        </div>
+        {pdf && pdf.numPages > 1 && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="outline" disabled={pageNumber <= 1} onClick={() => setPageNumber((current) => current - 1)}>Previous page</Button>
+            <Button type="button" variant="outline" disabled={pageNumber >= pdf.numPages} onClick={() => setPageNumber((current) => current + 1)}>Next page</Button>
+            <span role="status" className="text-muted-foreground">Page {pageNumber} of {pdf.numPages}</span>
+          </div>
+        )}
+      </div>
+    );
   }
+
+  if (isDocx && docxPreview.isLoading) return <p className="text-muted-foreground">Opening your resume...</p>;
 
   if (isDocx && docxPreview.data?.html) {
     const srcDoc = `<!doctype html><html><head><meta charset="UTF-8"><style>body{font-family:Arial,sans-serif;color:#1e293b;line-height:1.5;margin:0;padding:32px;background:#fff;overflow-x:hidden}img{max-width:100%;height:auto}table{max-width:100%;border-collapse:collapse}td,th{padding:6px;border:1px solid #cbd5e1}h1,h2,h3{color:#0f172a}a{color:#0f766e}</style></head><body>${docxPreview.data.html}</body></html>`;
-    return <div className="space-y-4 p-4 sm:p-6"><div className="rounded-xl border bg-accent px-4 py-3 text-xs text-accent-foreground"><strong>Original DOCX preview</strong> · images and document structure are preserved where available.</div><div className="overflow-hidden rounded-2xl border bg-canvas shadow-inner"><iframe title="Uploaded DOCX resume preview" srcDoc={srcDoc} sandbox="" className="h-[720px] w-full bg-card" /></div><details className="rounded-xl border bg-surface-muted px-4 py-3"><summary className="cursor-pointer text-sm font-medium text-subtle">Show ATS-readable text</summary><pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap border-t pt-3 font-sans text-xs leading-6 text-muted-foreground">{data.preview.text || "No readable text was found."}</pre></details></div>;
+    return <iframe title="Uploaded DOCX resume preview" srcDoc={srcDoc} sandbox="" className={`block h-[42rem] w-full ${SHEET}`} />;
   }
 
-  return <div className="space-y-4 p-5 sm:p-7">{isDocx && docxPreview.isLoading && <div className="flex items-center gap-2 rounded-xl border bg-surface-muted px-4 py-3 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin text-brand" /> Preparing the original DOCX preview...</div>}{isDocx && docxPreview.isError && <div className="rounded-xl bg-warning-soft px-4 py-3 text-xs text-warning">The visual DOCX preview could not be loaded, so we are showing the ATS-readable text below.</div>}<div className="rounded-xl border bg-surface-muted px-4 py-3 text-xs text-muted-foreground"><span className="font-medium text-subtle">ATS-readable text:</span> {data.file?.format === "DOCX" ? "DOCX files are analyzed as text in the browser preview." : "text from your structured resume"}</div><pre className="max-h-[560px] overflow-auto whitespace-pre-wrap rounded-2xl border bg-card p-5 font-sans text-sm leading-7 text-subtle shadow-inner">{data.preview.text || "No readable text was found."}</pre>{data.file?.warnings?.length ? <div className="rounded-xl bg-warning-soft p-4 text-sm text-warning"><p className="font-medium">Review these parsing notes</p><ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-warning">{data.file.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></div> : null}</div>;
+  // Text files, and files whose own layout could not be shown.
+  return (
+    <div className="space-y-4">
+      {(isPdf || isDocx) && <p role="status" className="text-muted-foreground">The original layout could not be shown, so this is the text dawn reads.</p>}
+      <pre tabIndex={0} aria-label="Resume text" className={`max-h-[42rem] overflow-auto whitespace-pre-wrap break-words p-6 font-sans text-sm leading-6 text-slate-900 ${SHEET}`}>{data.preview.text || "No readable text was found."}</pre>
+    </div>
+  );
 }
