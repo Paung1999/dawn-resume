@@ -1,10 +1,13 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ExamplePaper } from "@/components/example-paper";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { exampleFields, exampleLayout, exampleResumes, experienceLabel, findExample, startingPageContent, type ExampleField, type ExampleResume } from "@/lib/example-resumes";
+import { exampleFields, exampleLayout, exampleResumes, experienceLabel, findExample, resumeFromExample, startingPageContent, type ExampleField, type ExampleResume } from "@/lib/example-resumes";
+import { api, ApiError } from "@/lib/api";
+import type { BuilderArrivalState } from "@/lib/types";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
 
@@ -108,16 +111,31 @@ function ExampleDetail({ example }: { example: ExampleResume }) {
   const showStarting = view === "starting" && starting !== undefined;
   const firstName = content.contact.name.split(" ")[0];
 
+  const navigate = useNavigate();
+  const create = useMutation({
+    mutationFn: () => api.createBuilderResume(resumeFromExample(example)),
+    onSuccess: (resume) => navigate(`/app/resumes/${resume.id}/build/heading`, {
+      state: { notice: `Started from the ${example.role.toLowerCase()} example. ${example.hints ? "Hints in the empty boxes show what to write. They never appear on your resume." : "The sections are ready for you to fill in."}` } satisfies BuilderArrivalState
+    })
+  });
+
   // Beside the list the resume is in view already. On smaller screens it is below.
   const showPaper = () => paperRef.current?.scrollIntoView({ block: "start" });
 
   return (
     <div>
       <AllExamplesLink />
-      <h1 className={cn(TITLE, "mt-4")}>{example.role} resume example</h1>
-      <p className="mt-2 max-w-[68ch] text-pretty text-muted-foreground">
-        {experienceLabel(example)}. {content.contact.name} and the employers are invented.{content.certifications.length > 0 && " Licenses and the bodies that issue them are real."}
-      </p>
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
+        <div>
+          <h1 className={TITLE}>{example.role} resume example</h1>
+          <p className="mt-2 max-w-[68ch] text-pretty text-muted-foreground">
+            {experienceLabel(example)}. {content.contact.name} and the employers are invented.{content.certifications.length > 0 && " Licenses and the bodies that issue them are real."}
+          </p>
+        </div>
+        <Button type="button" size="lg" className="text-base" aria-disabled={create.isPending} onClick={() => { if (!create.isPending) create.mutate(); }}>{create.isPending ? "Creating your resume..." : "Use this structure"}</Button>
+      </div>
+      {!notes && <p className="mt-2 max-w-[68ch] text-muted-foreground">dawn copies only the sections and skill headings. {firstName}’s jobs and results stay here.</p>}
+      {create.error && <p role="alert" className="mt-3 text-danger">{create.error instanceof ApiError ? create.error.message : "Could not start your resume. Try again."}</p>}
 
       <div className="-mx-5 mt-8 bg-secondary px-5 py-8 sm:-mx-8 sm:px-8 sm:py-12">
         <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-10", notes ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-14" : "mx-auto max-w-[42rem]")}>

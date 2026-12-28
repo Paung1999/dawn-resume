@@ -96,6 +96,12 @@ describe("Builder stage rules", () => {
     expect(validateStage("summary", { ...empty, summary: "Too short." })).toHaveLength(1);
   });
 
+  it("waits for a first skill before counting empty named groups", () => {
+    const named = { id: "a", category: "Accounting", items: [] };
+    expect(fixCount("skills", { ...empty, skills: [named] })).toBe(0);
+    expect(fixCount("skills", { ...empty, skills: [named, { id: "b", category: "Software", items: ["Excel"] }] })).toBe(1);
+  });
+
   it("counts what to fix only on steps that were started", () => {
     const started = { ...empty, contact: { name: "Mya", headline: undefined } };
 

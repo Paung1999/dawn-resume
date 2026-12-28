@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { ExamplePaper, findPhrases } from "@/components/example-paper";
-import { exampleLayout, exampleResumes, startingPageContent } from "@/lib/example-resumes";
+import { api, ApiError } from "@/lib/api";
+import { builderHints, exampleLayout, exampleResumes, resumeFromExample, startingPageContent } from "@/lib/example-resumes";
 import { ExampleDetailPage, ExamplesPage } from "@/pages/examples";
 import { renderWithProviders } from "@/test/render";
 
@@ -64,6 +65,18 @@ describe("Example page", () => {
     expect(screen.getByRole("region", { name: "Example resume" })).toBeInTheDocument();
   });
 
+  it("starts a resume with the example's structure", async () => {
+    const create = vi.spyOn(api, "createBuilderResume").mockRejectedValueOnce(new ApiError(503, "BUSY", "The server is busy.")).mockResolvedValueOnce({ id: "new-1" } as never);
+    const { user } = renderWithProviders(<Routes><Route path="/app/examples/:key" element={<ExampleDetailPage />} /><Route path="/app/resumes/new-1/build/heading" element={<p>Builder</p>} /></Routes>, { route: "/app/examples/accountant" });
+
+    await user.click(screen.getByRole("button", { name: "Use this structure" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The server is busy.");
+    await user.click(screen.getByRole("button", { name: "Use this structure" }));
+    expect(await screen.findByText("Builder")).toBeInTheDocument();
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ name: "Accountant resume", layout: expect.objectContaining({ exampleKey: "accountant" }) }));
+    create.mockRestore();
+  });
+
   it("explains an address with no example", () => {
     renderWithProviders(app, { route: "/app/examples/astronaut" });
     expect(screen.getByRole("heading", { name: "There is no example here" })).toBeInTheDocument();
@@ -78,6 +91,21 @@ describe.each(exampleResumes)("$key example", (example) => {
     const { container } = render(<ExamplePaper content={content} layout={exampleLayout(example)} />);
     expect(container.querySelector("a")).toBeNull();
     for (const { phrases } of notes) expect(findPhrases(container, phrases).map(String)).toEqual(phrases);
+  });
+
+  it("starts a resume with nothing but its structure", () => {
+    const created = resumeFromExample(example);
+    const headings = content.skills.map((group) => group.category);
+    // Whatever is written in the new resume is a skill heading or a language level. No example text, and no hints.
+    expect(texts(created.content).filter(Boolean).filter((text) => !headings.includes(text) && text !== "basic")).toEqual([]);
+    expect(created.content.experience).toHaveLength(content.experience.length);
+    expect(created.content.skills!.map((group) => group.category)).toEqual(headings);
+    expect(created.layout).toMatchObject({ templateKey: example.template, exampleKey: example.key, sectionOrder: exampleLayout(example).sectionOrder });
+
+    const hints = builderHints(example.key);
+    if (!hints) return;
+    expect(created.content.experience!.map((job) => hints.jobs[job.id]!.length)).toEqual(created.content.experience!.map((job) => job.bullets!.length));
+    expect(created.content.skills!.every((group) => hints.skills[group.id])).toBe(true);
   });
 
   it("keeps its own story out of the starting page", () => {

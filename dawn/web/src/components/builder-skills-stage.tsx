@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { BuilderContent, BuilderSkillGroup } from "@/lib/types";
+import type { BuilderHints } from "@/lib/example-resumes";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,7 @@ import { AddEntryButton, Field, SELECT, StageIntro, StageNote, TextButton, type 
 
 const same = (name: string) => { const wanted = name.trim().toLowerCase(); return (item: string) => item.trim().toLowerCase() === wanted; };
 
-export function SkillsStage({ resumeId, content, updateContent }: { resumeId: string; content: BuilderContent; updateContent: UpdateContent }) {
+export function SkillsStage({ resumeId, content, updateContent, hints }: { hints?: BuilderHints; resumeId: string; content: BuilderContent; updateContent: UpdateContent }) {
   const [role, setRole] = useState(content.contact.headline ?? "");
   const [chosenGroupId, setChosenGroupId] = useState("");
   const suggest = useMutation({ mutationFn: () => api.getBuilderSkillSuggestions(resumeId, { targetRole: role.trim() || undefined }) });
@@ -33,7 +34,7 @@ export function SkillsStage({ resumeId, content, updateContent }: { resumeId: st
           <div key={group.id} data-entry={group.id} role="group" aria-label={group.category.trim() || `Group ${index + 1}`} className="border-b border-border pb-3 pt-[1.375rem]">
             <div className="space-y-[1.125rem]">
               <Field id={`${group.id}-category`} label="Group name" hint="Optional"><Input id={`${group.id}-category`} value={group.category} onChange={(event) => update(group.id, { category: event.target.value })} placeholder="Languages or tools" /></Field>
-              <Field id={`${group.id}-items`} label="Skills" hint="Separate them with commas."><Textarea id={`${group.id}-items`} className="min-h-20 [field-sizing:content]" value={group.items.join(", ")} onChange={(event) => update(group.id, { items: event.target.value.split(",").map((item) => item.trim()) })} placeholder="React, TypeScript, PostgreSQL" /></Field>
+              <Field id={`${group.id}-items`} label="Skills" hint="Separate them with commas."><Textarea id={`${group.id}-items`} className="min-h-20 [field-sizing:content]" value={group.items.join(", ")} onChange={(event) => update(group.id, { items: event.target.value.split(",").map((item) => item.trim()) })} placeholder={hints?.skills[group.id] ?? "React, TypeScript, PostgreSQL"} /></Field>
             </div>
             <div className="mt-2 flex flex-wrap gap-x-6">
               {index > 0 && <TextButton aria-label="Move skill group up" onClick={() => change((groups) => moveItem(groups, index, -1))}>Move up</TextButton>}

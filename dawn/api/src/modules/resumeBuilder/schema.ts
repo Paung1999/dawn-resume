@@ -198,7 +198,9 @@ export const resumeLayoutSchema = z.object({
     (value) => new Set(value).size === value.length,
     "Section order cannot contain duplicates."
   ),
-  atsSafe: z.boolean()
+  atsSafe: z.boolean(),
+  // The example resume this one was started from. The Builder uses it to show writing hints, which are never stored.
+  exampleKey: z.string().regex(/^[a-z0-9-]{1,40}$/).optional()
 }).strict();
 
 export const resumeLayoutPatchSchema = resumeLayoutSchema.deepPartial();

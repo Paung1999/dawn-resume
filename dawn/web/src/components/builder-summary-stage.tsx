@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { BuilderContent, BuilderLayout } from "@/lib/types";
+import type { BuilderHints } from "@/lib/example-resumes";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, StageIntro, StageNote, TextButton, type UpdateContent } from "@/components/builder-stage-layout";
 
-export function SummaryStage({ resumeId, content, updateContent, language }: { resumeId: string; content: BuilderContent; updateContent: UpdateContent; language: BuilderLayout["spellcheckLanguage"] }) {
+export function SummaryStage({ resumeId, content, updateContent, language, hints }: { hints?: BuilderHints; resumeId: string; content: BuilderContent; updateContent: UpdateContent; language: BuilderLayout["spellcheckLanguage"] }) {
   const suggest = useMutation({ mutationFn: () => api.getBuilderSummarySuggestions(resumeId, { targetRole: content.contact.headline || undefined }) });
   /** What was in the box before a draft replaced it. */
   const [replaced, setReplaced] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export function SummaryStage({ resumeId, content, updateContent, language }: { r
   return (
     <StageIntro title="Summary" description="Two to four sentences: your role, what you do best and the work you want next.">
       <div className="border-y border-b-border border-t-foreground pb-3 pt-[1.375rem]">
-        <Field id="builder-summary" label="Your summary" hint={`${content.summary.trim().length} characters`}><Textarea id="builder-summary" className="min-h-44 [field-sizing:content]" value={content.summary} onChange={(event) => { setSummary(event.target.value); setReplaced(null); }} spellCheck lang={language} /></Field>
+        <Field id="builder-summary" label="Your summary" hint={`${content.summary.trim().length} characters`}><Textarea id="builder-summary" className="min-h-44 [field-sizing:content]" value={content.summary} placeholder={hints?.summary} onChange={(event) => { setSummary(event.target.value); setReplaced(null); }} spellCheck lang={language} /></Field>
         <div className="mt-1.5 flex flex-wrap gap-x-7">
           <TextButton disabled={suggest.isPending} onClick={() => suggest.mutate()}>{suggest.isPending ? "Thinking..." : "Suggest a summary"}</TextButton>
           {replaced !== null && <TextButton onClick={() => { setSummary(replaced); setReplaced(null); document.getElementById("builder-summary")?.focus(); }}>Undo</TextButton>}

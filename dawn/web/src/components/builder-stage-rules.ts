@@ -122,7 +122,8 @@ export function stageHasContent(stage: StageKey, content: BuilderContent) {
   if (stage === "heading") return Object.values(content.contact).some((value) => Array.isArray(value) ? value.length > 0 : isPopulated(value));
   if (stage === "education") return content.education.some(entryHasContent);
   if (stage === "experience") return content.experience.some(entryHasContent);
-  if (stage === "skills") return content.skills.some((group) => isPopulated(group.category) || group.items.some(isPopulated));
+  // Group names alone don't count: a resume started from an example has them before anything is written.
+  if (stage === "skills") return content.skills.some((group) => group.items.some(isPopulated));
   if (stage === "additional") return content.projects.some(entryHasContent) || content.certifications.some(entryHasContent) || content.awards.some(entryHasContent);
   if (stage === "summary") return isPopulated(content.summary);
   return false;

@@ -253,6 +253,14 @@ describe("resume builder layout contract", () => {
     });
   });
 
+  it("keeps the example a resume was started from, and leaves it out otherwise", () => {
+    const layout = normalizeResumeLayout({ exampleKey: "accountant" });
+    expect(layout.exampleKey).toBe("accountant");
+    expect(mergeResumeLayout(layout, { accentColor: "teal" }).exampleKey).toBe("accountant");
+    expect(normalizeResumeLayout({})).not.toHaveProperty("exampleKey");
+    expect(() => normalizeResumeLayout({ exampleKey: "Which books you close, how often." })).toThrow();
+  });
+
   it("normalizes legacy spacing keys when loading a saved resume", () => {
     expect(normalizeResumeLayout({
       spacingKey: "tight",

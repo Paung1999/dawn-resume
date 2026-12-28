@@ -3,6 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { ResumeBuilderPage } from "@/pages/resume-builder";
 import { api } from "@/lib/api";
+import { findExample, resumeFromExample } from "@/lib/example-resumes";
 import type { BuilderContent, BuilderLayout, BuilderResumeHealth } from "@/lib/types";
 
 const content: BuilderContent = {
@@ -28,8 +29,8 @@ const health = {
   recommendations: [{ id: "r1", title: "Add numbers.", severity: "high", section: "experience", suggestedAction: "Say how much." }]
 } as unknown as BuilderResumeHealth;
 
-function openStep(step: string, changes: Partial<BuilderContent> = {}) {
-  const resume = { id: "resume-1", name: "Accounting resume", content: { ...content, ...changes }, layout, updatedAt: "2026-12-01T09:00:00.000Z" };
+function openStep(step: string, changes: Partial<BuilderContent> = {}, layoutChanges: Partial<BuilderLayout> = {}) {
+  const resume = { id: "resume-1", name: "Accounting resume", content: { ...content, ...changes }, layout: { ...layout, ...layoutChanges }, updatedAt: "2026-12-01T09:00:00.000Z" };
   vi.spyOn(api, "getBuilderResume").mockResolvedValue(resume as never);
   return renderWithProviders(<ResumeBuilderPage />, { route: `/app/resumes/resume-1/build/${step}`, path: "/app/resumes/:resumeId/build/:stage" });
 }
@@ -46,6 +47,38 @@ beforeEach(() => {
   vi.spyOn(api, "updateBuilderResume").mockImplementation(async (id, input) => ({ id, ...input, updatedAt: "2026-12-02T09:00:00.000Z" }) as never);
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+describe("Hints from an example", () => {
+  const started = resumeFromExample(findExample("accountant")!);
+  const saved = () => JSON.stringify(vi.mocked(api.updateBuilderResume).mock.calls);
+
+  it("shows them in empty lines only, and never saves them", async () => {
+    const { user } = openStep("experience", started.content, started.layout);
+    const second = await screen.findByLabelText("Line 2");
+    expect(second).toHaveAttribute("placeholder", "How many accounts you reconcile, and their size.");
+    expect(second).toHaveValue("");
+
+    await user.type(second, "Reconciled 9 accounts");
+    await waitFor(() => expect(saved()).toContain("Reconciled 9 accounts"), { timeout: 4000 });
+    expect(saved()).not.toContain("How many accounts");
+    expect(within(screen.getByRole("region", { name: "Resume preview" })).queryByText(/How many accounts/)).not.toBeInTheDocument();
+  });
+
+  it("shows them on Skills and Summary, with nothing to fix yet", async () => {
+    openStep("skills", started.content, started.layout);
+    expect((await screen.findAllByLabelText("Skills"))[1]).toHaveAttribute("placeholder", "Only programs you have used at work or in training.");
+    expect(within(screen.getByRole("navigation", { name: "Resume steps" })).getByRole("link", { name: "Skills" })).toBeInTheDocument();
+  });
+
+  it("puts a suggested line in the first empty place and keeps the rest", async () => {
+    vi.spyOn(api, "getBuilderExperienceSuggestions").mockResolvedValue({ suggestions: [{ id: "s", text: "Closed the books monthly.", rationale: "Common." }] } as never);
+    const { user } = openStep("experience", started.content, started.layout);
+    await user.click(await screen.findByRole("button", { name: "Suggest a line" }));
+    await user.click(await screen.findByRole("button", { name: "Yes, add it" }));
+    expect(screen.getByLabelText("Line 1")).toHaveValue("Closed the books monthly.");
+    expect(screen.getByLabelText("Line 4")).toHaveAttribute("placeholder", "Who you trained or helped, and what they can do now.");
+  });
+});
 
 describe("Builder steps", () => {
   it("counts what to fix on each step that has been started", async () => {

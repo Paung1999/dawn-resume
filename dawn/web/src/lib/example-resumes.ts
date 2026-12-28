@@ -172,6 +172,41 @@ export function exampleLayout({ template, sectionOrder }: ExampleResume): Builde
   return sectionOrder ? { ...layout, sectionOrder } : layout;
 }
 
+const jobId = (index: number) => `example-job-${index}`;
+const skillsId = (index: number) => `example-skills-${index}`;
+
+/**
+ * A new resume with the example's structure. Everything is built from blank entries, and only the template, section
+ * order and skill headings are taken from the example, so none of its story can end up in someone's resume.
+ */
+export function resumeFromExample(example: ExampleResume): { name: string; content: Partial<BuilderContent>; layout: Partial<BuilderLayout> } {
+  const { content, hints } = example;
+  const { templateKey, typographyKey, sectionOrder } = exampleLayout(example);
+  return {
+    name: `${example.role} resume`,
+    content: {
+      experience: content.experience.map((job, index) => ({ id: jobId(index), bullets: (hints?.jobs[index] ?? job.bullets ?? []).map(() => "") })),
+      education: [{ id: "example-education" }],
+      skills: content.skills.map((group, index) => ({ id: skillsId(index), category: group.category, items: [] })),
+      certifications: content.certifications.length ? [{ id: "example-certification", name: "", issuer: "" }] : [],
+      languages: content.languages.length ? [{ id: "example-language", language: "", proficiency: "basic" }] : []
+    },
+    layout: { templateKey, typographyKey, sectionOrder, atsSafe: getTemplateDef(example.template).atsSafe, exampleKey: example.key }
+  };
+}
+
+/** What the Builder shows in empty fields. Entries are matched by id, so hints stay with their entry when it moves. */
+export type BuilderHints = { summary?: string; jobs: Record<string, string[]>; skills: Record<string, string> };
+
+export function builderHints(exampleKey: string | undefined): BuilderHints | undefined {
+  const hints = findExample(exampleKey)?.hints;
+  return hints && {
+    summary: hints.summary,
+    jobs: Object.fromEntries(hints.jobs.map((lines, index) => [jobId(index), lines])),
+    skills: Object.fromEntries(hints.skills.map((hint, index) => [skillsId(index), hint]))
+  };
+}
+
 /** The hints laid out as a resume, so the example page can show the starting page. For display only: never save it. */
 export function startingPageContent({ content: example, hints }: ExampleResume): BuilderContent | undefined {
   if (!hints) return undefined;
