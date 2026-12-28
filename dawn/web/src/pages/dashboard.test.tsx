@@ -55,6 +55,13 @@ describe("Overview", () => {
     expect(screen.queryByRole("heading", { name: "Do next" })).not.toBeInTheDocument();
   });
 
+  it("says how many follow-ups are due under the greeting", async () => {
+    const job = { id: "j", title: "Clerk", company: "Lotus Bank", applicationStatus: "APPLIED", followUpAt: "2020-01-01T00:00:00.000Z" };
+    vi.mocked(api.listJobs).mockResolvedValue([job, { ...job, id: "k" }] as never);
+    renderWithProviders(app, { route: "/app" });
+    expect(await screen.findByText("Two follow-ups are due.")).toBeInTheDocument();
+  });
+
   it("links each resume to editing and checking it", async () => {
     vi.mocked(api.listBuilderResumes).mockResolvedValue([{ id: "r1", name: "Backend resume", updatedAt: "2026-01-02T10:00:00Z", templateKey: "timeline" }] as never);
     renderWithProviders(app, { route: "/app" });

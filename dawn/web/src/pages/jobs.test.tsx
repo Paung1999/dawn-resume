@@ -42,6 +42,21 @@ const rowButton = (title: string) => screen.getByRole("button", { name: new RegE
 const details = (title: string) => within(screen.getByRole("complementary", { name: title }));
 
 describe("Applications", () => {
+  it("shows the form straight away when there are no jobs, then opens the saved job", async () => {
+    vi.mocked(api.listJobs).mockResolvedValueOnce([]);
+    vi.mocked(api.createJob).mockResolvedValue(jobs[0]);
+    const { user } = renderWithProviders(<JobsPage />);
+    expect(await screen.findByRole("heading", { name: "No jobs yet" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add job" })).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Role title"), "Senior Accountant");
+    await user.type(screen.getByLabelText("Job description"), "Prepare the monthly accounts and reports.");
+    await user.click(screen.getByRole("button", { name: "Save job" }));
+    expect(await screen.findByRole("complementary", { name: "Senior Accountant" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add job" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Role title")).not.toBeInTheDocument();
+  });
+
   it("counts applications per stage, and the follow-ups filter shows only open ones that are due", async () => {
     const { user } = renderWithProviders(<JobsPage />);
     await screen.findByRole("table");

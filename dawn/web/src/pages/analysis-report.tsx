@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { cn, formatDate } from "@/lib/utils";
 import type { Analysis } from "@/lib/types";
 import { buttonVariants } from "@/components/ui/button";
+import { CheckingPanel } from "@/components/checking-panel";
 import { JobProgressCard } from "@/components/job-progress-card";
 import { KeywordLists } from "@/components/keyword-lists";
 import { MatchProofSection } from "@/components/match-proof";
@@ -49,25 +50,34 @@ export function AnalysisReportPage() {
   const resumeText = data.resumeVersion?.plainText;
   const again = `/app/check?${new URLSearchParams({ resumeId: data.resumeId, jobId: data.jobDescriptionId })}`;
 
+  if (isRunning) {
+    return (
+      <div>
+        <AllChecksLink />
+        <CheckingPanel
+          title="Checking the match"
+          text="Dee is reading your resume against the job. This usually takes a few seconds, and the report opens here by itself."
+          subject={data.jobDescription?.title ?? "Your job"}
+          detail={[data.jobDescription?.company, data.resume?.name && `with ${data.resume.name}`].filter(Boolean).join(", ")}
+        />
+      </div>
+    );
+  }
+
   return (
     <div>
       <AllChecksLink />
       <ReportHeader score={completed ? data.overallScore ?? null : undefined} title={data.jobDescription?.title ?? "Match report"} detail={describeCheck(data)}>
-        {!isRunning && (
-          <>
-            {completed && data.resume?.sourceType === "BUILDER" && <Link to={`/app/analyses/${data.id}/tailor`} className={cn(buttonVariants(), "text-base")}>Tailor a copy</Link>}
-            {completed && isUpload && <Link to={`/app/resumes/import/${encodeURIComponent(data.resumeId)}`} className={cn(buttonVariants(), "text-base")}>Edit in Builder</Link>}
-            <Link to={again} className={cn(buttonVariants({ variant: completed ? "outline" : "default" }), "text-base")}>Check again</Link>
-          </>
-        )}
+        {completed && data.resume?.sourceType === "BUILDER" && <Link to={`/app/analyses/${data.id}/tailor`} className={cn(buttonVariants(), "text-base")}>Tailor a copy</Link>}
+        {completed && isUpload && <Link to={`/app/resumes/import/${encodeURIComponent(data.resumeId)}`} className={cn(buttonVariants(), "text-base")}>Edit in Builder</Link>}
+        <Link to={again} className={cn(buttonVariants({ variant: completed ? "outline" : "default" }), "text-base")}>Check again</Link>
       </ReportHeader>
 
-      {isRunning && <div role="status"><ReportMessage title="Checking the match"><p className="mt-1.5 max-w-[56ch] text-muted-foreground">dawn is comparing your resume with the job. This usually takes a few seconds, and the report opens here by itself.</p></ReportMessage></div>}
       {data.status === "FAILED" && <ReportMessage title="The check did not finish"><p className="mt-1.5 max-w-[56ch] text-muted-foreground">Your resume and job are safe. Check again, and if it keeps failing, note this code: {data.errorCode || "ANALYSIS_FAILED"}.</p></ReportMessage>}
       {data.status === "CANCELLED" && <ReportMessage title="This check was cancelled"><p className="mt-1.5 text-muted-foreground">Check again to get a score.</p></ReportMessage>}
 
       {completed && (
-        <div className="mt-9 space-y-14">
+        <div className="mt-11 space-y-14">
           {scoringSource === "deterministic-fallback" && <p className="!mb-8 border-l-[3px] border-warning bg-warning-soft p-4 text-warning" role="status">The AI review wasn't available for this check, so the score and advice come from dawn's rules only. Check again later for an AI review.</p>}
           {data.proofJson?.requirements.length && resumeText
             ? <MatchProofSection key={data.id} proof={data.proofJson} resumeText={resumeText} matchedKeywords={data.matchedKeywordsJson ?? []} usedAi={usedAi} fix={isUpload ? "Edit in Builder" : "Tailor a copy"} />

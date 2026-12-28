@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { stepTitle } from "@/components/builder-finalize-helpers";
 import { TextButton } from "@/components/builder-stage-layout";
+import { capitalize, inWords } from "@/lib/number-words";
 import type { BuilderContent, BuilderResumeIssue } from "@/lib/types";
 
 const FIRST_COUNT = 3;
-const inWords = (count: number) => ["No", "One", "Two", "Three", "Four", "Five"][count] ?? String(count);
 
 type BuilderFinalizeIssuesProps = {
   issues: BuilderResumeIssue[];
@@ -23,11 +23,11 @@ export function BuilderFinalizeIssues({ issues, validationPending, validationErr
   const ordered = [...errors, ...issues.filter((issue) => issue.severity !== "error")];
   const status = validationPending ? "Checking it now..."
     : validationError ? "It could not be checked."
-      : errors.length ? `${inWords(errors.length)} ${errors.length === 1 ? "thing" : "things"} to fix.`
-        : issues.length ? "Ready to download, with something to look at." : "Ready to download.";
+      : errors.length ? `${capitalize(inWords(errors.length))} ${errors.length === 1 ? "thing" : "things"} to fix.`
+        : issues.length ? "Ready to download, with something to look at." : null;
   return (
     <>
-      <p className="mt-1.5 text-muted-foreground" role="status">About {inWords(pageCount).toLowerCase()} {pageCount === 1 ? "page" : "pages"}. {status}</p>
+      <p className="mt-1.5 text-muted-foreground" role="status">About {inWords(pageCount)} {pageCount === 1 ? "page" : "pages"}{status ? `. ${status}` : ", and nothing left to fix."}</p>
       {validationError && <><p className="mt-1 text-danger" role="alert">{validationError}</p><TextButton disabled={validationPending} onClick={() => { void onValidateNow(content).catch(() => undefined); }}>Check again</TextButton></>}
       {ordered.length > 0 && (
         <ul className="mt-3 border-t border-foreground">

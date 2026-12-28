@@ -7,6 +7,7 @@ import type { ResumeCheck, ResumeCheckItem } from "@/lib/types";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn, formatDate } from "@/lib/utils";
 import { AllChecksLink, ReportHeader, ReportMessage } from "@/components/report-message";
+import { CheckingPanel } from "@/components/checking-panel";
 import { ResumeFixes } from "@/components/resume-fixes";
 import { Button, buttonVariants } from "@/components/ui/button";
 
@@ -95,6 +96,18 @@ export function ResumeCheckReportPage() {
   const edit = data.resume?.sourceType === "BUILDER" ? `/app/resumes/${resumeId}/build/heading` : `/app/resumes/import/${resumeId}`;
   const error = change.error && <p role="alert" className="mt-4 text-danger">{change.error instanceof ApiError ? change.error.message : "That did not work. Try again."}</p>;
 
+  if (isRunning) {
+    return (
+      <div>
+        <AllChecksLink />
+        <CheckingPanel title="Checking your resume" text="Dee is reading it line by line. This usually takes a few seconds, and the report opens here by itself." subject={data.resume?.name ?? "Your resume"}>
+          {data.status === "QUEUED" && <Button type="button" variant="outline" className="mt-5" disabled={change.isPending} onClick={() => change.mutate("cancel")}>{change.isPending ? "Cancelling..." : "Cancel"}</Button>}
+          {error}
+        </CheckingPanel>
+      </div>
+    );
+  }
+
   return (
     <div>
       <AllChecksLink />
@@ -107,13 +120,6 @@ export function ResumeCheckReportPage() {
         {completed && data.resume && <Link to={`/app/check?resumeId=${resumeId}`} className={cn(buttonVariants({ variant: "outline" }), "text-base")}>Compare with a job</Link>}
       </ReportHeader>
 
-      {isRunning && (
-        <ReportMessage title="Checking your resume">
-          <p role="status" className="mt-1.5 max-w-[56ch] text-muted-foreground">This usually takes a few seconds, and the report opens here by itself.</p>
-          {data.status === "QUEUED" && <Button type="button" variant="outline" className="mt-5" disabled={change.isPending} onClick={() => change.mutate("cancel")}>{change.isPending ? "Cancelling..." : "Cancel"}</Button>}
-          {error}
-        </ReportMessage>
-      )}
       {data.status === "FAILED" && (
         <ReportMessage title="The check did not finish">
           <p className="mt-1.5 max-w-[56ch] text-muted-foreground">Your resume is safe. Try again, and if it keeps failing, note this code: {data.errorCode || "RESUME_CHECK_FAILED"}.</p>

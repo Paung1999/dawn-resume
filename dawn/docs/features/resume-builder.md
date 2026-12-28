@@ -104,14 +104,14 @@ When nothing is left, a note asks the user to add a job title or write their own
 
 Finish has the design on the left, the preview in the middle, and downloads and checks on the right. On phones they stack, with the preview between them.
 
-- **Design**: the template gallery (**Change**, with **ATS-safe** and **With photo** filters), **Show my photo** for photo templates, five accent colors (the API also accepts any hex color), 15 fonts, font size (Small, Normal, or Large), bold body text, section, paragraph, and line spacing, page margins (top and bottom, left and right), and section order (drag rows or use the arrows).
+- **Design**: the current template and two others to switch to, the template gallery (**See all twenty templates**, with **ATS-safe** and **With photo** filters), **Show my photo** for photo templates, five accent colors (the API also accepts any hex color), 15 fonts, font size (Small, Normal, or Large), bold body text, section, paragraph, and line spacing, page margins (top and bottom, left and right), and section order (drag rows or use the arrows).
 - **Preview**, with **Show where pages end** when there is more than one page. It uses the same renderer as the PDF.
 - **Health**: the score, the biggest gain with a link to its step, and under **See the scores** four lenses (ATS Compatibility, Resume Completeness, Writing Quality, and Career Impact) and the next recommendations, using the same scoring as the [Resume Checker](resume-checker.md). The rule-based part updates as the resume changes; an AI review runs on request and is marked out of date after later edits.
 - **Spelling and grammar** in US or UK English, with **Ignore** and **Add to dictionary**. Ignored rules and dictionary words are saved with the layout, never in the resume.
-- **What to fix**: dawn lists missing fields and content problems (placeholders, duplicate bullets, bullets that only repeat the job details, impossible dates, empty entries) with a link to each one. Downloading with something left to fix asks first: **Fix it first** or **Download anyway**.
-- **Actions**: **Download PDF** (made on the server), **Download as text** (made in the browser), **Check against a job**, **Save version**, and **Save and go to Overview**.
+- **What to fix**: dawn lists missing fields and content problems (placeholders, duplicate bullets, bullets that only repeat the job details, impossible dates, empty entries) with a link to each one. When nothing is left, the title says **Your resume is ready** and Dee, the mascot, stands on the preview (never in the PDF or a print). Downloading with something left to fix asks first: **Fix it first** or **Download anyway**.
+- **Actions**: **Download PDF** (made on the server), **Download as text** (made in the browser), **Check it against a job**, **Save version**, and **Save and go to Overview**.
 
-**Check against a job** saves the draft and opens the [ATS Checker](ats-checker.md) with this resume selected. When the check starts, dawn saves a version if the draft has changed, so the report matches the text that was scored.
+**Check it against a job** saves the draft and opens the [ATS Checker](ats-checker.md) with this resume selected. When the check starts, dawn saves a version if the draft has changed, so the report matches the text that was scored.
 
 ## 6. Import to Builder
 

@@ -8,17 +8,17 @@ import { cn } from "@/lib/utils";
 /** Parts shared by the sign-in, sign-up and forgotten password pages. */
 
 export const FIELD = "h-12 border-slate-500 text-base dark:border-input";
-export const AUTH_LABEL = "block text-sm font-semibold leading-none";
-export const AUTH_TITLE = "text-[2rem] font-extrabold leading-tight tracking-[-0.03em] sm:text-4xl";
+export const AUTH_LABEL = "block text-[0.9375rem] font-semibold leading-snug";
+export const AUTH_TITLE = "text-[2rem] font-extrabold leading-[1.15] tracking-[-0.035em] sm:text-[2.5rem]";
 export const AUTH_LINK = "inline-block rounded py-1 text-sm font-semibold text-brand underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function AuthPageShell({ header, children }: { header: ReactNode; children: ReactNode }) {
   return (
     <div className="public-site flex min-h-screen flex-col bg-secondary text-foreground dark:bg-background">
       <PublicHeader>
-        <div className="ml-auto flex items-center gap-4 text-[0.9375rem]">{header}</div>
+        <div className="ml-auto flex items-center gap-4 text-base">{header}</div>
       </PublicHeader>
-      <main className={cn(PUBLIC_CONTAINER, "flex flex-1 flex-col justify-center py-10 sm:py-16")}>{children}</main>
+      <main className={cn(PUBLIC_CONTAINER, "flex flex-1 flex-col justify-center py-10 sm:pb-[4.5rem] sm:pt-14")}>{children}</main>
     </div>
   );
 }
@@ -32,7 +32,7 @@ export function PasswordField({ label, value, onChange, autoComplete, hint }: { 
   return (
     <div>
       <Label htmlFor="password" className={AUTH_LABEL}>{label}</Label>
-      <div className="relative mt-2.5">
+      <div className="relative mt-2">
         <Input id="password" className={cn(FIELD, "pr-20")} type={shown ? "text" : "password"} minLength={8} maxLength={128} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} aria-describedby={hint ? "password-hint" : undefined} required />
         <button
           type="button"
@@ -55,7 +55,7 @@ export function AuthError({ children }: { children: string }) {
 
 export function AuthSubmit({ busy, children }: { busy: boolean; children: string }) {
   return (
-    <Button className="w-full rounded-full bg-brand font-semibold text-brand-foreground shadow-none focus-visible:ring-offset-2 focus-visible:ring-offset-background" size="lg" disabled={busy}>
+    <Button className="h-[3.25rem] w-full rounded-full bg-brand text-brand-foreground shadow-none focus-visible:ring-offset-2 focus-visible:ring-offset-background" disabled={busy}>
       {busy ? "Working..." : children}
     </Button>
   );

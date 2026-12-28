@@ -104,54 +104,11 @@
     color-scheme: dark;
   }
 
-  /* Landing, sign-in and sign-up were designed before the handoff and keep their own look until they are aligned. */
+  /* Landing, sign-in and sign-up share the app's colours, with rounder controls. */
   .public-site {
     --radius: 0.85rem;
     --radius-control: 0.75rem;
     --radius-panel: 1rem;
-    --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 8px 20px -8px rgb(15 23 42 / 0.55);
-  }
-
-  .dark .public-site {
-    --shadow-primary: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  }
-
-  :root:not(.dark) .public-site {
-    --background: 207 33% 95%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --surface-muted: 205 33% 97%;
-    --field: 0 0% 100%;
-    --sidebar: 175 30% 96%;
-    --sidebar-foreground: 215 25% 27%;
-    --sidebar-border: 180 18% 86%;
-    --primary: 222 47% 11%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 205 30% 93%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 205 30% 93%;
-    --muted-foreground: 215 18% 42%;
-    --subtle-foreground: 215 25% 27%;
-    --canvas: 214 32% 91%;
-    --accent: 168 76% 94%;
-    --accent-foreground: 172 66% 24%;
-    --brand: 175 77% 26%;
-    --brand-foreground: 0 0% 100%;
-    --brand-border: 171 77% 78%;
-    --success: 175 84% 26%;
-    --success-soft: 166 76% 95%;
-    --warning: 28 74% 30%;
-    --warning-soft: 48 100% 95%;
-    --warning-border: 48 97% 77%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
-    --danger: 0 74% 42%;
-    --danger-soft: 0 86% 97%;
-    --danger-border: 0 96% 89%;
-    --border: 210 24% 87%;
-    --input: 212 24% 84%;
-    --ring: 172 66% 38%;
   }
 
   * {
@@ -447,6 +404,24 @@
   exit 100% {
     opacity: 0;
     transform: translateY(-24px) scale(0.96);
+  }
+}
+
+/* A check that is running (components/checking-panel.tsx): a highlight sweeps over a line of the resume. */
+.checking-sweep {
+  transform-origin: left center;
+  animation: checking-sweep 0.7s ease-out both;
+}
+
+@keyframes checking-sweep {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checking-sweep {
+    animation: none;
   }
 }
 

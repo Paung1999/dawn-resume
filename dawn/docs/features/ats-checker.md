@@ -17,7 +17,7 @@ The score is advice, not a prediction of how any employer's ATS will behave.
 3. They choose a saved job from **Applications** or paste a new job description, which is saved as a job.
 4. **Check the match** starts a background check and opens the report, which updates as the check runs.
 
-The Builder's **Check against a job** opens this page with the Builder resume already selected. `/app/check?resumeId=…&jobId=…` preselects both.
+The Builder's **Check it against a job** opens this page with the Builder resume already selected. `/app/check?resumeId=…&jobId=…` preselects both.
 
 ### 2.1 Uploads
 
@@ -64,11 +64,13 @@ If the AI provider fails with a server-side error (timeout, unreachable, rejecte
 
 ## 4. Report
 
+While a check runs, the page shows Dee reading a resume, and the report opens there by itself.
+
 `/app/analyses/:analysisId` shows:
 
 - The match score.
+- A one-line result, such as "Four of five requirements are proven. GraphQL is the gap.", with the most important gap and what to do about it. Skills the AI review recognised are left out. Dee, the mascot, holds a resume with a proven line or a gap to match.
 - Each requirement of the job as Found, Partly found or Missing, beside the resume text. Choosing one highlights the lines that prove it.
-- **Fix this first**: the most important gap, leaving out skills the AI review recognised.
 - The five sub-scores with their weights.
 - Prioritized advice.
 - **Your checks for this job**: a score line for every check of this job (the original resume and its tailored copies), with what changed since the previous one: overall and sub-score changes, newly matched keywords, and how many are still missing.

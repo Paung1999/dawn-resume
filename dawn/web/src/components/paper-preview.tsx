@@ -260,7 +260,7 @@ export function PaperPreview({
             style={{ height: `${sheetHeight}px` }}
           >
             <div
-              className="relative bg-white shadow-xl shadow-slate-900/15" /* paper: white in every theme */
+              className="relative bg-white" /* paper: white in every theme */
               style={{
                 width: `${A4_WIDTH}px`,
                 height: `${sheetHeight}px`,

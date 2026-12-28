@@ -167,6 +167,7 @@ describe("Finish", () => {
 
     expect(await screen.findByText(/One thing to fix\./)).toBeInTheDocument();
     expect(screen.getByText("This line repeats the job title.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Download" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Go to Heading" }));
     await waitFor(() => expect(screen.getByLabelText(/Phone/)).toHaveFocus());
   });
@@ -190,9 +191,17 @@ describe("Finish", () => {
 
     expect(await screen.findByRole("heading", { name: "Health 81" })).toBeInTheDocument();
     expect(screen.getByText(/Biggest gain: Add numbers\./)).toBeInTheDocument();
-    expect(await screen.findByText(/Ready to download\./)).toBeInTheDocument();
+    expect(await screen.findByText(/nothing left to fix/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your resume is ready" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save version" }));
     expect(await screen.findByText("Version 3 saved.")).toBeInTheDocument();
+  });
+
+  it("changes the template without opening the gallery", async () => {
+    const { user } = openStep("finalize");
+    await user.click(await screen.findByRole("button", { name: "Timeline" }));
+    expect(screen.getByRole("button", { name: "Timeline" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(api.updateBuilderResume).toHaveBeenCalledWith("resume-1", expect.objectContaining({ layout: expect.objectContaining({ templateKey: "timeline" }) })), { timeout: 2500 });
   });
 
   it("saves a design change", async () => {

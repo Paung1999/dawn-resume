@@ -4,7 +4,7 @@ import { DawnLogo } from "@/components/dawn-logo";
 import { cn } from "@/lib/utils";
 
 /** Page width shared by the signed-out pages (landing, sign in, create account). */
-export const PUBLIC_CONTAINER = "mx-auto w-full max-w-[77.5rem] px-5 sm:px-6 lg:px-10";
+export const PUBLIC_CONTAINER = "mx-auto w-full max-w-[77.5rem] px-5 sm:px-8";
 export const NIGHT_FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-night";
 
 /** Top bar of the signed-out pages. Always Night, because the logo's letters are white. */

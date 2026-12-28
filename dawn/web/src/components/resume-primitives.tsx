@@ -258,7 +258,7 @@ export function ResumePage({
     <>
       <style>{`@media print { @page { size: A4; margin: ${pageMargin.top}mm ${pageMargin.right}mm ${pageMargin.bottom}mm ${pageMargin.left}mm; } }`}</style>
       <article
-        className={cn("builder-paper border border-slate-300 bg-white text-slate-900 shadow-xl shadow-slate-900/10", headerStyle === "banner" && "rounded-md", headingStyle === "accentBar" && "rounded-sm")}
+        className={cn("builder-paper border border-transparent bg-white text-slate-900", headerStyle === "banner" && "rounded-md", headingStyle === "accentBar" && "rounded-sm")}
         data-template={templateKey}
         data-header={headerStyle}
         data-heading-style={headingStyle}
