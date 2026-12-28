@@ -184,6 +184,10 @@ export type BuilderPreviewSection = {
     id: string;
     title?: string;
     subtitle?: string;
+    /** Parts of the subtitle for jobs and education, for templates that place them separately. */
+    org?: string;
+    place?: string;
+    field?: string;
     meta?: string;
     details?: string;
     bullets?: string[];

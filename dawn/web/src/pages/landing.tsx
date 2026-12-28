@@ -195,7 +195,7 @@ export function LandingPage() {
         </section>
 
         <section id="templates" className={cn(CONTAINER, SECTION)}>
-          <SectionIntro title="Twelve templates, seven steps, one clean PDF">
+          <SectionIntro title="Twenty templates, seven steps, one clean PDF">
             Fill in each section and watch the page update beside you. Switch template, colour or font at any point without retyping.
           </SectionIntro>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-2xl bg-secondary p-4 dark:bg-card sm:gap-8 sm:p-8 lg:grid-cols-3 lg:gap-9 lg:p-10">

@@ -37,8 +37,8 @@ describe("Landing page", () => {
 
   it("promises the number of templates the gallery really has", () => {
     renderWithProviders(<LandingPage />);
-    expect(screen.getByRole("heading", { name: /Twelve templates/ })).toBeInTheDocument();
-    expect(galleryTemplates()).toHaveLength(12);
+    expect(screen.getByRole("heading", { name: /Twenty templates/ })).toBeInTheDocument();
+    expect(galleryTemplates()).toHaveLength(20);
   });
 
   it("confirms a deleted account and clears the flag from the address", () => {

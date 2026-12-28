@@ -25,6 +25,24 @@ import {
   TimelineTemplate,
   type TemplateDefaults
 } from "@/components/resume-templates";
+import {
+  BROADSHEET_DEFAULTS,
+  BroadsheetTemplate,
+  ENGINEER_DEFAULTS,
+  EngineerTemplate,
+  FRAME_DEFAULTS,
+  FrameTemplate,
+  HARBOR_DEFAULTS,
+  HarborTemplate,
+  MARKER_DEFAULTS,
+  MarkerTemplate,
+  SALON_DEFAULTS,
+  SalonTemplate,
+  SCHOLAR_DEFAULTS,
+  ScholarTemplate,
+  SPOTLIGHT_DEFAULTS,
+  SpotlightTemplate
+} from "@/components/resume-templates-more";
 import type { ResumeTemplateProps } from "@/components/resume-primitives";
 import type { FontKey } from "@/lib/font-registry";
 import type { TemplateSampleKey } from "@/lib/template-samples";
@@ -117,6 +135,62 @@ export const templateRegistry = [
     defaultFont: "ibm-plex-sans", sample: "marketing",
     defaults: CLARITY_DEFAULTS,
     Component: ClarityTemplate
+  },
+  {
+    key: "spotlight", name: "Spotlight", category: "modern", atsSafe: true,
+    description: "Your name and job titles in color, so each role stands out.",
+    defaultFont: "source-sans-3", sample: "engineering",
+    defaults: SPOTLIGHT_DEFAULTS,
+    Component: SpotlightTemplate
+  },
+  {
+    key: "harbor", name: "Harbor", category: "modern", atsSafe: false,
+    description: "Open header with skills and languages in a right-hand column.",
+    defaultFont: "lato", sample: "marketing", supportsPhoto: true,
+    defaults: HARBOR_DEFAULTS,
+    Component: HarborTemplate
+  },
+  {
+    key: "scholar", name: "Scholar", category: "classic", atsSafe: true,
+    description: "Employer or school first, for academic, government and law roles.",
+    defaultFont: "pt-serif", sample: "finance",
+    defaults: SCHOLAR_DEFAULTS,
+    Component: ScholarTemplate
+  },
+  {
+    key: "engineer", name: "Engineer", category: "minimal", atsSafe: true,
+    description: "Dense serif lines that fit more on each page.",
+    defaultFont: "source-serif-4", sample: "engineering",
+    defaults: ENGINEER_DEFAULTS,
+    Component: EngineerTemplate
+  },
+  {
+    key: "marker", name: "Marker", category: "modern", atsSafe: true,
+    description: "Section names as solid color labels that are easy to find.",
+    defaultFont: "work-sans", sample: "marketing",
+    defaults: MARKER_DEFAULTS,
+    Component: MarkerTemplate
+  },
+  {
+    key: "broadsheet", name: "Broadsheet", category: "classic", atsSafe: true,
+    description: "Oversized serif name and heavy rules, like a front page.",
+    defaultFont: "source-serif-4", sample: "design",
+    defaults: BROADSHEET_DEFAULTS,
+    Component: BroadsheetTemplate
+  },
+  {
+    key: "salon", name: "Salon", category: "minimal", atsSafe: true,
+    description: "Centered and airy, with your photo above a widely spaced name.",
+    defaultFont: "lato", sample: "design", supportsPhoto: true,
+    defaults: SALON_DEFAULTS,
+    Component: SalonTemplate
+  },
+  {
+    key: "frame", name: "Frame", category: "classic", atsSafe: true,
+    description: "Contact details in labelled columns, with a square photo.",
+    defaultFont: "arimo", sample: "finance", supportsPhoto: true,
+    defaults: FRAME_DEFAULTS,
+    Component: FrameTemplate
   },
   legacy("classic", "Classic", "classic", true, { headerStyle: "plain", headingStyle: "rule", columns: 1 }, {
     description: "Traditional single column that suits any industry.", sample: "design"

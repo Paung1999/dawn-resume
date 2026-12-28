@@ -10,7 +10,7 @@ There is one renderer. The gallery thumbnails, the Builder preview, the Finish p
 
 ## Current templates
 
-The gallery shows twelve templates:
+The gallery shows twenty templates:
 
 | Key | Name | Style | ATS-safe | Photo | Notes |
 | --- | --- | --- | :---: | :---: | --- |
@@ -22,6 +22,14 @@ The gallery shows twelve templates:
 | `horizon` | Horizon | Classic | Yes | Yes | Square photo at top right, double rule under the heading, larger title-case section headings; default font Lora |
 | `studio` | Studio | Modern | No | Yes | Color column with photo, name, contact, skills, certifications, and languages in white; default font Work Sans |
 | `clarity` | Clarity | Minimal | Yes | | Section names in a left gutter beside their entries, light name, quiet contact line; default font IBM Plex Sans |
+| `spotlight` | Spotlight | Modern | Yes |  | Name and job titles in color, title and employer on one line, dates under them; default font Source Sans 3 |
+| `harbor` | Harbor | Modern | No | Yes | Full-width header, then skills, languages, and certifications in a right-hand column; default font Lato |
+| `scholar` | Scholar | Classic | Yes |  | Centered heading and section names, employer or school before the role; default font PT Serif |
+| `engineer` | Engineer | Minimal | Yes |  | Dense two-line entries, with technologies beside a project's name; default font Source Serif 4 |
+| `marker` | Marker | Modern | Yes |  | Section names as solid color labels; default font Work Sans |
+| `broadsheet` | Broadsheet | Classic | Yes |  | Oversized serif name, heavy rules, larger summary; default font Source Serif 4 |
+| `salon` | Salon | Minimal | Yes | Yes | Centered photo above a widely spaced name; default font Lato |
+| `frame` | Frame | Classic | Yes | Yes | Contact details in labelled columns, square photo; default font Arimo |
 | `classic` | Classic | Classic | Yes | | Traditional single column |
 | `ledger_finance` | Ledger | Classic | Yes | | Small-caps headings and inline skill groups |
 | `modern_left_date` | Modern | Modern | Yes | | Dates in a left gutter |
@@ -44,6 +52,7 @@ Nine older templates are retired (`hidden`): `modern`, `editorial`, `minimal`, `
 | --- | --- |
 | `web/src/lib/template-registry.ts` | Template keys, names, categories, ATS flag, descriptions, default fonts, thumbnail samples, `hidden`, defaults, and components |
 | `web/src/components/resume-templates.tsx` | The designed template components, their `*_DEFAULTS`, and `createLegacyTemplate` for the older switch-based designs |
+| `web/src/components/resume-templates-more.tsx` | Spotlight, Harbor, Scholar, Engineer, Marker, Broadsheet, Salon, and Frame |
 | `web/src/components/resume-primitives.tsx` | Shared pieces templates are built from |
 | `web/src/components/builder-resume-paper.tsx` | Picks the template component for a layout |
 | `web/src/components/paper-preview.tsx` | Page sizing and the **Show page breaks** guide |
@@ -65,7 +74,7 @@ Each entry in `web/src/lib/template-registry.ts` has:
 - `Component`: the React component that renders the resume.
 - Optional `description` (the gallery card's one-line summary), `defaultFont` (applied when the template is picked; the user can change it), `sample` (which sample resume the thumbnail shows while the user's resume is mostly empty), `hidden` (retired from the gallery), and `supportsPhoto` (the template shows the profile photo; the gallery adds a **Photo** badge and lists it under **With photo**).
 
-The Sidebar and Studio templates mark their columns with `data-flow-main` and `data-flow-aside`, so the page-break guide in `paper-preview.tsx` follows the main column and still counts a long side column.
+The Sidebar, Studio, and Harbor templates mark their columns with `data-flow-main` and `data-flow-aside`, so the page-break guide in `paper-preview.tsx` follows the main column and still counts a long side column.
 
 The registry order is the gallery order, and the first template is the one new resumes start on. Keep Executive first.
 
@@ -85,7 +94,7 @@ To give a template a photo, use `useResumePhoto` in its header, set `supportsPho
 1. Decide the template's purpose and audience first, for example conservative finance, modern product, or academic. Define its type scale, spacing, alignment, and accent use before editing.
 2. Change its component in `resume-templates.tsx`, or its `defaults` in the registry.
 3. Compare the gallery thumbnail, the full preview, and an exported PDF. Check a mostly empty resume, a dense resume, and one long enough to span several pages.
-4. Run `npm run test:pdf` in `api` if the template has PDF snapshots (Classic, Compact, Ledger, and Modern do, and Sidebar, Bold Header, Portrait, Horizon, Studio, and Clarity have one with a photo uploaded). Update the reference images only when the change is intended.
+4. Run `npm run test:pdf` in `api` if the template has PDF snapshots (Classic, Compact, Ledger, and Modern do, and Sidebar, Bold Header, Portrait, Horizon, Studio, Clarity, and the eight in `resume-templates-more.tsx` have one with a photo uploaded). Update the reference images only when the change is intended.
 
 ## Adding a template
 

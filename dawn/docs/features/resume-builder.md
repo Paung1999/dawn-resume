@@ -49,7 +49,7 @@ Repeatable entries (education, experience, projects, certifications, awards, and
 
 The Heading step has an optional **Profile photo** section. The browser crops the chosen JPEG, PNG, or WebP to a square (a little above center, where faces usually are) and re-encodes it as a JPEG of at most 512 px, which also drops metadata such as GPS position. Only that JPEG is uploaded. It lists the templates that show a photo, warns when the current template doesn't, and notes that photos are usual in much of Europe, Asia, and the Middle East but usually left off in the US, UK, Canada, and Australia.
 
-Only templates marked **Photo** show it (Sidebar, Bold Header, Portrait, Horizon, and Studio). Other templates leave it out, so switching templates never loses it. **Show my photo** on Finish hides it on this resume without deleting it.
+Only templates marked **Photo** show it (Sidebar, Bold Header, Portrait, Horizon, Studio, Harbor, Salon, and Frame). Other templates leave it out, so switching templates never loses it. **Show my photo** on Finish hides it on this resume without deleting it.
 
 The photo belongs to the resume rather than its content: it isn't sent to the AI, isn't in the text export, and isn't part of saved versions, so restoring a version keeps the current photo. Imported and tailored drafts start without one. Deleting the resume deletes the photo.
 

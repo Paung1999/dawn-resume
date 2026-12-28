@@ -266,6 +266,18 @@
   font-weight: 600;
 }
 
+/* Broadsheet opens with the summary set larger, like the first paragraph of an article. */
+.builder-paper[data-template="broadsheet"] #builder-preview-section-summary .resume-entry-details {
+  font-size: 1.12em;
+}
+
+.builder-paper[data-template="marker"] .resume-entry-org,
+.builder-paper[data-template="salon"] .resume-entry-org,
+.builder-paper[data-template="harbor"] .resume-entry-org,
+.builder-paper[data-template="frame"] .resume-entry-org {
+  font-style: normal !important;
+}
+
 @media print {
   body {
     background: #ffffff !important;

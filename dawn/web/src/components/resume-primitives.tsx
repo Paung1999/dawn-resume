@@ -38,6 +38,8 @@ export function buildBuilderPreviewSections(content: BuilderContent, order: stri
     id: entry.id,
     title: clean(entry.title),
     subtitle: joinParts([entry.employer, entry.location, entry.employmentType]),
+    org: clean(entry.employer),
+    place: joinParts([entry.location, entry.employmentType]),
     meta: joinParts([entry.startDate, entry.current ? "Present" : entry.endDate], " – "),
     bullets: (entry.bullets ?? []).map((bullet) => bullet.trim()).filter(Boolean)
   })).filter((entry) => entry.title || entry.subtitle || entry.meta || entry.bullets.length);
@@ -47,6 +49,9 @@ export function buildBuilderPreviewSections(content: BuilderContent, order: stri
     id: entry.id,
     title: clean(entry.degree),
     subtitle: joinParts([entry.institution, entry.fieldOfStudy, entry.location]),
+    org: clean(entry.institution),
+    place: clean(entry.location),
+    field: clean(entry.fieldOfStudy),
     meta: joinParts([entry.startDate, entry.inProgress ? "Present" : entry.endDate], " – "),
     details: clean(entry.details)
   })).filter((entry) => entry.title || entry.subtitle || entry.meta || entry.details);
@@ -158,7 +163,7 @@ export function formatContactLocation(contact: ResumeContent["contact"]) {
   ]);
 }
 
-export type ContactItem = { kind: "location" | "phone" | "email" | "link"; text: string; href?: string };
+export type ContactItem = { kind: "location" | "phone" | "email" | "link"; text: string; href?: string; /** What the user called a link, such as LinkedIn. */ label?: string };
 
 /** Contact details in display order, including profile links, for templates that show each item separately. */
 export function contactItems(contact: ResumeContent["contact"]): ContactItem[] {
@@ -173,7 +178,7 @@ export function contactItems(contact: ResumeContent["contact"]): ContactItem[] {
     const url = clean(link.url);
     const text = url ? url.replace(/^https?:\/\//i, "").replace(/\/$/, "") : clean(link.label);
     if (!text) continue;
-    items.push({ kind: "link", text, href: url && /^https?:\/\//i.test(url) ? url : undefined });
+    items.push({ kind: "link", text, label: clean(link.label), href: url && /^https?:\/\//i.test(url) ? url : undefined });
   }
   return items;
 }
@@ -195,9 +200,21 @@ export type HeadingStyle =
   /** Studio: caps with a short accent bar under them. */
   | "bar"
   /** Clarity: the title sits in a left gutter beside the section's entries. */
-  | "gutter";
+  | "gutter"
+  /** Scholar: centered caps under a hairline. */
+  | "centered"
+  /** Spotlight: black caps under a hairline. */
+  | "topline"
+  /** Marker: white caps on a solid accent label. */
+  | "marker"
+  /** Broadsheet: larger title under a heavy rule. */
+  | "heavy"
+  /** Salon: centered, widely spaced title with a line on each side. */
+  | "salon"
+  /** Frame: title beside a short accent bar. */
+  | "edge";
 
-export type HeaderStyle = "plain" | "banner" | "modern" | "compact" | "centered" | "band" | "split" | "portrait" | "horizon" | "clarity" | "none";
+export type HeaderStyle = "plain" | "banner" | "modern" | "compact" | "centered" | "band" | "split" | "portrait" | "horizon" | "clarity" | "scholar" | "engineer" | "spotlight" | "marker" | "broadsheet" | "salon" | "harbor" | "frame" | "none";
 
 type ResumePageProps = {
   layout: ResumeLayoutSettings;
@@ -301,7 +318,13 @@ export function Section({
     tint: { color: accent, background: `color-mix(in srgb, ${accent} 10%, white)`, borderRadius: 3, padding: "0.3em 0.6em", fontSize: "0.98em", fontWeight: 700, letterSpacing: "0.12em", lineHeight: 1.2, textTransform: "uppercase" },
     serif: { color: accent, borderBottom: "1px solid #cbd5e1", fontSize: "1.2em", fontWeight: 600, letterSpacing: "0.01em", lineHeight: 1.2 },
     bar: { color: "#0f172a", fontSize: "1.02em", fontWeight: 700, letterSpacing: "0.12em", lineHeight: 1.2, textTransform: "uppercase" },
-    gutter: { color: accent, fontSize: "0.86em", fontWeight: 700, letterSpacing: "0.12em", lineHeight: 1.45, textTransform: "uppercase", overflowWrap: "break-word" }
+    gutter: { color: accent, fontSize: "0.86em", fontWeight: 700, letterSpacing: "0.12em", lineHeight: 1.45, textTransform: "uppercase", overflowWrap: "break-word" },
+    centered: { color: accent, borderTop: "1px solid #94a3b8", paddingTop: "0.55em", fontSize: "1.05em", fontWeight: 700, letterSpacing: "0.08em", lineHeight: 1.2, textAlign: "center", textTransform: "uppercase" },
+    topline: { color: "#0f172a", borderTop: "1px solid #cbd5e1", paddingTop: "0.75em", fontSize: "0.98em", fontWeight: 700, letterSpacing: "0.08em", lineHeight: 1.2, textTransform: "uppercase" },
+    marker: { width: "fit-content", color: "#ffffff", background: accent, padding: "0.3em 0.7em", fontSize: "0.95em", fontWeight: 700, letterSpacing: "0.08em", lineHeight: 1.2, textTransform: "uppercase" },
+    heavy: { color: "#0f172a", borderTop: `3px solid ${accent}`, paddingTop: "0.4em", fontSize: "1.3em", fontWeight: 700, lineHeight: 1.2 },
+    salon: { display: "flex", alignItems: "center", gap: "1.1em", color: accent, fontSize: "0.98em", fontWeight: 600, letterSpacing: "0.22em", lineHeight: 1.2, textTransform: "uppercase" },
+    edge: { color: "#0f172a", borderLeft: `4px solid ${accent}`, padding: "0.1em 0 0.1em 0.6em", fontSize: "1.12em", fontWeight: 700, lineHeight: 1.2 }
   };
   const gutter = variant === "gutter";
   const titleStyle: CSSProperties = { ...(designedTitleStyles[variant] ?? legacyTitleStyle), breakAfter: "avoid", pageBreakAfter: "avoid" };
@@ -317,8 +340,9 @@ export function Section({
     >
       <h3 className="pb-1" style={titleStyle}>
         {variant === "square" && <span aria-hidden="true" style={{ width: "0.55em", height: "0.55em", flexShrink: 0, background: accent }} />}
-        {variant === "flank" || variant === "square" ? <span>{title}</span> : title}
-        {variant === "flank" && <span aria-hidden="true" style={{ flex: 1, height: 1, background: "#cbd5e1" }} />}
+        {variant === "salon" && <span aria-hidden="true" style={{ flex: 1, height: 1, background: "#cbd5e1" }} />}
+        {variant === "flank" || variant === "square" || variant === "salon" ? <span>{title}</span> : title}
+        {(variant === "flank" || variant === "salon") && <span aria-hidden="true" style={{ flex: 1, height: 1, background: "#cbd5e1" }} />}
         {variant === "bar" && <span aria-hidden="true" style={{ display: "block", width: "2.2em", height: 3, marginTop: "0.4em", background: accent }} />}
       </h3>
       <div className={cn("flex flex-col", !gutter && "mt-2")} style={{ gap: "var(--gap-para)" }}>{children}</div>

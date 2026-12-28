@@ -53,7 +53,7 @@ export const CLARITY_DEFAULTS: TemplateDefaults = {
   headerStyle: "clarity", headingStyle: "gutter", columns: 1
 };
 
-function pageDefaults(layout: ResumeLayoutSettings, key: string, defaults: TemplateDefaults, header: ReactNode, children: ReactNode) {
+export function pageDefaults(layout: ResumeLayoutSettings, key: string, defaults: TemplateDefaults, header: ReactNode, children: ReactNode) {
   return (
     <ResumePage
       layout={layout}
@@ -77,6 +77,8 @@ type SectionRenderOptions = {
   inlineSkills?: "groups" | "rows" | "grid" | "tags";
   /** Draw dated sections (experience, education, projects, custom) as a connected timeline. */
   timeline?: boolean;
+  /** Draws an entry in place of the shared `Entry`, for sections made of titled entries. */
+  entry?: (item: BuilderPreviewSection["items"][number]) => ReactNode;
   /** Keep the section gap above the first section, for columns that start below other content. */
   leadingGap?: boolean;
 };
@@ -116,7 +118,7 @@ function renderSkills(section: BuilderPreviewSection, mode: SectionRenderOptions
   );
 }
 
-function renderSections(
+export function renderSections(
   sections: BuilderPreviewSection[],
   layout: ResumeLayoutSettings,
   headingStyle: TemplateDefaults["headingStyle"],
@@ -141,13 +143,13 @@ function renderSections(
             </span>
           ))}
         </p>
-      ) : section.items.map((item) => (
+      ) : section.items.map((item) => options.entry && section.key !== "skills" && (item.title || item.subtitle) ? <Fragment key={item.id}>{options.entry(item)}</Fragment> : (
         <Entry
           key={item.id}
           variant={options.timeline && isTimelineSection(section.key) ? "timeline" : undefined}
           datePosition={options.datePosition}
           inlineTitle={section.key === "skills" && options.inlineSkills === "rows"}
-          datesOnTitle={section.key === "experience" || section.key === "education" || section.key === "projects" || section.key === "certifications" || section.key === "awards"}
+          datesOnTitle={section.key === "experience" || section.key === "education" || section.key === "projects" || section.key === "certifications" || section.key === "awards" || section.key.startsWith("custom:")}
           compactRow={section.key === "certifications" || section.key === "awards"}
           entry={{
             id: item.id,
@@ -207,9 +209,9 @@ export function CompactOnePageTemplate({ content, layout }: ResumeTemplateProps)
   renderSections(sections, layout, "small-caps-rule", { datePosition: "right", inlineSkills: "groups" }));
 }
 
-const highlightRing = "relative z-10 ring-2 ring-inset ring-teal-300";
+export const highlightRing = "relative z-10 ring-2 ring-inset ring-teal-300";
 
-function ContactText({ item }: { item: ContactItem }) {
+export function ContactText({ item }: { item: ContactItem }) {
   // Let a long email address wrap at the @ rather than mid-word.
   const at = item.kind === "email" ? item.text.indexOf("@") : -1;
   const text = at > 0 ? <>{item.text.slice(0, at)}<wbr />{item.text.slice(at)}</> : item.text;
@@ -220,7 +222,7 @@ function ContactText({ item }: { item: ContactItem }) {
 
 const contactIcons = { location: MapPin, phone: Phone, email: Mail, link: Link2 } as const;
 
-function ContactWithIcon({ item }: { item: ContactItem }) {
+export function ContactWithIcon({ item }: { item: ContactItem }) {
   const Icon = contactIcons[item.kind];
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: "0.5em", minWidth: 0 }}>
@@ -318,14 +320,14 @@ export function BoldHeaderTemplate({ content, layout }: ResumeTemplateProps) {
     renderSections(sections, layout, BOLD_HEADER_DEFAULTS.headingStyle, { datePosition: "right", inlineSkills: "tags" }));
 }
 
-const sidebarSectionKeys = new Set(["skills", "languages", "certifications"]);
+export const sidebarSectionKeys = new Set(["skills", "languages", "certifications"]);
 const proficiencyLabels: Record<ResumeContent["languages"][number]["proficiency"], string> = {
   native: "Native", fluent: "Fluent", professional: "Professional", conversational: "Conversational", basic: "Basic"
 };
 
-function SidebarSections({ content, sections, accent }: { content: ResumeContent; sections: BuilderPreviewSection[]; accent: string }) {
-  return sections.map((section) => (
-    <Section key={section.key} title={section.title} sectionKey={section.key} accent={accent} variant="sidebar" style={{ marginTop: "var(--gap-section)" }}>
+export function SidebarSections({ content, sections, accent, leadingGap = true }: { content: ResumeContent; sections: BuilderPreviewSection[]; accent: string; leadingGap?: boolean }) {
+  return sections.map((section, index) => (
+    <Section key={section.key} title={section.title} sectionKey={section.key} accent={accent} variant="sidebar" style={{ marginTop: index === 0 && !leadingGap ? 0 : "var(--gap-section)" }}>
       {section.key === "skills" ? renderSkills(section, "tags", accent)
         : section.key === "languages" ? content.languages.filter((entry) => clean(entry.language)).map((entry) => (
           <p key={entry.id} style={{ display: "flex", justifyContent: "space-between", gap: "0.8em" }}>

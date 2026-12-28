@@ -33,9 +33,9 @@ describe("template registry", () => {
     expect(galleryTemplates()[0]?.key).toBe("executive");
   });
 
-  it("flags the two-column Studio layout for ATS review and the single-column ones as ATS-safe", () => {
-    expect(getTemplateDef("studio").atsSafe).toBe(false);
-    for (const key of ["portrait", "horizon", "clarity"]) expect(getTemplateDef(key).atsSafe, key).toBe(true);
+  it("flags two-column layouts for ATS review and single-column ones as ATS-safe", () => {
+    for (const key of ["studio", "harbor"]) expect(getTemplateDef(key).atsSafe, key).toBe(false);
+    for (const key of ["portrait", "horizon", "clarity", "scholar", "engineer", "spotlight", "marker", "broadsheet", "salon", "frame"]) expect(getTemplateDef(key).atsSafe, key).toBe(true);
   });
 
   it.each(galleryTemplates().map((template) => template.key as TemplateKey))("%s renders the heading and every section", (key) => {
@@ -48,6 +48,10 @@ describe("template registry", () => {
     for (const section of ["summary", "experience", "education", "skills", "certifications", "languages"]) {
       expect(container.querySelector(`#builder-preview-section-${section}`), `${key} ${section}`).not.toBeNull();
     }
+    // Every fact of the first job is on the page, whichever way the template arranges it.
+    const job = content.experience[0]!;
+    const paper = container.querySelector(".builder-paper")!.textContent!;
+    for (const fact of [job.title, job.employer, job.location, job.startDate, job.bullets?.[0], content.education[0]!.institution, content.education[0]!.fieldOfStudy]) if (fact) expect(paper).toContain(fact);
     unmount();
   });
 });
