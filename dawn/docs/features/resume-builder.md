@@ -27,9 +27,9 @@ New resumes start at `/app/resumes/new`. The user picks a template and an accent
 
 - Choosing a reason under **Why it works** marks the words that show it. The marks are drawn by the browser on top of the page (CSS custom highlights), so templates don't need to support them. Browsers without them show the resume unmarked.
 - **Your starting page** shows the same sections with writing hints in place of the example's text.
-- The examples, reasons, and hints are in `web/src/lib/example-resumes.ts`. So far only the accountant has reasons and hints; the others show the finished resume alone.
+- The examples, reasons, and hints are in `web/src/lib/example-resumes.ts`. Every example needs four reasons and a hint for each job and skill group. Tests check that each marked phrase is on the page.
 - **Use this structure** creates a resume with the example's template, section order, and skill headings, plus blank entries for its jobs, education, certifications, and languages. `resumeFromExample` builds it from blank entries and never copies the example's text; a test checks this for every example.
-- The new resume stores only the example's key, in `layout.exampleKey`. The Builder looks up that example's hints and shows them as placeholders in empty job lines, skills, and the summary. They are never part of the content, so they can't be saved, checked, or exported.
+- The new resume stores only the example's key, in `layout.exampleKey`. The Builder looks up that example's hints and shows them as placeholders in empty job lines, skills, and the summary. The graduate example also has hints for job titles, because its entries include a society role and a project. They are never part of the content, so they can't be saved, checked, or exported.
 - Skill headings alone don't mark the Skills step as "to fix". That starts with the first skill. Finish still lists every blank entry.
 
 A resume also gets an internal library name. It is never used as the candidate's name, headline, or export title.

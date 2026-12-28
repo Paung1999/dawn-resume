@@ -108,14 +108,14 @@ function ExampleDetail({ example }: { example: ExampleResume }) {
   const [view, setView] = useState<"finished" | "starting">("finished");
   const [chosen, setChosen] = useState(0);
   const paperRef = useRef<HTMLDivElement>(null);
-  const showStarting = view === "starting" && starting !== undefined;
+  const showStarting = view === "starting";
   const firstName = content.contact.name.split(" ")[0];
 
   const navigate = useNavigate();
   const create = useMutation({
     mutationFn: () => api.createBuilderResume(resumeFromExample(example)),
     onSuccess: (resume) => navigate(`/app/resumes/${resume.id}/build/heading`, {
-      state: { notice: `Started from the ${example.role.toLowerCase()} example. ${example.hints ? "Hints in the empty boxes show what to write. They never appear on your resume." : "The sections are ready for you to fill in."}` } satisfies BuilderArrivalState
+      state: { notice: `Started from the ${example.role.toLowerCase()} example. Hints in the empty boxes show what to write. They never appear on your resume.` } satisfies BuilderArrivalState
     })
   });
 
@@ -134,48 +134,43 @@ function ExampleDetail({ example }: { example: ExampleResume }) {
         </div>
         <Button type="button" size="lg" className="text-base" aria-disabled={create.isPending} onClick={() => { if (!create.isPending) create.mutate(); }}>{create.isPending ? "Creating your resume..." : "Use this structure"}</Button>
       </div>
-      {!notes && <p className="mt-2 max-w-[68ch] text-muted-foreground">dawn copies only the sections and skill headings. {firstName}’s jobs and results stay here.</p>}
       {create.error && <p role="alert" className="mt-3 text-danger">{create.error instanceof ApiError ? create.error.message : "Could not start your resume. Try again."}</p>}
 
       <div className="-mx-5 mt-8 bg-secondary px-5 py-8 sm:-mx-8 sm:px-8 sm:py-12">
-        <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-10", notes ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-14" : "mx-auto max-w-[42rem]")}>
-          {notes && (
-            <div>
-              <h2 className={HEADING}>Why it works</h2>
-              <p className="mb-4 mt-1 text-muted-foreground">Choose a reason to see it on the resume.</p>
-              <ul className="border-t border-foreground">
-                {notes.map((note, index) => {
-                  const active = !showStarting && index === chosen;
-                  return (
-                    <li key={note.title} className={cn("border-b border-panel-line", active && "bg-card")}>
-                      <button type="button" aria-pressed={active} onClick={() => { setChosen(index); setView("finished"); }} className={cn("block w-full px-3.5 py-4 text-left hover:bg-card focus-visible:ring-inset", FOCUS)}>
-                        <span className="block text-lg font-semibold leading-snug">{note.title}</span>
-                        <span className="mt-0.5 block text-muted-foreground">{note.text}</span>
-                      </button>
-                      {active && <Button type="button" variant="outline" className="mx-3.5 mb-4 lg:hidden" onClick={showPaper}>Show on the resume</Button>}
-                    </li>
-                  );
-                })}
-              </ul>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-14">
+          <div>
+            <h2 className={HEADING}>Why it works</h2>
+            <p className="mb-4 mt-1 text-muted-foreground">Choose a reason to see it on the resume.</p>
+            <ul className="border-t border-foreground">
+              {notes.map((note, index) => {
+                const active = !showStarting && index === chosen;
+                return (
+                  <li key={note.title} className={cn("border-b border-panel-line", active && "bg-card")}>
+                    <button type="button" aria-pressed={active} onClick={() => { setChosen(index); setView("finished"); }} className={cn("block w-full px-3.5 py-4 text-left hover:bg-card focus-visible:ring-inset", FOCUS)}>
+                      <span className="block text-lg font-semibold leading-snug">{note.title}</span>
+                      <span className="mt-0.5 block text-muted-foreground">{note.text}</span>
+                    </button>
+                    {active && <Button type="button" variant="outline" className="mx-3.5 mb-4 lg:hidden" onClick={showPaper}>Show on the resume</Button>}
+                  </li>
+                );
+              })}
+            </ul>
 
-              <div className="mt-8 border-t border-foreground pt-5">
-                <h2 className={HEADING}>What dawn copies</h2>
-                <p className="mt-1.5 max-w-[46ch] text-muted-foreground">Only the sections, skill headings and writing hints. {firstName}’s jobs and results stay here, so nothing untrue ends up in your resume.</p>
-                <button type="button" onClick={() => { setView("starting"); if (!window.matchMedia("(min-width: 1024px)").matches) showPaper(); }} className={cn("mt-1 min-h-11 rounded font-semibold text-brand underline underline-offset-4 hover:text-foreground", FOCUS)}>See your starting page</button>
-              </div>
+            <div className="mt-8 border-t border-foreground pt-5">
+              <h2 className={HEADING}>What dawn copies</h2>
+              <p className="mt-1.5 max-w-[46ch] text-muted-foreground">Only the sections, skill headings and writing hints. {firstName}’s jobs and results stay here, so nothing untrue ends up in your resume.</p>
+              <button type="button" onClick={() => { setView("starting"); if (!window.matchMedia("(min-width: 1024px)").matches) showPaper(); }} className={cn("mt-1 min-h-11 rounded font-semibold text-brand underline underline-offset-4 hover:text-foreground", FOCUS)}>See your starting page</button>
             </div>
-          )}
+          </div>
 
           <div ref={paperRef} className="min-w-0 scroll-mt-24">
-            {starting && (
-              <div role="group" aria-label="Resume view" className="mb-[1.125rem] flex overflow-hidden rounded-control border border-foreground">
-                {([["finished", "Finished example"], ["starting", "Your starting page"]] as const).map(([key, label]) => (
-                  <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)} className={cn("min-h-[2.875rem] min-w-0 flex-1 px-1.5 font-semibold focus-visible:ring-inset", FOCUS, view === key ? "bg-foreground text-background" : "bg-field hover:bg-accent")}>{label}</button>
-                ))}
-              </div>
-            )}
+            <div role="group" aria-label="Resume view" className="mb-[1.125rem] flex overflow-hidden rounded-control border border-foreground">
+              {([["finished", "Finished example"], ["starting", "Your starting page"]] as const).map(([key, label]) => (
+                <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)} className={cn("min-h-[2.875rem] min-w-0 flex-1 px-1.5 font-semibold focus-visible:ring-inset", FOCUS, view === key ? "bg-foreground text-background" : "bg-field hover:bg-accent")}>{label}</button>
+              ))}
+            </div>
             <section aria-label={showStarting ? "Your starting page" : "Example resume"} className="shadow-xl shadow-slate-900/15">
-              <ExamplePaper content={showStarting ? starting : content} layout={layout} hints={showStarting} phrases={showStarting ? undefined : notes?.[chosen]?.phrases} />
+              <ExamplePaper content={showStarting ? starting : content} layout={layout} hints={showStarting} phrases={showStarting ? undefined : notes[chosen]!.phrases} />
             </section>
           </div>
         </div>

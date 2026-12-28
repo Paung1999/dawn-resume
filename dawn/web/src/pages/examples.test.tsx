@@ -85,7 +85,7 @@ describe("Example page", () => {
 });
 
 describe.each(exampleResumes)("$key example", (example) => {
-  const { content, notes = [] } = example;
+  const { content, notes, hints } = example;
 
   it("draws without links, and with every highlighted phrase on the page", () => {
     const { container } = render(<ExamplePaper content={content} layout={exampleLayout(example)} />);
@@ -102,15 +102,20 @@ describe.each(exampleResumes)("$key example", (example) => {
     expect(created.content.skills!.map((group) => group.category)).toEqual(headings);
     expect(created.layout).toMatchObject({ templateKey: example.template, exampleKey: example.key, sectionOrder: exampleLayout(example).sectionOrder });
 
-    const hints = builderHints(example.key);
-    if (!hints) return;
-    expect(created.content.experience!.map((job) => hints.jobs[job.id]!.length)).toEqual(created.content.experience!.map((job) => job.bullets!.length));
-    expect(created.content.skills!.every((group) => hints.skills[group.id])).toBe(true);
+    const shown = builderHints(example.key)!;
+    expect(created.content.experience!.map((job) => shown.jobs[job.id]!.length)).toEqual(created.content.experience!.map((job) => job.bullets!.length));
+    expect(created.content.skills!.every((group) => shown.skills[group.id])).toBe(true);
+  });
+
+  it("has a reason or a hint for every part, and marks each reason", () => {
+    expect(notes).toHaveLength(4);
+    expect(notes.every(({ phrases }) => phrases.length > 0)).toBe(true);
+    expect(hints.jobs).toHaveLength(content.experience.length);
+    expect(hints.skills).toHaveLength(content.skills.length);
   });
 
   it("keeps its own story out of the starting page", () => {
     const starting = startingPageContent(example);
-    if (!starting) return;
     expect(starting.experience).toHaveLength(content.experience.length);
     expect(starting.skills.map((group) => group.category)).toEqual(content.skills.map((group) => group.category));
     const headings = content.skills.map((group) => group.category);
