@@ -139,6 +139,7 @@ export function ResumeBuilderStartPage() {
         <p className="eyebrow">Resume Builder</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Choose a template to start.</h1>
         <p className="mt-4 text-base leading-7 text-muted-foreground">Pick a look and a color, then dawn will guide you through your details. You can switch templates at any time and your content carries over.</p>
+        <p className="mt-2 text-base leading-7 text-muted-foreground">Not sure what to write? <Link to="/app/examples" className="inline-block rounded py-1 font-semibold text-brand underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">See examples</Link></p>
       </div>
 
       <ImportExistingResume />

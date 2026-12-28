@@ -111,6 +111,9 @@ export function buildBuilderPreviewSections(content: BuilderContent, order: stri
   return [...ordered, ...remaining];
 }
 
+/** Turn off for invented resumes, whose contact details lead nowhere. */
+export const ResumeLinksContext = createContext(true);
+
 const ResumeHighlightContext = createContext<string | undefined>(undefined);
 
 export function ResumeHighlightProvider({ section, children }: { section?: string; children: ReactNode }) {
@@ -334,7 +337,7 @@ export function Section({
       id={`builder-preview-section-${sectionKey}`}
       style={{
         marginTop: "var(--gap-section)",
-        ...(gutter ? { display: "grid", gridTemplateColumns: "var(--gutter-width, 30mm) minmax(0, 1fr)", columnGap: "6mm", alignItems: "start" } : {}),
+        ...(gutter ? { display: "grid", gridTemplateColumns: "max(30mm, 9em) minmax(0, 1fr)", columnGap: "6mm", alignItems: "start" } : {}),
         ...style
       }}
     >

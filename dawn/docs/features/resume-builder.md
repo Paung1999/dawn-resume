@@ -23,6 +23,12 @@ The Builder does not depend on uploaded files. An upload can become a starting p
 
 New resumes start at `/app/resumes/new`. The user picks a template and an accent color, and the resume is created with that template, color, and the template's default font. From the same page, **Already have a resume?** uploads a file and opens the import review.
 
+**See examples** on that page opens `/app/examples`: eight invented resumes, searchable by job and filtered by field. Each has a page at `/app/examples/:key`, drawn with its own template. The people and employers are invented; licenses and the bodies that issue them are real.
+
+- Choosing a reason under **Why it works** marks the words that show it. The marks are drawn by the browser on top of the page (CSS custom highlights), so templates don't need to support them. Browsers without them show the resume unmarked.
+- **Your starting page** shows the same sections with writing hints in place of the example's text.
+- The examples, reasons, and hints are in `web/src/lib/example-resumes.ts`. So far only the accountant has reasons and hints; the others show the finished resume alone. Starting a resume from an example isn't built yet.
+
 A resume also gets an internal library name. It is never used as the candidate's name, headline, or export title.
 
 ## 3. Guided steps

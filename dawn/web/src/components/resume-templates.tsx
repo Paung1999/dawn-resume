@@ -1,7 +1,7 @@
-import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useContext, type CSSProperties, type ReactNode } from "react";
 import { Link2, Mail, MapPin, Phone } from "lucide-react";
 import {
-  buildBuilderPreviewSections, clean, contactItems, Entry, getAccentColor, Header, initialsOf, ResumePage, ResumePhoto, Section, useResumeHighlight, useResumePhoto,
+  buildBuilderPreviewSections, clean, contactItems, Entry, getAccentColor, Header, initialsOf, ResumePage, ResumeLinksContext, ResumePhoto, Section, useResumeHighlight, useResumePhoto,
   type ContactItem, type HeaderStyle, type HeadingStyle, type ResumeContent, type ResumeLayoutSettings, type ResumeTemplateProps
 } from "@/components/resume-primitives";
 import type { BuilderPreviewSection } from "@/lib/types";
@@ -212,10 +212,11 @@ export function CompactOnePageTemplate({ content, layout }: ResumeTemplateProps)
 export const highlightRing = "relative z-10 ring-2 ring-inset ring-teal-300";
 
 export function ContactText({ item }: { item: ContactItem }) {
+  const links = useContext(ResumeLinksContext);
   // Let a long email address wrap at the @ rather than mid-word.
   const at = item.kind === "email" ? item.text.indexOf("@") : -1;
   const text = at > 0 ? <>{item.text.slice(0, at)}<wbr />{item.text.slice(at)}</> : item.text;
-  return item.href
+  return links && item.href
     ? <a href={item.href} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "none" }}>{text}</a>
     : <>{text}</>;
 }

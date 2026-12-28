@@ -243,12 +243,24 @@
   background: #ffffff;
 }
 
+/* The words on an example resume that show the chosen reason. Set by example-paper.tsx. */
+::highlight(example-note) {
+  background-color: hsl(var(--proof));
+  color: #0f172a;
+}
+
 /* Gallery thumbnails show one whole page edge to edge; the card supplies the border. */
-.template-thumbnail .builder-paper {
+.template-thumbnail .builder-paper,
+.example-paper .builder-paper {
   min-height: 297mm;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+}
+
+/* Hints on an example's starting page are grey, so they don't read as finished text. */
+.example-paper[data-hints] .resume-section :not(h3, h3 *) {
+  color: #475569 !important;
 }
 
 .builder-paper[data-template="executive"] .resume-entry-dates {

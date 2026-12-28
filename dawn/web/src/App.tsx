@@ -6,6 +6,7 @@ import { AuthPage } from "@/pages/auth";
 import { AnalysisReportPage } from "@/pages/analysis-report";
 import { CheckPage, HistoryRedirect, ResumeCheckerRedirect } from "@/pages/check";
 import { DashboardPage } from "@/pages/dashboard";
+import { ExampleDetailPage, ExamplesPage } from "@/pages/examples";
 import { JobsPage } from "@/pages/jobs";
 import { LandingPage } from "@/pages/landing";
 import { ResumeCheckReportPage } from "@/pages/resume-check-report";
@@ -44,6 +45,8 @@ export function App() {
           <Route path="/app/resumes/new" element={<ResumeBuilderStartPage />} />
           <Route path="/app/resumes/import/:sourceResumeId" element={<ResumeImportPage />} />
           <Route path="/app/resumes/:resumeId/build/:stage" element={<ResumeBuilderPage />} />
+          <Route path="/app/examples" element={<ExamplesPage />} />
+          <Route path="/app/examples/:key" element={<ExampleDetailPage />} />
           <Route path="/app/jobs" element={<JobsPage />} />
           <Route path="/app/jobs/:jobId/cover-letter" element={<CoverLetterPage />} />
           <Route path="/app/check" element={<CheckPage />} />
