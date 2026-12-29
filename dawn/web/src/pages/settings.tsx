@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SELECT } from "@/components/builder-stage-layout";
 import { PAGE_TITLE } from "@/components/page-layout";
+import { SignOutDialog } from "@/components/sign-out-dialog";
 import { themeOptions, useTheme } from "@/lib/theme";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
@@ -235,15 +236,9 @@ function ThemeRow() {
 
 export function SettingsPage() {
   usePageTitle("Settings");
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const preferences = [user?.preferences?.targetRole, user?.preferences?.experienceLevel, user?.preferences?.industry].filter(Boolean).join(" · ");
-  async function signOut() {
-    queryClient.clear();
-    await logout();
-    navigate("/login");
-  }
 
   return (
     <div>
@@ -255,9 +250,10 @@ export function SettingsPage() {
         <ThemeRow />
         <FormRow title="Career preferences" description={<>{preferences && <strong className="block font-semibold text-foreground">{preferences}</strong>}AI suggestions use these when your resume doesn't say. They are never added to it on their own.</>} action="Edit preferences" form={(done) => <PreferencesForm onDone={done} />} />
         <FormRow title="Password" description="Changing it signs you out on your other devices. You stay signed in here." action="Change password" form={(done) => <PasswordForm onDone={done} />} />
-        <Row title="Sign out" description="Sign out of dawn on this device." control={<Button type="button" variant="outline" className="text-base" onClick={() => void signOut()}>Sign out</Button>} />
+        <Row title="Sign out" description="Sign out of dawn on this device." control={<Button type="button" variant="outline" className="text-base" onClick={() => setConfirmingSignOut(true)}>Sign out</Button>} />
         <FormRow danger title="Delete account" description="Permanently deletes your account, resumes, uploaded files, saved jobs and reports. This can't be undone." action="Delete account" form={() => <DeleteAccountForm />} />
       </div>
+      <SignOutDialog open={confirmingSignOut} onCancel={() => setConfirmingSignOut(false)} />
     </div>
   );
 }

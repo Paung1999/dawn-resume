@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 function Shell({ children }: { children: ReactNode }) {
-  const signIn = <Link to="/login" className={cn(buttonVariants({ size: "sm" }), "whitespace-nowrap rounded-full border border-slate-400 bg-transparent px-4 font-semibold text-white shadow-none hover:bg-white/10 hover:opacity-100", NIGHT_FOCUS)}>Sign in</Link>;
+  const signIn = <Link to="/login" className={cn(buttonVariants({ size: "sm" }), "whitespace-nowrap border border-slate-400 bg-transparent px-4 font-semibold text-white shadow-none hover:bg-white/10 hover:opacity-100", NIGHT_FOCUS)}>Sign in</Link>;
   return <AuthPageShell header={signIn}><AuthCard>{children}</AuthCard></AuthPageShell>;
 }
 

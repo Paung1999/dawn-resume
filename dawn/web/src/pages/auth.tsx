@@ -77,7 +77,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     <>
       <h1 className={AUTH_TITLE}>{isRegister ? "Create your account" : "Sign in to dawn"}</h1>
       <p className="mt-2 text-muted-foreground">{isRegister ? "Your resumes and job checks are saved here." : "Pick up where you left off."}</p>
-      {notice && <p className="mt-6 rounded-xl bg-success-soft px-3 py-2 text-sm text-success" role="status">{notice}</p>}
+      {notice && <p className="mt-6 rounded-control bg-success-soft px-3 py-2 text-sm text-success" role="status">{notice}</p>}
       <form className="mt-6 space-y-[1.375rem]" onSubmit={submit}>
         {isRegister && (
           <div className="space-y-2">
@@ -106,7 +106,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
       header={
         <>
           <span className="hidden text-slate-300 sm:inline">{isRegister ? "Already have an account?" : "New to dawn?"}</span>
-          <Link to={isRegister ? "/login" : "/register"} className={cn(buttonVariants(), "whitespace-nowrap rounded-full border border-slate-400 bg-transparent px-[1.125rem] text-white shadow-none hover:bg-white/10 hover:opacity-100", NIGHT_FOCUS)}>
+          <Link to={isRegister ? "/login" : "/register"} className={cn(buttonVariants(), "whitespace-nowrap border border-slate-400 bg-transparent px-[1.125rem] text-white shadow-none hover:bg-white/10 hover:opacity-100", NIGHT_FOCUS)}>
             {isRegister ? "Sign in" : "Create account"}
           </Link>
         </>
