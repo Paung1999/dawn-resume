@@ -7,6 +7,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { cn, formatDate } from "@/lib/utils";
 import type { BuilderArrivalState, TailorSuggestions } from "@/lib/types";
 import { applyChoices, NEW_GROUP, skillLabel, type BulletChoice, type SkillChoice } from "@/lib/tailor";
+import { FormError } from "@/components/form-error";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -148,7 +149,7 @@ function TailorForm({ data }: { data: TailorSuggestions }) {
             <Label htmlFor="tailor-name">Copy name <span className="font-normal text-muted-foreground">(only you see this)</span></Label>
             <Input id="tailor-name" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} autoComplete="off" />
             <p className="text-sm text-muted-foreground" aria-live="polite">{changeCount === 0 ? "Choose at least one change to make a copy." : `${changeCount} change${changeCount === 1 ? "" : "s"} will be made in the copy.`}</p>
-            {create.error && <p className="text-danger">{create.error instanceof ApiError ? create.error.message : "Could not create the copy."}</p>}
+            <FormError plain>{create.error && (create.error instanceof ApiError ? create.error.message : "Could not create the copy.")}</FormError>
           </div>
           <Button type="submit" size="lg" className="shrink-0" disabled={changeCount === 0 || create.isPending}>
             {create.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating copy...</> : <>Create tailored copy <ArrowRight className="h-4 w-4" /></>}

@@ -3,8 +3,9 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 // Exported so links can look like buttons without nesting a <button> inside an <a>.
+// The ring is the same teal as the main button, so the offset leaves a gap that makes it visible.
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-control text-base font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 rounded-control text-base font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {

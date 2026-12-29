@@ -6,6 +6,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 import {
   accentOptions, filterTemplates, layoutForTemplate, TemplateBadges, TemplateFilterChips, TemplateThumbnail, thumbnailContentFor, type TemplateFilter
 } from "@/components/template-gallery";
+import { FormError } from "@/components/form-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,43 +15,54 @@ import { BackLink, PAGE_TITLE, SECTION_TITLE } from "@/components/page-layout";
 import { api, ApiError } from "@/lib/api";
 import { galleryTemplates, getTemplateDef, type TemplateDefinition, type TemplateKey } from "@/lib/template-registry";
 import { DEFAULT_BUILDER_LAYOUT, type BuilderLayout } from "@/lib/types";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
 type AccentKey = BuilderLayout["accentColor"];
 
+function ColorChoice({ template, accent, onChange }: { template: TemplateDefinition; accent: AccentKey; onChange: (accent: AccentKey) => void }) {
+  return (
+    <div className="-ml-1.5 flex flex-wrap" role="group" aria-label={`${template.name} color`}>
+      {accentOptions.map((option) => (
+        <button
+          key={option.key}
+          type="button"
+          title={option.name}
+          aria-label={`${template.name} in ${option.name}`}
+          aria-pressed={accent === option.key}
+          onClick={() => onChange(option.key)}
+          className={cn("h-11 w-11 rounded-full border-2 p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", accent === option.key ? "border-foreground" : "border-transparent")}
+        >
+          <span className={cn("block h-full w-full rounded-full", option.swatch)} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const TWO_COLUMN_WARNING = "Two-column layout. Check ATS compatibility before you apply.";
+
+/** Small on phones, where two fit beside each other: the picture, the name and its badges. */
 function TemplateCard({ template, selected, accent, onSelect, onAccentChange }: {
   template: TemplateDefinition;
   selected: boolean;
   accent: AccentKey;
   onSelect: () => void;
-  onAccentChange: (accent: AccentKey) => void;
+  /** Left out on phones, where the bar at the bottom has the colors of the chosen template. */
+  onAccentChange?: (accent: AccentKey) => void;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col border bg-card p-3 transition-colors", selected ? "border-brand bg-accent ring-1 ring-brand" : "border-border hover:border-foreground")}>
+    <div className={cn("flex min-w-0 flex-col border bg-card p-2 transition-colors sm:p-3", selected ? "border-brand bg-accent ring-1 ring-brand" : "border-border hover:border-foreground")}>
       <button type="button" aria-pressed={selected} aria-label={`Choose the ${template.name} template`} onClick={onSelect} className="min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <TemplateThumbnail content={thumbnailContentFor(undefined, template)} layout={{ ...layoutForTemplate(DEFAULT_BUILDER_LAYOUT, template), accentColor: accent }} />
-        <span className="mt-3 flex items-start justify-between gap-2">
+        <span className="mt-2 flex flex-col items-start gap-1 sm:mt-3 sm:flex-row sm:justify-between sm:gap-2">
           <span className="font-semibold text-foreground">{template.name}</span>
           <TemplateBadges template={template} />
         </span>
-        {template.description && <span className="mt-1 block text-sm text-muted-foreground">{template.description}</span>}
-        {!template.atsSafe && <span className="mt-1 block text-sm text-warning">Two-column layout. Check ATS compatibility before you apply.</span>}
+        {template.description && <span className="mt-1 hidden text-sm text-muted-foreground sm:block">{template.description}</span>}
+        {!template.atsSafe && <span className="mt-1 hidden text-sm text-warning sm:block">{TWO_COLUMN_WARNING}</span>}
       </button>
-      <div className="-ml-1.5 mt-auto flex flex-wrap pt-2" role="group" aria-label={`${template.name} color`}>
-        {accentOptions.map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            title={option.name}
-            aria-label={`${template.name} in ${option.name}`}
-            aria-pressed={accent === option.key}
-            onClick={() => onAccentChange(option.key)}
-            className={cn("h-11 w-11 rounded-full border-2 p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", accent === option.key ? "border-foreground" : "border-transparent")}
-          >
-            <span className={cn("block h-full w-full rounded-full", option.swatch)} />
-          </button>
-        ))}
-      </div>
+      {onAccentChange && <div className="mt-auto pt-2"><ColorChoice template={template} accent={accent} onChange={onAccentChange} /></div>}
     </div>
   );
 }
@@ -82,11 +94,11 @@ function ImportExistingResume() {
       <div className="min-w-0 flex-1">
         <h2 id="import-existing-heading" className={SECTION_TITLE}>Already have a resume?</h2>
         <p className="mt-1 text-muted-foreground">Upload it and dawn fills in the Builder for you to check. Your file stays unchanged.</p>
-        {upload.error && <p className="mt-1 text-danger">{upload.error instanceof ApiError ? upload.error.message : "The upload failed. Please try again."}</p>}
+        <FormError plain id="import-upload-error" className="mt-1">{upload.error && (upload.error instanceof ApiError ? upload.error.message : "The upload failed. Please try again.")}</FormError>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input ref={fileInputRef} className="hidden" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={handleFile} />
-        <Button type="button" variant="outline" disabled={upload.isPending} onClick={() => fileInputRef.current?.click()}>
+        <Button type="button" variant="outline" aria-describedby={upload.error ? "import-upload-error" : undefined} disabled={upload.isPending} onClick={() => fileInputRef.current?.click()}>
           {upload.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Reading file...</> : <><FileUp className="h-4 w-4" /> Upload PDF, DOCX, or TXT</>}
         </Button>
         {uploads.length > 0 && (
@@ -108,6 +120,7 @@ export function ResumeBuilderStartPage() {
   usePageTitle("Choose a template");
   const navigate = useNavigate();
   const templates = galleryTemplates();
+  const onPhone = useMediaQuery("(max-width: 639px)");
   const [filter, setFilter] = useState<TemplateFilter>("all");
   const [selectedKey, setSelectedKey] = useState<TemplateKey>(templates[0]!.key as TemplateKey);
   const [accents, setAccents] = useState<Partial<Record<string, AccentKey>>>({});
@@ -116,6 +129,10 @@ export function ResumeBuilderStartPage() {
   const accentFor = (key: string) => accents[key] ?? DEFAULT_BUILDER_LAYOUT.accentColor;
   const selectedAccent = accentOptions.find((option) => option.key === accentFor(selected.key));
   const visibleTemplates = filterTemplates(templates, filter);
+  const chooseAccent = (key: string, accent: AccentKey) => {
+    setAccents((current) => ({ ...current, [key]: accent }));
+    setSelectedKey(key as TemplateKey);
+  };
 
   const create = useMutation({
     mutationFn: () => api.createBuilderResume({
@@ -146,7 +163,7 @@ export function ResumeBuilderStartPage() {
         <TemplateFilterChips value={filter} onChange={setFilter} />
       </div>
 
-      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
         {visibleTemplates.map((template) => (
           <TemplateCard
             key={template.key}
@@ -154,22 +171,27 @@ export function ResumeBuilderStartPage() {
             selected={template.key === selected.key}
             accent={accentFor(template.key)}
             onSelect={() => setSelectedKey(template.key as TemplateKey)}
-            onAccentChange={(accent) => {
-              setAccents((current) => ({ ...current, [template.key]: accent }));
-              setSelectedKey(template.key as TemplateKey);
-            }}
+            onAccentChange={onPhone ? undefined : (accent) => chooseAccent(template.key, accent)}
           />
         ))}
       </div>
 
       <form
-        className="sticky bottom-4 z-20 mb-6 mt-8 flex items-center gap-3 rounded-panel border bg-card p-3 sm:items-end sm:gap-4 sm:p-5"
+        className="sticky bottom-4 z-20 mb-6 mt-8 flex flex-col gap-2 rounded-panel border bg-card p-3 sm:flex-row sm:items-end sm:gap-4 sm:p-5"
         onSubmit={(event) => { event.preventDefault(); create.mutate(); }}
       >
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-muted-foreground">Selected</p>
-          <p className="mt-1 truncate text-base font-semibold text-foreground" aria-live="polite">{selected.name}{selectedAccent ? ` · ${selectedAccent.name}` : ""}</p>
-          {create.error && <p className="mt-1 text-danger">{create.error instanceof ApiError ? create.error.message : "Could not start the builder."}</p>}
+          {/* On phones the button has the name, and the colors below show the choice. */}
+          <p className="hidden text-sm text-muted-foreground sm:block">Selected</p>
+          <p className="mt-1 truncate text-base max-sm:sr-only font-semibold text-foreground" aria-live="polite">{selected.name}{selectedAccent ? ` · ${selectedAccent.name}` : ""}</p>
+          {onPhone && !selected.atsSafe && <p className="mb-1 text-sm text-warning">{TWO_COLUMN_WARNING}</p>}
+          {onPhone && (
+            <div className="flex items-center justify-between gap-2">
+              <ColorChoice template={selected} accent={accentFor(selected.key)} onChange={(accent) => chooseAccent(selected.key, accent)} />
+              <span className="hidden text-sm text-muted-foreground min-[360px]:block" aria-hidden="true">{selectedAccent?.name}</span>
+            </div>
+          )}
+          <FormError plain className="mt-1">{create.error && (create.error instanceof ApiError ? create.error.message : "Could not start the builder.")}</FormError>
         </div>
         {/* Optional, and editable later in the builder header, so phones skip it to keep this bar small. */}
         <div className="hidden space-y-1.5 sm:block sm:w-72">

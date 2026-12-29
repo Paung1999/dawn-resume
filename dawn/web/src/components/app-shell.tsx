@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Check, ChevronDown, ChevronRight, FileText, LogOut, Palette, UserRound } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { themeOptions, useTheme } from "@/lib/theme";
 import { buttonVariants } from "@/components/ui/button";
 import { DawnLogo } from "@/components/dawn-logo";
+import { LoadBoundary } from "@/components/load-boundary";
 import { SignOutDialog } from "@/components/sign-out-dialog";
+import { preloadSignedInPages } from "@/lib/pages";
 import { cn } from "@/lib/utils";
 
 const within = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
@@ -137,6 +139,11 @@ export function AppShell() {
   // The builder's steps have a top bar of their own.
   const isBuilderRoute = /^\/app\/resumes\/[^/]+\/build\//.test(pathname);
 
+  useEffect(preloadSignedInPages, []);
+
+  // The builder fills the page edge to edge, so there these messages need space of their own.
+  const messageSpace = isBuilderRoute ? "px-5 py-12 sm:px-8" : undefined;
+
   // Move focus to the new page so screen reader and keyboard users start at its content, not wherever the old page left them.
   // Pages that focus a specific field after navigating (the builder's issue links) do it a frame later, so they still win.
   useEffect(() => {
@@ -190,7 +197,9 @@ export function AppShell() {
       )}
 
       <main id="main-content" ref={mainRef} tabIndex={-1} className={cn("focus:outline-none", !isBuilderRoute && "mx-auto max-w-[77.5rem] px-5 pb-16 pt-8 sm:px-8 sm:pt-10")}>
-        <Outlet />
+        <LoadBoundary resetKey={pathname} className={messageSpace}>
+          <Suspense fallback={<p role="status" className={cn("text-muted-foreground", messageSpace)}>Loading...</p>}><Outlet /></Suspense>
+        </LoadBoundary>
       </main>
     </div>
   );

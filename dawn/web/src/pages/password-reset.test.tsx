@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { renderWithProviders } from "@/test/render";
 import { AuthPage } from "@/pages/auth";
@@ -46,6 +46,25 @@ describe("Forgotten password", () => {
     await user.click(screen.getByRole("button", { name: "Send the link" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("dawn can't send email right now.");
+  });
+
+  it("points at the field when what was typed is turned down", async () => {
+    const invalid = new ApiError(400, "VALIDATION_ERROR", "The request is invalid.");
+    vi.mocked(api.requestPasswordReset).mockRejectedValue(invalid);
+    vi.mocked(api.resetPassword).mockRejectedValue(invalid);
+    const { user, unmount } = open("/forgot-password");
+    await user.type(screen.getByLabelText("Email"), "mya@example");
+    await user.click(screen.getByRole("button", { name: "Send the link" }));
+    await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus());
+    expect(screen.getByLabelText("Email")).toBeInvalid();
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(/^Enter a valid email address/);
+    unmount();
+
+    const second = open("/reset-password#token=abc");
+    await second.user.type(screen.getByLabelText("New password"), "new-password-2");
+    await second.user.click(screen.getByRole("button", { name: "Save new password" }));
+    await waitFor(() => expect(screen.getByLabelText("New password")).toBeInvalid());
+    expect(screen.getByLabelText("New password")).toHaveAccessibleDescription("Enter a password of at least 8 characters. Use at least 8 characters.");
   });
 
   it("saves the new password, then says so on the sign-in page", async () => {

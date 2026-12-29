@@ -51,11 +51,12 @@ describe("Builder heading stage", () => {
 
     await user.type(input("Email address"), "mya@example");
     expect(fieldError("Email address")).toBe("Enter a valid email address.");
-    expect(input("Email address")).toHaveAttribute("aria-invalid", "true");
+    expect(input("Email address")).toBeInvalid();
+    expect(input("Email address")).toHaveAccessibleDescription("Enter a valid email address.");
 
     await user.type(input("Email address"), ".com");
     expect(fieldError("Email address")).toBeNull();
-    expect(input("Email address")).toHaveAttribute("aria-invalid", "false");
+    expect(input("Email address")).toBeValid();
     expect(fieldError("Full name")).toBe("Full name is required.");
   });
 
@@ -64,12 +65,15 @@ describe("Builder heading stage", () => {
     render(<Stage />);
 
     await user.click(screen.getByRole("button", { name: "Add link" }));
-    expect(fieldError("URL")).toBe("Add a label for the link.");
+    expect(fieldError("Label")).toBe("Add a label for the link.");
+    expect(input("Label")).toHaveFocus();
 
     await user.type(input("Label"), "Portfolio");
     await user.type(input("URL"), "ftp://example.com");
     await user.click(screen.getByRole("button", { name: "Add link" }));
     expect(fieldError("URL")).toBe("Use an http:// or https:// URL.");
+    expect(input("URL")).toHaveFocus();
+    expect(input("URL")).toHaveAccessibleDescription("Use an http:// or https:// URL.");
 
     await user.clear(input("URL"));
     await user.type(input("URL"), "https://mya.example.com");

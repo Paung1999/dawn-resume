@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { SettingsPage } from "@/pages/settings";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 
 const auth = vi.hoisted(() => ({
   user: { id: "user-1", email: "mya@example.com", name: "Mya", preferences: null } as Record<string, unknown>,
@@ -57,6 +57,32 @@ describe("Settings", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("The new passwords don't match.");
     expect(api.changePassword).not.toHaveBeenCalled();
+    const confirm = screen.getByLabelText("Confirm new password");
+    expect(confirm).toHaveFocus();
+    expect(confirm).toBeInvalid();
+    expect(confirm).toHaveAccessibleDescription("The new passwords don't match.");
+    await user.type(confirm, "{Backspace}1");
+    expect(confirm).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("points at the password the server turned down", async () => {
+    vi.mocked(api.changePassword).mockRejectedValueOnce(new ApiError(400, "CURRENT_PASSWORD_INCORRECT", "Your current password is incorrect."))
+      .mockRejectedValueOnce(new ApiError(400, "PASSWORD_UNCHANGED", "Choose a new password that is different from your current one."));
+    const { user } = renderWithProviders(<SettingsPage />);
+    await user.click(screen.getByRole("button", { name: "Change password" }));
+    const current = screen.getByLabelText("Current password");
+    await user.type(current, "old-password");
+    await user.type(screen.getByLabelText("New password"), "new-password-1");
+    await user.type(screen.getByLabelText("Confirm new password"), "new-password-1");
+    await user.click(screen.getByRole("button", { name: "Save new password" }));
+    await waitFor(() => expect(current).toHaveFocus());
+    expect(current).toBeInvalid();
+    expect(current).toHaveAccessibleDescription("Your current password is incorrect.");
+
+    await user.click(screen.getByRole("button", { name: "Save new password" }));
+    await waitFor(() => expect(screen.getByLabelText("New password")).toHaveFocus());
+    expect(screen.getByLabelText("New password")).toHaveAccessibleDescription("Choose a new password that is different from your current one. At least 8 characters.");
+    expect(current).not.toHaveAttribute("aria-invalid");
   });
 
   it("forgets what was typed when a form is cancelled", async () => {

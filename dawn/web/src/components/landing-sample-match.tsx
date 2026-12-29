@@ -75,7 +75,7 @@ export function LandingSampleMatch() {
         <div className="mt-4 flex items-center gap-5">
           <p className="text-[5.5rem] font-bold leading-[0.9] tracking-[-0.05em]">79</p>
           <div>
-            <p className="font-semibold">Match score</p>
+            <p className="font-semibold">Match score out of 100</p>
             <a href="#score" className="rounded font-semibold text-brand underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">See how it adds up</a>
           </div>
         </div>

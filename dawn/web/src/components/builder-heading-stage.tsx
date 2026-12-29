@@ -22,14 +22,16 @@ export function HeadingStage({ content, updateContent, language, resumeId, templ
   const emailFieldError = emailError(contact.email, true);
   const phoneFieldError = phoneError(contact.phone, true);
   const [newLink, setNewLink] = useState<ContactLink>({ label: "", url: "" });
-  const [linkError, setLinkError] = useState<string | undefined>();
+  const [linkError, setLinkError] = useState<{ field: "label" | "url"; message: string } | undefined>();
   const editNewLink = (patch: Partial<ContactLink>) => { setNewLink((current) => ({ ...current, ...patch })); setLinkError(undefined); };
 
   const addLink = () => {
     const link = { label: newLink.label.trim(), url: newLink.url.trim() };
-    const error = !link.label ? "Add a label for the link." : urlError(link.url, true);
-    if (error) {
-      setLinkError(error);
+    const field = link.label ? "url" : "label";
+    const message = link.label ? urlError(link.url, true) : "Add a label for the link.";
+    if (message) {
+      setLinkError({ field, message });
+      document.getElementById(`builder-new-link-${field}`)?.focus();
       return;
     }
     updateLinks((links) => [...links, link]);
@@ -40,11 +42,11 @@ export function HeadingStage({ content, updateContent, language, resumeId, templ
     <StageIntro title="Heading" description="Who you are and how to reach you. This goes at the top of the page.">
       <div className="border-y border-b-border border-t-foreground py-[1.375rem]">
         <FieldGrid>
-          <Field id="builder-name-field" label="Full name" required error={nameError}><Input id="builder-name-field" value={contact.name} onChange={(event) => updateContact({ name: event.target.value })} autoComplete="name" aria-invalid={Boolean(nameError)} /></Field>
-          <Field id="builder-headline" label="Professional headline" required error={headlineError}><Input id="builder-headline" value={contact.headline ?? ""} onChange={(event) => updateContact({ headline: event.target.value })} placeholder="Product designer" aria-invalid={Boolean(headlineError)} spellCheck lang={language} /></Field>
-          <Field id="builder-email" label="Email address" required error={emailFieldError}><Input id="builder-email" type="email" value={contact.email ?? ""} onChange={(event) => updateContact({ email: event.target.value })} placeholder="you@example.com" autoComplete="email" aria-invalid={Boolean(emailFieldError)} /></Field>
-          <Field id="builder-phone" label="Phone" required error={phoneFieldError}><Input id="builder-phone" type="tel" value={contact.phone ?? ""} onChange={(event) => updateContact({ phone: event.target.value })} placeholder="+1 555 0100" autoComplete="tel" aria-invalid={Boolean(phoneFieldError)} /></Field>
-          <Field id="builder-country" label="Country or region" required error={countryError}><Input id="builder-country" value={country} onChange={(event) => updateContact({ country: event.target.value })} autoComplete="country-name" aria-invalid={Boolean(countryError)} /></Field>
+          <Field id="builder-name-field" label="Full name" required error={nameError}><Input id="builder-name-field" value={contact.name} onChange={(event) => updateContact({ name: event.target.value })} autoComplete="name" /></Field>
+          <Field id="builder-headline" label="Professional headline" required error={headlineError}><Input id="builder-headline" value={contact.headline ?? ""} onChange={(event) => updateContact({ headline: event.target.value })} placeholder="Product designer" spellCheck lang={language} /></Field>
+          <Field id="builder-email" label="Email address" required error={emailFieldError}><Input id="builder-email" type="email" value={contact.email ?? ""} onChange={(event) => updateContact({ email: event.target.value })} placeholder="you@example.com" autoComplete="email" /></Field>
+          <Field id="builder-phone" label="Phone" required error={phoneFieldError}><Input id="builder-phone" type="tel" value={contact.phone ?? ""} onChange={(event) => updateContact({ phone: event.target.value })} placeholder="+1 555 0100" autoComplete="tel" /></Field>
+          <Field id="builder-country" label="Country or region" required error={countryError}><Input id="builder-country" value={country} onChange={(event) => updateContact({ country: event.target.value })} autoComplete="country-name" /></Field>
           <Field id="builder-city" label="City"><Input id="builder-city" value={contact.city ?? ""} onChange={(event) => updateContact({ city: event.target.value })} autoComplete="address-level2" /></Field>
           <Field id="builder-postcode" label="Postcode"><Input id="builder-postcode" value={contact.postcode ?? ""} onChange={(event) => updateContact({ postcode: event.target.value })} autoComplete="postal-code" /></Field>
         </FieldGrid>
@@ -57,14 +59,14 @@ export function HeadingStage({ content, updateContent, language, resumeId, templ
           return (
             <div key={index} className={LINK_ROW}>
               <Field id={`builder-link-label-${index}`} label="Label"><Input id={`builder-link-label-${index}`} value={link.label} onChange={(event) => edit({ label: event.target.value })} /></Field>
-              <Field id={`builder-link-url-${index}`} label="URL" error={error}><Input id={`builder-link-url-${index}`} type="url" value={link.url} onChange={(event) => edit({ url: event.target.value })} aria-invalid={Boolean(error)} /></Field>
+              <Field id={`builder-link-url-${index}`} label="URL" error={error}><Input id={`builder-link-url-${index}`} type="url" value={link.url} onChange={(event) => edit({ url: event.target.value })} /></Field>
               <Button type="button" size="icon" variant="ghost" className="h-11 w-11 text-muted-foreground sm:mt-[1.6875rem]" aria-label={`Remove ${link.label || `link ${index + 1}`}`} onClick={() => { updateLinks((links) => links.filter((_, position) => position !== index)); document.getElementById("builder-new-link-label")?.focus(); }}><X className="h-5 w-5" /></Button>
             </div>
           );
         })}
         <div className={LINK_ROW}>
-          <Field id="builder-new-link-label" label="Label"><Input id="builder-new-link-label" value={newLink.label} onChange={(event) => editNewLink({ label: event.target.value })} placeholder="LinkedIn" /></Field>
-          <Field id="builder-new-link-url" label="URL" error={linkError}><Input id="builder-new-link-url" type="url" value={newLink.url} onChange={(event) => editNewLink({ url: event.target.value })} placeholder="https://linkedin.com/in/you" /></Field>
+          <Field id="builder-new-link-label" label="Label" error={linkError?.field === "label" ? linkError.message : undefined}><Input id="builder-new-link-label" value={newLink.label} onChange={(event) => editNewLink({ label: event.target.value })} placeholder="LinkedIn" /></Field>
+          <Field id="builder-new-link-url" label="URL" error={linkError?.field === "url" ? linkError.message : undefined}><Input id="builder-new-link-url" type="url" value={newLink.url} onChange={(event) => editNewLink({ url: event.target.value })} placeholder="https://linkedin.com/in/you" /></Field>
           <Button type="button" variant="outline" className="justify-self-start text-base sm:mt-[1.6875rem]" onClick={addLink}>Add link</Button>
         </div>
       </StageSection>

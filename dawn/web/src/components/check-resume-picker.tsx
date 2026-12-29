@@ -4,6 +4,7 @@ import { useMutation, useQueryClient, type UseQueryResult } from "@tanstack/reac
 import { api, ApiError } from "@/lib/api";
 import type { ResumePreview, ResumeSummary } from "@/lib/types";
 import { cn, formatDate } from "@/lib/utils";
+import { FormError } from "@/components/form-error";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 const COLLAPSED_COUNT = 4;
@@ -77,12 +78,12 @@ export function CheckResumePicker({ resumes, loading, disabled, failed, onRetry,
       <div className="mt-4 flex flex-wrap items-center gap-x-3.5 gap-y-2">
         <label className={cn(buttonVariants({ variant: "outline" }), "relative cursor-pointer overflow-hidden text-base has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring", upload.isPending && "cursor-wait opacity-60")}>
           {upload.isPending ? "Reading your resume..." : "Upload a file"}
-          <input type="file" accept={ACCEPT} disabled={upload.isPending} onChange={handleFile} aria-describedby="check-upload-help" className="absolute inset-0 w-full cursor-pointer opacity-0" />
+          <input type="file" accept={ACCEPT} disabled={upload.isPending} onChange={handleFile} aria-describedby={upload.error ? "check-upload-error check-upload-help" : "check-upload-help"} className="absolute inset-0 w-full cursor-pointer opacity-0" />
         </label>
         <span id="check-upload-help" className="text-muted-foreground">PDF, DOCX or TXT, up to 10 MB</span>
         {resumes.length > COLLAPSED_COUNT && <button type="button" aria-expanded={showAll} aria-controls="check-resume-list" onClick={() => setShowAll((value) => !value)} className={cn(TEXT_LINK, "ml-auto")}>{showAll ? "Show fewer" : `Show all ${resumes.length}`}</button>}
       </div>
-      {upload.error && <p role="alert" className="mt-3 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{upload.error instanceof ApiError ? upload.error.message : "Could not upload this resume."}</p>}
+      <FormError id="check-upload-error" className="mt-3 text-sm">{upload.error && (upload.error instanceof ApiError ? upload.error.message : "Could not upload this resume.")}</FormError>
 
       {selected && preview.isError && (
         <div className="mt-3 flex flex-wrap items-center gap-3" role="alert">

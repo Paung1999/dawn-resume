@@ -51,6 +51,7 @@ The logo is in the app at [web/public/dawn-logo-transparent.png](../../web/publi
 | Version | Use it for | File |
 | --- | --- | --- |
 | Full logo (mark + DAWN) | Banners, covers, headers, website | `web/public/dawn-logo-transparent.png` |
+| Small copies of both logos for the web app | Loaded by the app; made by `render-web-logos.cjs` | `web/src/assets/dawn-logo-on-dark.webp`, `dawn-logo-on-light.webp` |
 | Light-background logo (navy letters) | The app header in light mode, and other white or very light backgrounds | `web/public/dawn-logo-light.png` |
 | D mark only | Profile pictures, app icon, small spaces, watermarks | [assets/profile-picture-1080.png](assets/profile-picture-1080.png) |
 

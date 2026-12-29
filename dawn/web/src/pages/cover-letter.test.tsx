@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { CoverLetterPage } from "@/pages/cover-letter";
 import { api } from "@/lib/api";
@@ -108,5 +108,72 @@ describe("Cover letter drafting", () => {
 
     expect(api.draftCoverLetter).toHaveBeenCalledWith("job-1", "resume-1");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("Cover letter unsaved writing", () => {
+  const saveAs = (body: string) => ({ id: "letter-1", body, resumeId: "resume-1", updatedAt: "2026-11-21T09:00:00.000Z" });
+
+  it("brings unsaved text back after leaving the page, until it is saved", async () => {
+    vi.mocked(api.saveCoverLetter).mockImplementation(async (_, input) => saveAs(input.body));
+    const first = renderPage();
+    await first.user.type(await screen.findByLabelText("Letter"), " More.");
+    first.unmount();
+
+    const second = renderPage();
+    expect(await screen.findByLabelText("Letter")).toHaveValue(`${savedBody} More.`);
+    expect(screen.getByText(/Your unsaved changes from last time are here/)).toBeInTheDocument();
+    await second.user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(/· Saved/)).toBeInTheDocument();
+    expect(screen.queryByText(/Your unsaved changes from last time/)).not.toBeInTheDocument();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("goes back to the saved letter when the changes are discarded", async () => {
+    const { user } = renderPage();
+    await user.type(await screen.findByLabelText("Letter"), " More.");
+    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Discard your changes?" });
+    expect(screen.getByLabelText("Letter")).toHaveValue(`${savedBody} More.`);
+
+    await user.click(within(dialog).getByRole("button", { name: "Discard changes" }));
+    expect(screen.getByLabelText("Letter")).toHaveValue(savedBody);
+    expect(screen.queryByRole("button", { name: "Discard changes" })).not.toBeInTheDocument();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("keeps what is typed while an earlier version is saving", async () => {
+    let finish = (_: ReturnType<typeof saveAs>) => {};
+    vi.mocked(api.saveCoverLetter).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const { user } = renderPage();
+    const letter = await screen.findByLabelText("Letter");
+    await user.type(letter, " One.");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.type(letter, " Two.");
+    await act(async () => finish(saveAs(`${savedBody} One.`)));
+
+    expect(letter).toHaveValue(`${savedBody} One. Two.`);
+    expect(screen.getByText(/· Unsaved changes/)).toBeInTheDocument();
+    expect(localStorage.length).toBe(1);
+  });
+
+  it("shows the new text to someone who left while it was saving", async () => {
+    let finish = (_: ReturnType<typeof saveAs>) => {};
+    vi.mocked(api.saveCoverLetter).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const { user, unmount, queryClient } = renderPage();
+    await user.type(await screen.findByLabelText("Letter"), " One.");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    unmount();
+    await act(async () => finish(saveAs(`${savedBody} One.`)));
+
+    expect(queryClient.getQueryData(["cover-letter", "job-1"])).toMatchObject({ letter: { body: `${savedBody} One.` } });
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("doesn't call a new, empty letter unsaved", async () => {
+    renderPage(null);
+    await screen.findByLabelText("Letter");
+    expect(screen.queryByText(/Unsaved changes/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Discard changes" })).not.toBeInTheDocument();
   });
 });

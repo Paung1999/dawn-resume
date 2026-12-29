@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { galleryTemplates } from "@/lib/template-registry";
 import { LandingPage } from "@/pages/landing";
@@ -32,6 +32,8 @@ describe("Landing page", () => {
       return sum + (weight * result) / 100;
     }, 0);
     expect(rows).toHaveLength(5);
+    for (const row of rows) expect(row).toHaveTextContent(/\/100/);
+    expect(screen.getByText("Match score out of 100")).toBeInTheDocument();
     expect(Math.round(total)).toBe(79);
   });
 
@@ -39,6 +41,15 @@ describe("Landing page", () => {
     renderWithProviders(<LandingPage />);
     expect(screen.getByRole("heading", { name: /Twenty templates/ })).toBeInTheDocument();
     expect(galleryTemplates()).toHaveLength(20);
+  });
+
+  it("shows four real templates, with their pictures", async () => {
+    renderWithProviders(<LandingPage />);
+    const section = document.getElementById("templates")!;
+    const names = within(section).getAllByRole("listitem").map((item) => item.querySelector(":scope > p")!.textContent);
+    expect(names).toHaveLength(4);
+    for (const name of names) expect(galleryTemplates().map((template) => template.name)).toContain(name);
+    await waitFor(() => expect(section.querySelectorAll(".template-thumbnail")).toHaveLength(4), { timeout: 5000 });
   });
 
   it("confirms a deleted account and clears the flag from the address", () => {

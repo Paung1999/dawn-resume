@@ -9,6 +9,7 @@ import { DEFAULT_BUILDER_LAYOUT, type BuilderArrivalState, type BuilderImportPre
 import { galleryTemplates, getTemplateDef, type TemplateKey } from "@/lib/template-registry";
 import { selectedContent } from "@/lib/import-selection";
 import { layoutForTemplate, TemplateThumbnail } from "@/components/template-gallery";
+import { FormError } from "@/components/form-error";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -258,7 +259,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
         <div className="min-w-0 flex-1 space-y-1.5">
           <Label htmlFor="import-name">Resume name <span className="font-normal text-muted-foreground">(only you see this)</span></Label>
           <Input id="import-name" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} autoComplete="off" />
-          {create.error && <p className="text-danger">{create.error instanceof ApiError ? create.error.message : "Could not create the resume."}</p>}
+          <FormError plain>{create.error && (create.error instanceof ApiError ? create.error.message : "Could not create the resume.")}</FormError>
         </div>
         <Button type="submit" size="lg" className="shrink-0" disabled={create.isPending}>
           {create.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating resume...</> : <>Create Builder resume <ArrowRight className="h-4 w-4" /></>}

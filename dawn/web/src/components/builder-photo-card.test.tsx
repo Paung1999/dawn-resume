@@ -59,6 +59,7 @@ describe("Builder profile photo card", () => {
     await user.upload(container.querySelector<HTMLInputElement>("#builder-photo-input")!, chosenFile());
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose a JPEG, PNG, or WebP image.");
+    expect(screen.getByRole("button", { name: "Upload photo" })).toHaveAccessibleDescription("Choose a JPEG, PNG, or WebP image.");
     expect(upload).not.toHaveBeenCalled();
   });
 

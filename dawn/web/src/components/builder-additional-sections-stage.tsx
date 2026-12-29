@@ -56,7 +56,7 @@ export function BuilderAdditionalSectionsStage({ content, updateContent, focusRe
             <Field id={`${entry.id}-role`} label="Your role"><Input id={`${entry.id}-role`} value={entry.role ?? ""} onChange={(event) => update({ role: event.target.value })} placeholder="Project lead" /></Field>
             <Field id={`${entry.id}-start`} label="Started"><Input id={`${entry.id}-start`} value={entry.startDate ?? ""} onChange={(event) => update({ startDate: event.target.value })} placeholder="Jan 2023" /></Field>
             <Field id={`${entry.id}-end`} label="Ended"><Input id={`${entry.id}-end`} value={entry.endDate ?? ""} onChange={(event) => update({ endDate: event.target.value })} placeholder="May 2024" /></Field>
-            <Field id={`${entry.id}-url`} label="Web address" error={urlError(entry.url)} wide><Input id={`${entry.id}-url`} type="url" value={entry.url ?? ""} onChange={(event) => update({ url: event.target.value })} placeholder="https://example.com/project" aria-invalid={Boolean(urlError(entry.url))} /></Field>
+            <Field id={`${entry.id}-url`} label="Web address" error={urlError(entry.url)} wide><Input id={`${entry.id}-url`} type="url" value={entry.url ?? ""} onChange={(event) => update({ url: event.target.value })} placeholder="https://example.com/project" /></Field>
             <Field id={`${entry.id}-technologies`} label="Technologies" hint="Separate them with commas." wide><Input id={`${entry.id}-technologies`} value={(entry.technologies ?? []).join(", ")} onChange={(event) => update({ technologies: event.target.value.split(",").map((item) => item.trim()) })} placeholder="React, TypeScript, Figma" /></Field>
             <Field id={`${entry.id}-description`} label="Description" hint="Optional" wide><Textarea id={`${entry.id}-description`} className="min-h-20" value={entry.description ?? ""} onChange={(event) => update({ description: event.target.value })} /></Field>
             <BulletEditor entryId={entry.id} bullets={entry.bullets} onChange={(bullets) => update({ bullets })} language={layout.spellcheckLanguage} placeholder="Built the checkout, used by…" />
@@ -72,7 +72,7 @@ export function BuilderAdditionalSectionsStage({ content, updateContent, focusRe
             <Field id={`${entry.id}-issueDate`} label="Issued"><Input id={`${entry.id}-issueDate`} value={entry.issueDate ?? entry.date ?? ""} onChange={(event) => update({ issueDate: event.target.value })} placeholder="2024" /></Field>
             <Field id={`${entry.id}-expiryDate`} label="Expires"><Input id={`${entry.id}-expiryDate`} value={entry.expiryDate ?? ""} onChange={(event) => update({ expiryDate: event.target.value })} placeholder="2027" /></Field>
             <Field id={`${entry.id}-credentialId`} label="Certificate number"><Input id={`${entry.id}-credentialId`} value={entry.credentialId ?? ""} onChange={(event) => update({ credentialId: event.target.value })} /></Field>
-            <Field id={`${entry.id}-url`} label="Web address" error={urlError(entry.url)}><Input id={`${entry.id}-url`} type="url" value={entry.url ?? ""} onChange={(event) => update({ url: event.target.value })} placeholder="https://example.com/certificate" aria-invalid={Boolean(urlError(entry.url))} /></Field>
+            <Field id={`${entry.id}-url`} label="Web address" error={urlError(entry.url)}><Input id={`${entry.id}-url`} type="url" value={entry.url ?? ""} onChange={(event) => update({ url: event.target.value })} placeholder="https://example.com/certificate" /></Field>
           </>
         })}
         {section("awards", {

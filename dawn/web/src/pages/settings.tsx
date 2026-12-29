@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { Check, Eye, EyeOff } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { forgetAllDrafts } from "@/lib/drafts";
+import { describeField, FormError } from "@/components/form-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SELECT } from "@/components/builder-stage-layout";
@@ -70,26 +72,27 @@ function FormRow({ title, description, action, danger = false, form }: {
   );
 }
 
-function FormError({ children }: { children?: string | null }) {
-  return children ? <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-danger">{children}</p> : null;
-}
+/** Whether the server turned something down for this reason. */
+const failedWith = (error: unknown, code: string) => error instanceof ApiError && error.code === code;
 
 const submit = (action: () => void) => (event: FormEvent) => { event.preventDefault(); action(); };
 
-function PasswordInput({ id, label, value, onChange, autoComplete, hint }: {
+function PasswordInput({ id, label, value, onChange, autoComplete, hint, error }: {
   id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   autoComplete: string;
   hint?: string;
+  /** The id of the form's error, while it is about this field. */
+  error?: string | false;
 }) {
   const [shown, setShown] = useState(false);
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       <div className="relative">
-        <Input id={id} type={shown ? "text" : "password"} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} className="pr-12" maxLength={128} required aria-describedby={hint ? `${id}-hint` : undefined} />
+        <Input id={id} type={shown ? "text" : "password"} value={value} onChange={(event) => onChange(event.target.value)} autoComplete={autoComplete} className="pr-12" maxLength={128} required {...describeField({ error, hint: hint && `${id}-hint` })} />
         <button
           type="button"
           onClick={() => setShown((current) => !current)}
@@ -115,9 +118,9 @@ function NameForm({ onDone }: { onDone: (message: string) => void }) {
     <form className="space-y-4" onSubmit={submit(() => save.mutate())}>
       <div className="space-y-2">
         <Label htmlFor="settings-name">Name</Label>
-        <Input id="settings-name" value={name} maxLength={120} onChange={(event) => { setName(event.target.value); save.reset(); }} autoComplete="name" required />
+        <Input id="settings-name" value={name} maxLength={120} onChange={(event) => { setName(event.target.value); save.reset(); }} autoComplete="name" required {...describeField({ error: failedWith(save.error, "VALIDATION_ERROR") && "settings-name-error" })} />
       </div>
-      <FormError>{save.error && errorMessage(save.error, "Could not save your name.")}</FormError>
+      <FormError id="settings-name-error">{save.error && (failedWith(save.error, "VALIDATION_ERROR") ? "Enter a name of 120 characters or fewer." : errorMessage(save.error, "Could not save your name."))}</FormError>
       <Button type="submit" className="text-base" disabled={unchanged || save.isPending}>{save.isPending ? "Saving..." : "Save name"}</Button>
     </form>
   );
@@ -173,15 +176,16 @@ function PasswordForm({ onDone }: { onDone: (message: string) => void }) {
     onSuccess: () => onDone("Password changed. Your other devices have been signed out.")
   });
   const edit = (setter: (value: string) => void) => (value: string) => { setter(value); setMismatch(false); change.reset(); };
+  const errorId = "settings-password-error";
 
   return (
     <form className="space-y-4" onSubmit={submit(() => { if (newPassword !== confirmPassword) setMismatch(true); else change.mutate(); })}>
-      <PasswordInput id="settings-current-password" label="Current password" value={currentPassword} onChange={edit(setCurrentPassword)} autoComplete="current-password" />
+      <PasswordInput id="settings-current-password" label="Current password" value={currentPassword} onChange={edit(setCurrentPassword)} autoComplete="current-password" error={failedWith(change.error, "CURRENT_PASSWORD_INCORRECT") && errorId} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <PasswordInput id="settings-new-password" label="New password" value={newPassword} onChange={edit(setNewPassword)} autoComplete="new-password" hint="At least 8 characters." />
-        <PasswordInput id="settings-confirm-password" label="Confirm new password" value={confirmPassword} onChange={edit(setConfirmPassword)} autoComplete="new-password" />
+        <PasswordInput id="settings-new-password" label="New password" value={newPassword} onChange={edit(setNewPassword)} autoComplete="new-password" hint="At least 8 characters." error={failedWith(change.error, "PASSWORD_UNCHANGED") && errorId} />
+        <PasswordInput id="settings-confirm-password" label="Confirm new password" value={confirmPassword} onChange={edit(setConfirmPassword)} autoComplete="new-password" error={mismatch && errorId} />
       </div>
-      <FormError>{mismatch ? "The new passwords don't match." : change.error && errorMessage(change.error, "Could not change your password.")}</FormError>
+      <FormError id={errorId}>{mismatch ? "The new passwords don't match." : change.error && errorMessage(change.error, "Could not change your password.")}</FormError>
       <Button type="submit" className="text-base" disabled={!currentPassword || newPassword.length < 8 || !confirmPassword || change.isPending}>{change.isPending ? "Saving..." : "Save new password"}</Button>
     </form>
   );
@@ -194,20 +198,23 @@ function DeleteAccountForm() {
     mutationFn: () => api.deleteAccount({ password, confirmation }),
     // A full page load wipes everything held in memory for the deleted account. Navigating inside the
     // app would race the signed-in route guard, which sends a signed-out user to the sign-in page.
-    onSuccess: () => window.location.replace("/?account-deleted")
+    onSuccess: () => {
+      forgetAllDrafts();
+      window.location.replace("/?account-deleted");
+    }
   });
 
   return (
     <form className="space-y-4" onSubmit={submit(() => remove.mutate())}>
       <p>Enter your password and type DELETE to confirm.</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <PasswordInput id="settings-delete-password" label="Password" value={password} onChange={(value) => { setPassword(value); remove.reset(); }} autoComplete="current-password" />
+        <PasswordInput id="settings-delete-password" label="Password" value={password} onChange={(value) => { setPassword(value); remove.reset(); }} autoComplete="current-password" error={failedWith(remove.error, "PASSWORD_INCORRECT") && "settings-delete-error"} />
         <div className="space-y-2">
           <Label htmlFor="settings-delete-confirm">Type DELETE</Label>
           <Input id="settings-delete-confirm" value={confirmation} onChange={(event) => { setConfirmation(event.target.value); remove.reset(); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
         </div>
       </div>
-      <FormError>{remove.error && errorMessage(remove.error, "Could not delete your account.")}</FormError>
+      <FormError id="settings-delete-error">{remove.error && errorMessage(remove.error, "Could not delete your account.")}</FormError>
       <Button type="submit" variant="destructive" className="text-base" disabled={!password || confirmation !== "DELETE" || remove.isPending}>{remove.isPending ? "Deleting..." : "Permanently delete my account"}</Button>
     </form>
   );

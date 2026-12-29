@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { cloneElement, createContext, useCallback, useContext, useEffect, useState, type AriaAttributes, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { ArrowUp, X } from "lucide-react";
 import { scrollBehavior } from "@/lib/motion";
 import type { BuilderContent, BuilderResumeIssue } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { bulletNeedsDetails, issueTargetId, moveItem } from "@/components/builder-stage-rules";
+import { describeField } from "@/components/form-error";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Label } from "@/components/ui/label";
@@ -20,13 +21,21 @@ export function TextButton({ className, ...props }: ComponentProps<"button">) {
   return <button type="button" className={cn("inline-flex min-h-11 items-center rounded text-left font-semibold text-brand underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", className)} {...props} />;
 }
 
-export function Field({ label, id, children, hint, error, required, wide }: { label: string; id: string; children: ReactNode; hint?: string; error?: string; required?: boolean; /** Takes the whole row in a two-column form. */ wide?: boolean }) {
+/** What Next found missing on this step, by field id. Shown at each field until something is edited. */
+export const StepErrors = createContext<Record<string, string>>({});
+
+/** A labelled field. Its input is tied to the error or hint shown under it. */
+export function Field({ label, id, children, hint, error: ownError, required, wide }: { label: string; id: string; children: ReactElement<AriaAttributes>; hint?: string; error?: string; required?: boolean; /** Takes the whole row in a two-column form. */ wide?: boolean }) {
+  const stepError = useContext(StepErrors)[id];
+  const error = ownError ?? stepError;
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
   return (
     <div className={cn("min-w-0 space-y-2", wide && "col-span-full")}>
       <Label htmlFor={id} className="block text-[0.9375rem] font-semibold">{label}{required && <span className="ml-1 text-warning" aria-hidden="true">*</span>}</Label>
-      {children}
-      {error && <p className="text-sm text-warning" role="alert">{error}</p>}
-      {hint && !error && <p className="text-sm text-muted-foreground">{hint}</p>}
+      {cloneElement(children, describeField({ error: error && errorId, hint: !error && hint && hintId }))}
+      {error && <p id={errorId} className="text-sm text-warning" role="alert">{error}</p>}
+      {hint && !error && <p id={hintId} className="text-sm text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -127,9 +136,9 @@ export function StageEntry({ entry, kind, title, detail, error, index, total, ed
         <div className="min-w-0 break-words">
           <p className="text-lg font-semibold leading-snug">{name}</p>
           {detail && <p className="text-muted-foreground">{detail}</p>}
-          {error && <p className="text-warning">{error}</p>}
+          {error && <p id={`${entry.id}-error`} className="text-warning">{error}</p>}
         </div>
-        <TextButton aria-label={`Edit ${name}`} onClick={() => editing.open(entry.id)}>Edit</TextButton>
+        <TextButton aria-label={`Edit ${name}`} aria-describedby={error ? `${entry.id}-error` : undefined} onClick={() => editing.open(entry.id)}>Edit</TextButton>
       </div>
     );
   }

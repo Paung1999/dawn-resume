@@ -5,8 +5,10 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { api, ApiError } from "@/lib/api";
 import type { ResumePreview, ResumeSummary } from "@/lib/types";
+import { createJob, wrongJobField } from "@/lib/job-input";
 import { cn } from "@/lib/utils";
 import { CheckResumePicker } from "@/components/check-resume-picker";
+import { describeField, FormError } from "@/components/form-error";
 import { PAST_CHECKS_ID, PastChecks } from "@/components/past-checks";
 import { ResumeDocumentPreview } from "@/components/resume-document-preview";
 import { TemplateThumbnail } from "@/components/template-gallery";
@@ -22,6 +24,7 @@ const MODES: Array<{ value: JobMode; label: string }> = [
   { value: "none", label: "No job" }
 ];
 const MIN_JOB_LENGTH = 30;
+const ERROR_ID = "check-error";
 
 /** The first page of a resume made in dawn, or the uploaded file itself. */
 function SelectedResume({ resume, preview }: { resume: ResumeSummary; preview: ResumePreview | undefined }) {
@@ -81,7 +84,7 @@ export function CheckPage() {
       }
       let checkedJobId = jobId;
       if (mode === "paste") {
-        const job = await api.createJob({ title: jobTitle, company: jobCompany || undefined, sourceText: jobText });
+        const job = await createJob({ title: jobTitle, company: jobCompany || undefined, sourceText: jobText });
         checkedJobId = job.id;
         // The job is saved even if the check fails to start, so trying again uses it instead of saving a copy.
         await queryClient.invalidateQueries({ queryKey: ["jobs"] });
@@ -99,6 +102,7 @@ export function CheckPage() {
     }
   });
 
+  const wrongField = wrongJobField(check.error);
   const readable = Boolean(preview.data?.preview.text.trim());
   const changeMode = (next: JobMode) => { setChosenMode(next); check.reset(); };
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -158,12 +162,12 @@ export function CheckPage() {
               {mode === "paste" && (
                 <div className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2"><Label htmlFor="check-job-title" className="block font-semibold">Role title</Label><Input id="check-job-title" value={jobTitle} maxLength={160} onChange={(event) => setJobTitle(event.target.value)} required /></div>
+                    <div className="space-y-2"><Label htmlFor="check-job-title" className="block font-semibold">Role title</Label><Input id="check-job-title" value={jobTitle} maxLength={160} onChange={(event) => setJobTitle(event.target.value)} required {...describeField({ error: wrongField === "title" && ERROR_ID })} /></div>
                     <div className="space-y-2"><Label htmlFor="check-job-company" className="block font-semibold">Company <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="check-job-company" value={jobCompany} maxLength={160} onChange={(event) => setJobCompany(event.target.value)} /></div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="check-job-text" className="block font-semibold">Job description</Label>
-                    <Textarea id="check-job-text" value={jobText} minLength={MIN_JOB_LENGTH} onChange={(event) => setJobText(event.target.value)} aria-describedby="check-job-help" className="min-h-36" required />
+                    <Textarea id="check-job-text" value={jobText} minLength={MIN_JOB_LENGTH} onChange={(event) => setJobText(event.target.value)} {...describeField({ error: wrongField === "text" && ERROR_ID, hint: "check-job-help" })} className="min-h-36" required />
                   </div>
                   <p id="check-job-help" className="text-muted-foreground">dawn saves it to Applications.</p>
                 </div>
@@ -171,7 +175,7 @@ export function CheckPage() {
               {mode === "none" && <p className="max-w-[52ch] text-muted-foreground">dawn checks whether software can read the file, whether anything important is missing, and how clear the writing is.</p>}
             </div>
 
-            {check.error && <p role="alert" className="mt-4 rounded-control bg-danger-soft px-3 py-2 text-danger">{check.error instanceof ApiError ? check.error.message : "Could not start the check. Try again."}</p>}
+            <FormError id={ERROR_ID} className="mt-4">{check.error && (check.error instanceof ApiError ? check.error.message : "Could not start the check. Try again.")}</FormError>
             <Button type="submit" disabled={!readable || check.isPending} className="mt-6 h-[3.25rem] px-6 text-lg">{check.isPending ? "Starting the check..." : mode === "none" ? "Check the resume" : "Check the match"}</Button>
           </fieldset>
         </form>

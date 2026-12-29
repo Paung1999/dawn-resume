@@ -12,7 +12,7 @@ const theme = vi.hoisted(() => ({ preference: "system", resolved: "light", setPr
 vi.mock("@/lib/theme", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/theme")>(), useTheme: () => theme }));
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
-  return { ...actual, api: { listJobs: vi.fn(), listAnalyses: vi.fn(), listBuilderResumes: vi.fn(), getBuilderResume: vi.fn() } };
+  return { ...actual, api: { listJobs: vi.fn(), listAnalyses: vi.fn(), listBuilderResumes: vi.fn(), listResumes: vi.fn(), getBuilderResume: vi.fn() } };
 });
 
 // jsdom has no IntersectionObserver, which resume previews use to load when they come near the screen.
@@ -35,6 +35,7 @@ beforeEach(() => {
   vi.mocked(api.listJobs).mockResolvedValue([]);
   vi.mocked(api.listAnalyses).mockResolvedValue([]);
   vi.mocked(api.listBuilderResumes).mockResolvedValue([]);
+  vi.mocked(api.listResumes).mockResolvedValue([]);
 });
 
 describe("Overview", () => {
@@ -52,6 +53,26 @@ describe("Overview", () => {
     expect(first).toHaveTextContent("79");
     expect(screen.getByRole("link", { name: "Platform Engineer" }).closest("tr")).toHaveTextContent("Failed");
     expect(screen.queryByText(/cmresume/)).not.toBeInTheDocument();
+  });
+
+  it("gives a new user one thing to do next", async () => {
+    renderWithProviders(app, { route: "/app" });
+    const next = within(await screen.findByRole("region", { name: "Do next" }));
+    expect(next.getAllByRole("listitem")).toHaveLength(1);
+    expect(next.getByRole("heading", { name: "Make your first resume" })).toBeInTheDocument();
+    expect(next.getByRole("link", { name: "Get started" })).toHaveAttribute("href", "/app/resumes/new");
+  });
+
+  it("counts an uploaded resume as having one", async () => {
+    vi.mocked(api.listResumes).mockResolvedValue([{ id: "u1", name: "mya.pdf", updatedAt: "2026-01-02T10:00:00Z" }] as never);
+    renderWithProviders(app, { route: "/app" });
+    expect(await screen.findByRole("heading", { name: "Check your resume against a job" })).toBeInTheDocument();
+  });
+
+  it("doesn't guess a next step when a list can't be loaded", async () => {
+    vi.mocked(api.listBuilderResumes).mockRejectedValue(new Error("offline"));
+    renderWithProviders(app, { route: "/app" });
+    expect(await screen.findByText("Could not load your resumes.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Do next" })).not.toBeInTheDocument();
   });
 

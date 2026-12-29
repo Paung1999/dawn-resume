@@ -1,10 +1,12 @@
-import { useId, type RefObject } from "react";
+import { useId, useState, type RefObject } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { STAGES, dateOnly, daysSince, localToday, stageLabel } from "@/lib/applications";
 import type { ApplicationStatus, ApplicationUpdate, JobDescription, ResumeSummary } from "@/lib/types";
+import { FormError } from "@/components/form-error";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,7 +25,7 @@ type ApplicationDetailsProps = {
   draft: ApplicationDraft | undefined;
   promptForResume: boolean;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  onDraftChange: (draft: ApplicationDraft) => void;
+  onDraftChange: (draft: ApplicationDraft | undefined) => void;
   /** Called with the draft that was saved, so newer edits made while saving are kept. */
   onDetailsSaved: (job: JobDescription, saved: ApplicationDraft | undefined) => void;
   /** Called before the change is sent: the job may leave the current filter, and must stay open. */
@@ -36,6 +38,7 @@ type ApplicationDetailsProps = {
 /** Everything about the chosen application. Render it with key={job.id}, so messages never carry over to another job. */
 export function ApplicationDetails({ job, uploads, builderResumes, draft, promptForResume, headingRef, onDraftChange, onDetailsSaved, onStageChanging, onStageChanged, onBackToList, onRemove }: ApplicationDetailsProps) {
   const id = useId();
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const detail = useQuery({ queryKey: ["job", job.id], queryFn: () => api.getJob(job.id) });
   const saved = {
     appliedAt: job.appliedAt ? dateOnly(job.appliedAt) : "",
@@ -69,8 +72,13 @@ export function ApplicationDetails({ job, uploads, builderResumes, draft, prompt
     onSuccess: (updated, _, savedDraft) => onDetailsSaved(updated, savedDraft)
   });
   const edit = (fields: ApplicationDraft) => {
-    onDraftChange({ ...draft, ...fields });
-    if (!save.isPending) save.reset();
+    const next = { ...draft, ...fields };
+    // A field put back to its saved value is no longer an edit. While saving, the saved values are about to change.
+    if (!save.isPending) {
+      for (const field of Object.keys(next) as Array<keyof typeof saved>) if (next[field] === saved[field]) delete next[field];
+      save.reset();
+    }
+    onDraftChange(Object.keys(next).length ? next : undefined);
   };
 
   const daysInStage = daysSince(job.statusChangedAt);
@@ -85,10 +93,10 @@ export function ApplicationDetails({ job, uploads, builderResumes, draft, prompt
 
       <div className="mt-5 space-y-2">
         <Label htmlFor={`${id}-stage`} className="block font-semibold">Stage</Label>
-        <select id={`${id}-stage`} className={SELECT} value={job.applicationStatus} disabled={changeStage.isPending} onChange={(event) => { onStageChanging(); changeStage.mutate(event.target.value as ApplicationStatus); }}>
+        <select id={`${id}-stage`} aria-describedby={changeStage.error ? `${id}-stage-error` : undefined} className={SELECT} value={job.applicationStatus} disabled={changeStage.isPending} onChange={(event) => { onStageChanging(); changeStage.mutate(event.target.value as ApplicationStatus); }}>
           {STAGES.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
         </select>
-        {changeStage.error && <p role="alert" className="text-sm text-danger">{changeStage.error instanceof ApiError ? changeStage.error.message : "Could not change the stage."}</p>}
+        <FormError plain id={`${id}-stage-error`} className="text-sm">{changeStage.error && (changeStage.error instanceof ApiError ? changeStage.error.message : "Could not change the stage.")}</FormError>
         {job.applicationStatus !== "SAVED" && <p className="text-sm text-muted-foreground">{stageLabel(job.applicationStatus)} for {daysInStage === 0 ? "less than a day" : `${daysInStage} day${daysInStage === 1 ? "" : "s"}`}.</p>}
       </div>
 
@@ -122,6 +130,7 @@ export function ApplicationDetails({ job, uploads, builderResumes, draft, prompt
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button type="submit" variant="outline" disabled={!changed || save.isPending}>{save.isPending ? "Saving..." : "Save details"}</Button>
           <p role="status" className="text-sm text-muted-foreground">{save.isPending ? "" : changed ? "Not saved yet." : save.isSuccess ? "Saved." : ""}</p>
+          {changed && !save.isPending && <button type="button" onClick={() => setConfirmDiscard(true)} className={TEXT_LINK}>Discard changes</button>}
         </div>
       </form>
 
@@ -141,6 +150,15 @@ export function ApplicationDetails({ job, uploads, builderResumes, draft, prompt
         </ol>
       )}
       <button type="button" onClick={onRemove} className={cn(TEXT_LINK, "mt-3 font-medium text-muted-foreground hover:text-danger")}>Remove this job</button>
+      <ConfirmDialog
+        open={confirmDiscard}
+        fallbackFocusId={`${id}-notes`}
+        title="Discard your changes?"
+        description="The details of this application go back to what you last saved."
+        confirmLabel="Discard changes"
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => { setConfirmDiscard(false); save.reset(); onDraftChange(undefined); }}
+      />
     </aside>
   );
 }

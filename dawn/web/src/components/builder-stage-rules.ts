@@ -114,10 +114,6 @@ export function stepIssues(stage: StageKey, content: BuilderContent): BuilderRes
   return issues;
 }
 
-export function validateStage(stage: StageKey, content: BuilderContent) {
-  return stepIssues(stage, content).map((issue) => issue.message);
-}
-
 export function stageHasContent(stage: StageKey, content: BuilderContent) {
   if (stage === "heading") return Object.values(content.contact).some((value) => Array.isArray(value) ? value.length > 0 : isPopulated(value));
   if (stage === "education") return content.education.some(entryHasContent);
