@@ -23,12 +23,12 @@ The Builder does not depend on uploaded files. An upload can become a starting p
 
 New resumes start at `/app/resumes/new`. The user picks a template and an accent color, and the resume is created with that template, color, and the template's default font. From the same page, **Already have a resume?** uploads a file and opens the import review.
 
-**See examples** on that page opens `/app/examples`: eight invented resumes, searchable by job and filtered by field. Each has a page at `/app/examples/:key`, drawn with its own template. The people and employers are invented; licenses and the bodies that issue them are real.
+**See examples** on that page opens `/app/examples`: eighteen invented resumes, searchable by job and filtered by field. Each has a page at `/app/examples/:key`, drawn with its own template. The people and employers are invented; licenses and the bodies that issue them are real.
 
 - Choosing a reason under **Why it works** marks the words that show it. The marks are drawn by the browser on top of the page (CSS custom highlights), so templates don't need to support them. Browsers without them show the resume unmarked.
 - **Your starting page** shows the same sections with writing hints in place of the example's text.
 - The examples, reasons, and hints are in `web/src/lib/example-resumes.ts`. Every example needs four reasons and a hint for each job and skill group. Tests check that each marked phrase is on the page.
-- **Use this structure** creates a resume with the example's template, section order, and skill headings, plus blank entries for its jobs, education, certifications, and languages. `resumeFromExample` builds it from blank entries and never copies the example's text; a test checks this for every example.
+- **Use this structure** creates a resume with the example's template, section order, section titles, and skill headings, plus blank entries for its jobs, education, certifications, languages, projects, awards, and any extra sections. `resumeFromExample` builds it from blank entries and never copies the example's text; a test checks this for every example.
 - The new resume stores only the example's key, in `layout.exampleKey`. The Builder looks up that example's hints and shows them as placeholders in empty job lines, skills, and the summary. The graduate example also has hints for job titles, because its entries include a society role and a project. They are never part of the content, so they can't be saved, checked, or exported.
 - Skill headings alone don't mark the Skills step as "to fix". That starts with the first skill. Finish still lists every blank entry.
 
@@ -44,7 +44,7 @@ The editor lives at `/app/resumes/:resumeId/build/:stage` and has seven steps:
 | 2. Education | `education` | Degree or qualification, institution, field of study, location, dates, and coursework, honors, or description |
 | 3. Experience | `experience` | Job title, employer, location, employment type, dates or "I currently work here", and achievement bullets |
 | 4. Skills | `skills` | Skill groups, each with a category and comma-separated items |
-| 5. More sections | `additional` | Projects, certifications, awards, languages, and up to three custom sections |
+| 5. More sections | `additional` | Projects, certifications, awards, languages, and up to six more sections: ready-made ones (Volunteering, Courses, Publications, Talks, Memberships, Interests, References, from `web/src/lib/section-presets.ts`) or the user's own |
 | 6. Summary | `summary` | A short professional summary |
 | 7. Finish | `finalize` | Design, preview, health review, spellcheck, export, versions, and job checks |
 

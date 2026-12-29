@@ -1,13 +1,14 @@
 import { layoutForTemplate } from "@/components/template-gallery";
+import { findSectionPreset } from "@/lib/section-presets";
 import { getTemplateDef, type TemplateKey } from "@/lib/template-registry";
 import { DEFAULT_BUILDER_LAYOUT, type BuilderContent, type BuilderLayout } from "@/lib/types";
 
 /**
  * Example resumes for the Examples page. Every person, employer and result is invented.
  * Licenses and the bodies that issue them are real. Never save this content into a user's resume. Copy the structure
- * only: template, section order and skill headings.
+ * only: template, section order, section titles and skill headings.
  */
-export type ExampleField = "office" | "sales" | "tech" | "care" | "first-job";
+export type ExampleField = "office" | "sales" | "tech" | "creative" | "care" | "trades" | "first-job";
 
 /** One reason the resume works, and the exact words on it that show why. */
 export type ExampleNote = { title: string; text: string; phrases: string[] };
@@ -38,12 +39,21 @@ export type ExampleResume = {
 };
 
 type Job = [title: string, employer: string, location: string, start: string, end: string | null, bullets: string[]];
+type Project = [name: string, role: string, date: string, bullets: string[]];
+type SectionEntry = [title: string, subtitle: string, start: string | null, end: string | null, bullets: string[]];
 type Input = {
   name: string; headline: string; city: string; phone: string; summary: string; jobs: Job[];
   education: [degree: string, institution: string, year: string][]; skills: [category: string, items: string[]][];
   certifications?: [name: string, issuer: string][];
   languages?: BuilderContent["languages"];
+  projects?: Project[];
+  awards?: [title: string, issuer: string, date: string][];
+  /** Sections with a title of their own, such as Volunteering. */
+  sections?: [title: string, entries: SectionEntry[]][];
 };
+
+// Also used in the section order, as `custom:example-section-0`.
+const sectionId = (index: number) => `example-section-${index}`;
 
 function content(id: string, input: Input): BuilderContent {
   return {
@@ -53,7 +63,13 @@ function content(id: string, input: Input): BuilderContent {
     education: input.education.map(([degree, institution, endDate], i) => ({ id: `ex-${id}-edu-${i}`, degree, institution, endDate })),
     skills: input.skills.map(([category, items], i) => ({ id: `ex-${id}-skill-${i}`, category, items })),
     certifications: (input.certifications ?? []).map(([name, issuer], i) => ({ id: `ex-${id}-cert-${i}`, name, issuer })),
-    languages: input.languages ?? [], projects: [], awards: [], customSections: []
+    languages: input.languages ?? [],
+    projects: (input.projects ?? []).map(([name, role, endDate, bullets], i) => ({ id: `ex-${id}-project-${i}`, name, role, endDate, technologies: [], bullets })),
+    awards: (input.awards ?? []).map(([title, issuer, date], i) => ({ id: `ex-${id}-award-${i}`, title, issuer, date })),
+    customSections: (input.sections ?? []).map(([title, entries], i) => ({
+      id: sectionId(i), title,
+      entries: entries.map(([entryTitle, subtitle, start, end, bullets], j) => ({ id: `ex-${id}-section-${i}-${j}`, title: entryTitle, subtitle, startDate: start ?? undefined, endDate: end ?? undefined, bullets }))
+    }))
   };
 }
 
@@ -249,6 +265,256 @@ export const exampleResumes: ExampleResume[] = [
         ["What you found out or made, and who it was for.", "What happened with your work afterwards."]
       ],
       skills: ["Things you practiced in your degree, a job or a project.", "Only programs you have used yourself."]
+    } },
+  { key: "project-manager", role: "Project manager", field: "office", level: "8 years", template: "spotlight", content: content("pm", {
+    name: "Imani Brooks", headline: "Project Manager", city: "Charlotte, NC", phone: "(704) 555-0134",
+    summary: "Project manager with eight years delivering software and office moves for mid-sized companies. Sets a plan people can follow, raises risks early and closes projects on budget.",
+    jobs: [
+      ["Project Manager", "Stonebridge Logistics", "Charlotte, NC", "2021", null, ["Lead five to seven projects at a time with budgets up to $1.2M.", "Delivered a new warehouse system to nine sites two weeks early by testing it at one site first.", "Cut change requests by 35% with a one-page scope agreement signed before work starts.", "Run a weekly risk review with 12 department heads."]],
+      ["Project Coordinator", "Fernway Insurance", "Greensboro, NC", "2018", "2021", ["Tracked tasks and costs for 20 projects a year.", "Coordinated an office move for 140 staff with no lost working days.", "Built a status report that replaced three weekly meetings."]]
+    ],
+    education: [["B.S., Business Management", "Blue Ridge State University", "2018"]],
+    skills: [["Project work", ["Planning", "Budgeting", "Risk management", "Stakeholder updates", "Agile and waterfall"]], ["Tools", ["Jira", "Microsoft Project", "Excel", "Smartsheet"]]],
+    certifications: [["Project Management Professional (PMP)", "Project Management Institute"]],
+    sections: [["Volunteering", [["Event Lead", "Queen City Food Drive", "2022", "2025", ["Planned a yearly collection run by 80 volunteers."]]]]] }),
+    notes: [
+      { title: "The size of each project is clear", text: "Budgets, sites and staff show what this person can be trusted with.", phrases: ["budgets up to $1.2M", "nine sites", "140 staff"] },
+      { title: "Good results have a cause", text: "Each one names the decision that made it happen.", phrases: ["by testing it at one site first", "with a one-page scope agreement signed before work starts"] },
+      { title: "The certificate is written both ways", text: "Employers search for the short name and the full one.", phrases: ["Project Management Professional (PMP)"] },
+      { title: "Volunteering shows the same skill", text: "It earns its place because it is project work too.", phrases: ["Planned a yearly collection run by 80 volunteers."] }
+    ],
+    hints: {
+      summary: "Your job, your years of experience and the kind of projects you run. Then how you keep them on track.",
+      jobs: [
+        ["How many projects you run at once, and their budgets.", "A project you delivered, for whom, and how it compared with the plan.", "Something that kept going wrong, and what you changed.", "Who you keep informed, and how often."],
+        ["How many projects you supported, and what you tracked.", "Something you coordinated, and how many people it affected.", "A report or process you improved, and the result."]
+      ],
+      skills: ["The parts of a project you can run on your own.", "Planning programs you have used at work."]
+    } },
+  { key: "hr", role: "Human resources specialist", field: "office", level: "6 years", template: "broadsheet", content: content("hr", {
+    name: "Claire Fontaine", headline: "Human Resources Specialist", city: "Minneapolis, MN", phone: "(612) 555-0177",
+    summary: "Human resources specialist with six years in manufacturing and retail. Hires fairly and quickly, answers staff questions in plain words and keeps records ready for any audit.",
+    jobs: [
+      ["Human Resources Specialist", "Northlake Packaging", "Minneapolis, MN", "2022", null, ["Support 320 staff across two plants with pay, leave and benefits questions.", "Cut the time to fill a job from 46 days to 29 by agreeing interview dates before posting.", "Rewrote the first-week program, and first-year departures fell from 24% to 15%.", "Completed two state records audits with no findings."]],
+      ["Recruiting Coordinator", "Birchwood Outfitters", "St. Paul, MN", "2020", "2022", ["Scheduled 30 interviews a week for 18 stores.", "Hired 150 seasonal staff in six weeks.", "Wrote interview guides that every store manager now uses."]]
+    ],
+    education: [["B.A., Human Resource Management", "Twin Rivers College", "2020"]],
+    skills: [["Human resources", ["Recruiting", "Onboarding", "Benefits", "Employee relations", "Records"]], ["Systems", ["Workday", "BambooHR", "Excel"]]],
+    certifications: [["SHRM Certified Professional (SHRM-CP)", "Society for Human Resource Management"]] }),
+    notes: [
+      { title: "You see how many people it covers", text: "Staff, plants and stores show the size of the job.", phrases: ["320 staff across two plants", "18 stores"] },
+      { title: "Hiring is measured", text: "Days to fill a job is a number every HR manager knows.", phrases: ["from 46 days to 29 by agreeing interview dates before posting", "Hired 150 seasonal staff in six weeks"] },
+      { title: "It shows what happened after hiring", text: "Keeping people matters as much as finding them.", phrases: ["first-year departures fell from 24% to 15%"] },
+      { title: "Careful work has proof", text: "An audit with no findings says more than “organized”.", phrases: ["two state records audits with no findings"] }
+    ],
+    hints: {
+      summary: "Your job, your years of experience and the kind of workplaces you know. Then what staff and managers rely on you for.",
+      jobs: [
+        ["How many staff you support, and with what.", "How long hiring takes, and what you did to improve it.", "A program or policy you changed, and what happened next.", "Records or audits you are responsible for, and the result."],
+        ["How many interviews or applications you handled.", "How many people you helped to hire, and how fast.", "Something you wrote that managers still use."]
+      ],
+      skills: ["The parts of HR you can handle on your own.", "HR and office systems you have used at work."]
+    } },
+  { key: "software-engineer", role: "Software engineer", field: "tech", level: "7 years", template: "engineer", content: content("swe", {
+    name: "Arjun Mehta", headline: "Software Engineer", city: "Austin, TX", phone: "(512) 555-0148",
+    summary: "Software engineer with seven years building payment and booking systems. Designs simple services, watches them in production and helps teammates grow.",
+    jobs: [
+      ["Senior Software Engineer", "Larkspur Payments", "Austin, TX", "2022", null, ["Designed a payment service that handles 2 million transactions a day with 99.98% uptime.", "Cut average response time from 420 ms to 130 ms by adding a cache and removing slow queries.", "Lead design reviews for a team of eight, and mentor two junior engineers.", "Reduced night-time alerts by 60% by fixing the five most common causes."]],
+      ["Software Engineer", "Hillcrest Travel", "Austin, TX", "2019", "2022", ["Built the booking API used by 40 partner sites.", "Moved 12 services to Kubernetes with no planned downtime.", "Raised test coverage from 45% to 82%, and releases went from monthly to weekly."]]
+    ],
+    education: [["B.S., Computer Science", "Lone Star Technical University", "2019"]],
+    skills: [["Languages", ["Go", "TypeScript", "Python", "SQL"]], ["Platform", ["PostgreSQL", "Redis", "Kubernetes", "AWS", "Terraform"]]],
+    projects: [["Queuewatch", "Creator, open source", "2024", ["Small tool that warns teams before a message queue fills up. Used by 30 companies."]]],
+    sections: [["Talks", [["Small services, quiet nights", "Hill Country Developer Meetup", "2025", null, []]]]] }),
+    notes: [
+      { title: "Scale is stated plainly", text: "Traffic, partners and uptime show what the systems had to handle.", phrases: ["2 million transactions a day with 99.98% uptime", "40 partner sites"] },
+      { title: "The number comes with the method", text: "Another engineer can see what was done, not only that it got faster.", phrases: ["from 420 ms to 130 ms by adding a cache and removing slow queries", "by fixing the five most common causes"] },
+      { title: "Senior means helping others", text: "Reviews and mentoring show more than code.", phrases: ["Lead design reviews for a team of eight, and mentor two junior engineers."] },
+      { title: "The project has users", text: "One project that people use is worth more than a list of unfinished ones.", phrases: ["Used by 30 companies."] }
+    ],
+    hints: {
+      summary: "Your job, your years of experience and the kind of systems you build. Then how you work with a team.",
+      jobs: [
+        ["What you designed or built, and how much traffic or how many users it has.", "Something you made faster or cheaper, and how.", "Who you review, mentor or lead.", "A problem in production you fixed for good."],
+        ["A feature or service you built, and who used it.", "Something you moved or upgraded, and how it went.", "How you improved testing or releases."]
+      ],
+      skills: ["Languages you could be interviewed in.", "Databases, cloud and other tools you have run in production."]
+    } },
+  { key: "data-analyst", role: "Data analyst", field: "tech", level: "4 years", template: "scholar", content: content("dat", {
+    name: "Mei Tanaka", headline: "Data Analyst", city: "Seattle, WA", phone: "(206) 555-0119",
+    summary: "Data analyst with four years in retail and public transport. Finds the question behind the request, checks the data first and explains results in one clear chart.",
+    jobs: [
+      ["Data Analyst", "Evergreen Grocers", "Seattle, WA", "2024", null, ["Built a stock forecast for 65 stores that cut wasted fresh food by 12%.", "Replaced 20 weekly spreadsheets with four dashboards used by 90 managers.", "Tested two loyalty offers with 40,000 shoppers, and the winner raised repeat visits by 8%."]],
+      ["Junior Data Analyst", "Sound City Transit", "Tacoma, WA", "2022", "2024", ["Cleaned and joined five years of ticket data from three systems.", "Found the 15 stops with the longest delays, and timetable changes cut waiting by 3 minutes.", "Automated a monthly report that used to take two days."]]
+    ],
+    education: [["B.S., Statistics", "Cascade University", "2022"]],
+    skills: [["Analysis", ["SQL", "Python", "A/B testing", "Forecasting", "Data cleaning"]], ["Tools", ["Tableau", "Power BI", "Excel", "dbt"]]],
+    projects: [["Bike counts in Seattle", "Personal project", "2025", ["Charted three years of public counter data to show how rain changes cycling."]]] }),
+    notes: [
+      { title: "The analysis changed something", text: "Less waste and shorter waits show that people acted on the numbers.", phrases: ["cut wasted fresh food by 12%", "timetable changes cut waiting by 3 minutes"] },
+      { title: "It says who used the work", text: "A dashboard matters when managers open it.", phrases: ["four dashboards used by 90 managers"] },
+      { title: "The messy part is included", text: "Cleaning and joining data is most of the job, and employers know it.", phrases: ["Cleaned and joined five years of ticket data from three systems."] },
+      { title: "The project uses public data", text: "It can be shown to anyone, without sharing an employer’s numbers.", phrases: ["three years of public counter data"] }
+    ],
+    hints: {
+      summary: "Your job, your years of experience and the kind of data you know. Then how you help people decide.",
+      jobs: [
+        ["What you predicted or measured, and what changed because of it.", "Reports or dashboards you built, and who uses them.", "A test you ran, how big it was, and what you learned."],
+        ["Data you cleaned or combined, and where it came from.", "Something you found, and what people did about it.", "A report you made faster, and the time it saved."]
+      ],
+      skills: ["Methods and languages you can explain step by step.", "Reporting and data tools you have used on real work."]
+    } },
+  { key: "marketing", role: "Marketing specialist", field: "creative", level: "5 years", template: "marker", content: content("mkt", {
+    name: "Sofia Almeida", headline: "Marketing Specialist", city: "Miami, FL", phone: "(305) 555-0186",
+    summary: "Marketing specialist with five years promoting hotels and food brands. Writes clear campaigns, tests them on a small budget and spends more only on what works.",
+    jobs: [
+      ["Marketing Specialist", "Palmera Hotels", "Miami, FL", "2023", null, ["Plan campaigns for six hotels with a yearly budget of $420,000.", "Raised direct bookings by 27% with a rewritten email series for past guests.", "Cut the cost of each booking from $38 to $24 by pausing ads that did not sell.", "Manage two freelance writers and a photographer."]],
+      ["Marketing Assistant", "Citrus & Sage Foods", "Orlando, FL", "2021", "2023", ["Wrote and scheduled 20 social posts a week for three brands.", "Grew the newsletter from 4,000 to 19,000 readers in 18 months.", "Organized tastings in 25 stores, and sales in those stores rose 14%."]]
+    ],
+    education: [["B.A., Marketing", "Biscayne State College", "2021"]],
+    skills: [["Marketing", ["Email campaigns", "Paid ads", "Copywriting", "SEO", "Event promotion"]], ["Tools", ["Google Analytics", "Mailchimp", "Meta Ads", "Canva"]]],
+    awards: [["Best Email Campaign", "Sunshine Marketing Awards", "2025"]] }),
+    notes: [
+      { title: "Results reach the business", text: "Bookings and sales count for more than likes.", phrases: ["Raised direct bookings by 27%", "sales in those stores rose 14%"] },
+      { title: "The budget is on the page", text: "It shows how much money this person has been trusted with.", phrases: ["a yearly budget of $420,000"] },
+      { title: "It shows what was stopped", text: "Knowing what to pause is a skill, and it saved money.", phrases: ["from $38 to $24 by pausing ads that did not sell"] },
+      { title: "The award backs up a claim", text: "It is for email, the same work the first job describes.", phrases: ["a rewritten email series for past guests", "Best Email Campaign"] }
+    ],
+    hints: {
+      summary: "Your job, your years of experience and what you have promoted. Then how you decide what works.",
+      jobs: [
+        ["What you promote, and the budget you manage.", "A campaign you ran, and what it did for sales or bookings.", "Something you stopped or changed, and the money it saved.", "Who you manage or brief."],
+        ["What you wrote or posted, how often, and for whom.", "An audience you grew, from how many to how many.", "An event or offer you organized, and the result."]
+      ],
+      skills: ["The kinds of marketing you can run on your own.", "Ad, email and reporting tools you have used at work."]
+    } },
+  { key: "graphic-designer", role: "Graphic designer", field: "creative", level: "6 years", template: "salon",
+    sectionOrder: ["summary", "experience", "projects", "skills", "education", "awards"], content: content("des", {
+    name: "Leo Castellan", headline: "Graphic Designer", city: "Portland, OR", phone: "(503) 555-0152",
+    summary: "Graphic designer with six years in packaging and brand identity. Starts from what the customer needs to read first, and delivers files printers can use without questions.",
+    jobs: [
+      ["Graphic Designer", "Fieldnote Studio", "Portland, OR", "2022", null, ["Design packaging and brand systems for 15 clients a year.", "Redesigned a tea range of 24 products, and shop orders grew by 31%.", "Created templates that cut the time for a new label from three days to one.", "Present work to clients and lead their feedback sessions."]],
+      ["Junior Designer", "Rosewater Print Co.", "Salem, OR", "2020", "2022", ["Prepared 60 print files a month with fewer than 1% sent back.", "Drew 40 icons for a hospital wayfinding system.", "Retouched product photos for two yearly catalogs."]]
+    ],
+    education: [["B.F.A., Graphic Design", "Willamette School of Art", "2020"]],
+    skills: [["Design", ["Brand identity", "Packaging", "Typography", "Print production"]], ["Software", ["Illustrator", "InDesign", "Photoshop", "Figma"]]],
+    projects: [["Type for Small Shops", "Designer", "2024", ["Free set of price tags and signs, downloaded by 2,100 shops."]]],
+    awards: [["Packaging Design, Silver", "Cascadia Design Awards", "2024"]] }),
+    notes: [
+      { title: "The design sold something", text: "Taste is hard to judge on a resume. Orders are not.", phrases: ["shop orders grew by 31%"] },
+      { title: "It covers the unglamorous part", text: "Correct print files save money, and studios look for people who care.", phrases: ["60 print files a month with fewer than 1% sent back"] },
+      { title: "Projects sit near the top", text: "For design work, what you made comes before where you studied.", phrases: ["Type for Small Shops", "downloaded by 2,100 shops"] },
+      { title: "The page itself is calm", text: "A plain layout lets the words do their job. The portfolio can show the rest.", phrases: ["Brand identity", "Typography"] }
+    ],
+    hints: {
+      summary: "Your job, your years of experience and what you design. Then how you work, in one line.",
+      jobs: [
+        ["What you design, and for how many clients or products.", "A redesign you did, and what changed afterwards.", "Something you made that saved the studio time.", "How you present work and handle feedback."],
+        ["Files or pages you prepared, how many, and how accurate they were.", "Something you drew or built, and where it was used.", "Regular work you were trusted with."]
+      ],
+      skills: ["The kinds of design you can show in a portfolio.", "Design programs you use without help."]
+    } },
+  { key: "electrician", role: "Electrician", field: "trades", level: "9 years", template: "horizon",
+    sectionOrder: ["summary", "certifications", "experience", "skills", "education", "languages"], content: content("ele", {
+    name: "Daniel Vargas", headline: "Journeyman Electrician", city: "San Antonio, TX", phone: "(210) 555-0168",
+    summary: "Journeyman electrician with nine years in homes, shops and light industry. Works safely, passes inspection the first time and leaves every site clean.",
+    jobs: [
+      ["Journeyman Electrician", "Mission Electric Services", "San Antonio, TX", "2021", null, ["Wire 30 new homes a year, and 97% pass inspection on the first visit.", "Upgraded lighting in 12 shops, which cut their power bills by about 40%.", "Lead a crew of three and train one apprentice each year.", "Worked five years without a lost-time injury."]],
+      ["Apprentice Electrician", "Alamo Building Trades", "San Antonio, TX", "2017", "2021", ["Completed 8,000 hours of supervised work.", "Installed panels, conduit and outlets in 85 apartments.", "Traced and fixed faults on two service calls a day."]]
+    ],
+    education: [["Electrical Apprenticeship", "South Texas Trades Center", "2021"]],
+    skills: [["Electrical", ["Residential wiring", "Panel upgrades", "Conduit bending", "Troubleshooting", "Blueprint reading"]], ["Safety", ["Lockout/tagout", "National Electrical Code"]]],
+    certifications: [["Journeyman Electrician License", "Texas Department of Licensing and Regulation"], ["10-Hour Construction Safety", "OSHA Outreach Training Program"]],
+    languages: [{ id: "ex-ele-lang-0", language: "Spanish", proficiency: "native" }, { id: "ex-ele-lang-1", language: "English", proficiency: "fluent" }] }),
+    notes: [
+      { title: "The license comes first", text: "Without it there is no job, so it sits right under the summary.", phrases: ["Journeyman Electrician License", "Texas Department of Licensing and Regulation"] },
+      { title: "Quality has a number", text: "Passing inspection the first time saves a contractor money.", phrases: ["97% pass inspection on the first visit"] },
+      { title: "Safety is a fact, not a promise", text: "Years without an injury can be checked.", phrases: ["five years without a lost-time injury"] },
+      { title: "Training is counted in hours", text: "That is how the trade measures it.", phrases: ["8,000 hours of supervised work"] }
+    ],
+    hints: {
+      summary: "Your trade and license level, your years of experience and the buildings you work in. Then one thing contractors can count on.",
+      jobs: [
+        ["What you install, how much of it, and how inspections go.", "An upgrade you did, and what the customer saved.", "Who you lead or train.", "Your safety record, if you can show it."],
+        ["Hours or years of supervised work.", "What you installed, and in how many homes or sites.", "Repairs or service calls you handled."]
+      ],
+      skills: ["Work you are licensed and able to do.", "Safety rules and codes you work to."]
+    } },
+  { key: "warehouse", role: "Warehouse worker", field: "trades", level: "3 years", template: "frame", content: content("war", {
+    name: "Kofi Asante", headline: "Warehouse Worker", city: "Louisville, KY", phone: "(502) 555-0141",
+    summary: "Warehouse worker with three years in picking, packing and loading. Fast without mistakes, on time for every shift and trained on forklifts.",
+    jobs: [
+      ["Warehouse Associate", "Riverport Distribution", "Louisville, KY", "2024", null, ["Pick 140 items an hour with 99.7% accuracy. The team target is 120.", "Load up to 14 trucks a shift by forklift and pallet jack.", "Suggested a new shelf order that saved each picker 20 minutes a day.", "Train new staff on scanners and safe lifting."]],
+      ["Stock Clerk", "Hometown Hardware", "Louisville, KY", "2023", "2024", ["Unloaded and shelved three deliveries a week.", "Counted 5,000 items each month and reported differences.", "Missed no shifts in 14 months."]]
+    ],
+    education: [["High School Diploma", "Fern Creek Community High School", "2023"]],
+    skills: [["Warehouse", ["Order picking", "Packing", "Forklift", "Inventory counts", "Loading"]], ["Systems", ["RF scanners", "SAP"]]],
+    certifications: [["10-Hour General Industry Safety", "OSHA Outreach Training Program"]] }),
+    notes: [
+      { title: "Speed sits next to accuracy", text: "Fast picking only helps when the orders are right.", phrases: ["140 items an hour with 99.7% accuracy"] },
+      { title: "The target gives it meaning", text: "Now anyone can see that 140 is a good number.", phrases: ["The team target is 120."] },
+      { title: "Being reliable is shown", text: "A clean attendance record says it better than the word “reliable”.", phrases: ["Missed no shifts in 14 months."] },
+      { title: "Machines are named", text: "Employers search for the equipment you can already use.", phrases: ["by forklift and pallet jack", "RF scanners"] }
+    ],
+    hints: {
+      summary: "Your job, your years of experience and the work you know. Then what a shift leader can count on you for.",
+      jobs: [
+        ["How much you pick, pack or load, and how accurately.", "Machines or vehicles you use.", "An idea of yours that saved time.", "Who you train, and on what."],
+        ["Deliveries or stock you handled, and how often.", "Counts or checks you did.", "Your attendance, if it was good."]
+      ],
+      skills: ["Warehouse tasks you can start on day one.", "Scanners and stock systems you have used."]
+    } },
+  { key: "chef", role: "Chef", field: "trades", level: "8 years", template: "portrait", content: content("che", {
+    name: "Amara Nwosu", headline: "Sous Chef", city: "New Orleans, LA", phone: "(504) 555-0195",
+    summary: "Sous chef with eight years in busy restaurants and hotels. Runs a calm kitchen, keeps food costs down and writes menus that use the whole ingredient.",
+    jobs: [
+      ["Sous Chef", "The Copper Heron", "New Orleans, LA", "2022", null, ["Run a kitchen of 11 that serves 220 dinners on a Saturday.", "Lowered food cost from 34% to 28% with weekly counts and smaller orders.", "Created nine dishes for the current menu, including the two best sellers.", "Kept a health inspection score of 98 or higher for three years."]],
+      ["Line Cook", "Magnolia Grand Hotel", "New Orleans, LA", "2018", "2022", ["Worked grill, sauté and cold stations for 150 covers a night.", "Trained eight cooks on station setup and food safety.", "Prepared banquets for up to 400 guests."]]
+    ],
+    education: [["Associate Degree, Culinary Arts", "Crescent City Culinary Institute", "2018"]],
+    skills: [["Kitchen", ["Menu planning", "Food costing", "Ordering", "Team training", "Allergen control"]], ["Cooking", ["Grill", "Sauces", "Pastry basics", "Butchery"]]],
+    certifications: [["ServSafe Food Protection Manager", "National Restaurant Association"]],
+    awards: [["Best New Menu", "Gulf Table Awards", "2024"]] }),
+    notes: [
+      { title: "You can picture the kitchen", text: "Team size and dinners a night tell a head chef how busy it was.", phrases: ["a kitchen of 11 that serves 220 dinners on a Saturday", "150 covers a night"] },
+      { title: "Food cost is the key number", text: "Owners look for it, and here it goes down.", phrases: ["from 34% to 28% with weekly counts and smaller orders"] },
+      { title: "Clean kitchens get checked", text: "An inspection score is proof from someone outside.", phrases: ["a health inspection score of 98 or higher for three years"] },
+      { title: "The dishes earned their place", text: "It says that guests chose them, not only that they were created.", phrases: ["including the two best sellers"] }
+    ],
+    hints: {
+      summary: "Your position, your years of experience and the kitchens you know. Then how you run your section or team.",
+      jobs: [
+        ["How many people you lead, and how many meals you serve.", "Food cost or waste you lowered, and how.", "Dishes or menus you created, and how they sold.", "Inspection results, if they were good."],
+        ["Stations you worked, and how many covers a night.", "Who you trained, and on what.", "Events or banquets you cooked for, and their size."]
+      ],
+      skills: ["Kitchen work you can manage without help.", "Stations and cooking you know well."]
+    } },
+  { key: "school-leaver", role: "School leaver", field: "first-job", level: "No regular job yet", template: "clarity",
+    sectionOrder: ["summary", "education", "custom:example-section-0", "experience", "skills", "awards", "languages", "custom:example-section-1"], content: content("sch", {
+    name: "Ruby Nguyen", headline: "Looking for a First Job in Retail", city: "Sacramento, CA", phone: "(916) 555-0122",
+    summary: "High school graduate who has helped at a library, looked after neighbors’ children and led a school team. Looking for a first job in a shop, with weekends free.",
+    jobs: [
+      ["Babysitter", "Two local families", "Sacramento, CA", "2024", null, ["Look after three children aged four to nine, two evenings a week.", "Plan simple meals and homework time."]]
+    ],
+    education: [["High School Diploma, 3.4 GPA", "Riverbend High School", "2026"]],
+    skills: [["People", ["Helping customers", "Listening", "Working in a team"]], ["Practical", ["Handling cash", "Google Docs", "Canva"]]],
+    awards: [["Student Service Award", "Riverbend High School", "2026"]],
+    languages: [{ id: "ex-sch-lang-0", language: "English", proficiency: "native" }, { id: "ex-sch-lang-1", language: "Vietnamese", proficiency: "conversational" }],
+    sections: [
+      ["Volunteering", [["Library Helper", "Oak Park Community Library", "2024", "2026", ["Helped about 30 visitors every Saturday to find books and use the computers.", "Sorted and shelved 200 returned books a week."]], ["Cake Sale Lead", "Riverbend High School", "2025", null, ["Raised $640 for new sports equipment with a team of six."]]]],
+      ["Interests", [["Volleyball", "Captain of the school team, 2025 to 2026", null, null, []]]]
+    ] }),
+    notes: [
+      { title: "Volunteering does the work of a job", text: "It has a place, dates and numbers, so it reads like experience.", phrases: ["Library Helper", "Helped about 30 visitors every Saturday", "Raised $640"] },
+      { title: "Small jobs still count", text: "Families who trust you with their children are a good sign for an employer.", phrases: ["Look after three children aged four to nine, two evenings a week."] },
+      { title: "It says when you can work", text: "Shops need weekends covered, so this answers their first question.", phrases: ["with weekends free"] },
+      { title: "One interest, with a reason", text: "Being captain shows responsibility. A long list of hobbies would not.", phrases: ["Captain of the school team"] }
+    ],
+    hints: {
+      summary: "What you finished, what you have helped with so far, and the job you want. Say when you can work.",
+      titles: ["Small job, such as babysitting or garden work"],
+      jobs: [["Who you helped, with what, and how often.", "Something you were trusted to do on your own."]],
+      skills: ["What you are good at with people. Think of a time you did it.", "Things you can already use or do."]
     } }
 ];
 
@@ -256,7 +522,9 @@ export const exampleFields: Array<{ key: ExampleField; label: string }> = [
   { key: "office", label: "Office and finance" },
   { key: "sales", label: "Sales and service" },
   { key: "tech", label: "Tech" },
+  { key: "creative", label: "Marketing and design" },
   { key: "care", label: "Health and education" },
+  { key: "trades", label: "Trades and kitchens" },
   { key: "first-job", label: "First job" }
 ];
 
@@ -269,9 +537,9 @@ export function experienceLabel({ level }: ExampleResume) {
   return /^\d+ years?$/.test(level) ? `${level} of experience` : level;
 }
 
-export function exampleLayout({ template, sectionOrder }: ExampleResume): BuilderLayout {
+export function exampleLayout({ template, sectionOrder, content }: ExampleResume): BuilderLayout {
   const layout = layoutForTemplate(DEFAULT_BUILDER_LAYOUT, getTemplateDef(template));
-  return sectionOrder ? { ...layout, sectionOrder } : layout;
+  return { ...layout, sectionOrder: sectionOrder ?? [...layout.sectionOrder, ...content.customSections.map(({ id }) => `custom:${id}`)] };
 }
 
 const jobId = (index: number) => `example-job-${index}`;
@@ -279,7 +547,7 @@ const skillsId = (index: number) => `example-skills-${index}`;
 
 /**
  * A new resume with the example's structure. Everything is built from blank entries, and only the template, section
- * order and skill headings are taken from the example, so none of its story can end up in someone's resume.
+ * order, section titles and skill headings are taken from the example, so none of its story can end up in someone's resume.
  */
 export function resumeFromExample(example: ExampleResume): { name: string; content: Partial<BuilderContent>; layout: Partial<BuilderLayout> } {
   const { content, hints } = example;
@@ -291,7 +559,10 @@ export function resumeFromExample(example: ExampleResume): { name: string; conte
       education: [{ id: "example-education" }],
       skills: content.skills.map((group, index) => ({ id: skillsId(index), category: group.category, items: [] })),
       certifications: content.certifications.length ? [{ id: "example-certification", name: "", issuer: "" }] : [],
-      languages: content.languages.length ? [{ id: "example-language", language: "", proficiency: "basic" }] : []
+      languages: content.languages.length ? [{ id: "example-language", language: "", proficiency: "basic" }] : [],
+      projects: content.projects.length ? [{ id: "example-project", name: "", technologies: [], bullets: [] }] : [],
+      awards: content.awards.length ? [{ id: "example-award", title: "" }] : [],
+      customSections: content.customSections.map(({ id, title }) => ({ id, title, entries: [{ id: `${id}-entry`, title: "", bullets: [] }] }))
     },
     layout: { templateKey, typographyKey, sectionOrder, atsSafe: getTemplateDef(example.template).atsSafe, exampleKey: example.key }
   };
@@ -320,6 +591,11 @@ export function startingPageContent({ content: example, hints }: ExampleResume):
     skills: example.skills.map((group, index) => ({ id: `hint-skills-${index}`, category: group.category, items: [hints.skills[index] ?? ""] })),
     certifications: example.certifications.length ? [{ id: "hint-certification", name: "Certificate name", issuer: "Who issued it" }] : [],
     languages: example.languages.length ? [{ id: "hint-language", language: "Language", proficiency: "basic" }] : [],
-    projects: [], awards: [], customSections: []
+    projects: example.projects.length ? [{ id: "hint-project", name: "Project name", role: "Your part in it", endDate: "Year", technologies: [], bullets: ["What you made, who it was for, and what happened."] }] : [],
+    awards: example.awards.length ? [{ id: "hint-award", title: "Award name", issuer: "Who gave it", date: "Year" }] : [],
+    customSections: example.customSections.map(({ id, title }) => {
+      const preset = findSectionPreset(title);
+      return { id, title, entries: [{ id: `${id}-hint`, title: preset?.entryTitle ?? "Title", subtitle: preset?.entrySubtitle, bullets: [] }] };
+    })
   };
 }

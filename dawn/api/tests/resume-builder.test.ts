@@ -70,11 +70,10 @@ describe("resume builder content contract", () => {
     expect(oldContent.customSections[0]?.entries[0]).toMatchObject({ title: "Published a research article", bullets: [] });
   });
 
-  it("enforces custom section title length, entry uniqueness, and the three-section limit", () => {
-    expect(() => normalizeResumeContent({
-      ...blankResumeContent,
-      customSections: Array.from({ length: 4 }, (_, index) => ({ id: `custom-${index}`, title: "Publications", entries: [] }))
-    })).toThrow();
+  it("enforces custom section title length, entry uniqueness, and the six-section limit", () => {
+    const withSections = (length: number) => ({ ...blankResumeContent, customSections: Array.from({ length }, (_, index) => ({ id: `custom-${index}`, title: "Publications", entries: [] })) });
+    expect(normalizeResumeContent(withSections(6)).customSections).toHaveLength(6);
+    expect(() => normalizeResumeContent(withSections(7))).toThrow();
     expect(() => normalizeResumeContent({
       ...blankResumeContent,
       customSections: [{ id: "custom-one", title: "x".repeat(41), entries: [] }]
