@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { SettingsPage } from "@/pages/settings";
 import { api } from "@/lib/api";
@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.mocked(api.changePassword).mockReset();
   vi.mocked(api.deleteAccount).mockReset();
   auth.updateUser.mockReset();
+  auth.logout.mockReset().mockResolvedValue(undefined);
 });
 
 describe("Settings", () => {
@@ -66,6 +67,14 @@ describe("Settings", () => {
     await user.click(screen.getByRole("button", { name: "Change name" }));
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Mya");
     expect(api.updateAccount).not.toHaveBeenCalled();
+  });
+
+  it("asks before signing out", async () => {
+    const { user } = renderWithProviders(<SettingsPage />);
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(auth.logout).not.toHaveBeenCalled();
+    await user.click(within(screen.getByRole("dialog", { name: "Sign out of dawn?" })).getByRole("button", { name: "Sign out" }));
+    expect(auth.logout).toHaveBeenCalledOnce();
   });
 
   it("only allows deleting the account after the password and an exact DELETE", async () => {

@@ -102,10 +102,19 @@ describe("App header", () => {
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
-  it("signs out", async () => {
+  it("asks before signing out", async () => {
     const { user } = renderWithProviders(app, { route: "/app" });
-    await user.click(screen.getByRole("button", { name: "Account menu for Mya Thandar" }));
+    const button = screen.getByRole("button", { name: "Account menu for Mya Thandar" });
+    await user.click(button);
     await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Sign out of dawn?" })).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(auth.logout).not.toHaveBeenCalled();
+
+    await user.click(button);
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sign out" }));
     expect(await screen.findByText("Signed out")).toBeInTheDocument();
     expect(auth.logout).toHaveBeenCalledOnce();
   });

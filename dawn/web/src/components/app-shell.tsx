@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { Check, ChevronDown, ChevronRight, FileText, LogOut, Palette, UserRound } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { themeOptions, useTheme } from "@/lib/theme";
 import { buttonVariants } from "@/components/ui/button";
 import { DawnLogo } from "@/components/dawn-logo";
+import { SignOutDialog } from "@/components/sign-out-dialog";
 import { cn } from "@/lib/utils";
 
 const within = (pathname: string, base: string) => pathname === base || pathname.startsWith(`${base}/`);
@@ -21,13 +21,14 @@ const ACTIVE_TAB = "border-b-brand font-semibold text-foreground";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The first letter of the person's name, opening their account links, the theme and Sign out. */
-function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
+function AccountMenu() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const name = user?.name || "Account";
   const { preference, setPreference } = useTheme();
   const [open, setOpen] = useState(false);
   const [showThemes, setShowThemes] = useState(false);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -55,6 +56,13 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
       document.removeEventListener("focusin", closeOutside);
     };
   }, [open]);
+
+  function askToSignOut() {
+    // The menu closes behind the dialog, so cancelling should return focus to the button that opens it.
+    buttonRef.current?.focus();
+    setOpen(false);
+    setConfirmingSignOut(true);
+  }
 
   const item = cn("flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left transition-colors hover:bg-accent hover:text-accent-foreground", FOCUS);
 
@@ -87,37 +95,43 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
             <Link to="/app/examples" aria-current={pathname === "/app/examples" ? "page" : undefined} onClick={() => setOpen(false)} className={item}>
               <FileText className={icon} aria-hidden="true" /> Resume examples
             </Link>
-            <button type="button" aria-expanded={showThemes} aria-controls="account-themes" onClick={() => setShowThemes((shown) => !shown)} className={item}>
-              <Palette className={icon} aria-hidden="true" /> Theme
-              <ChevronRight className={cn("ml-auto h-4 w-4 text-muted-foreground transition-transform", showThemes && "rotate-90")} aria-hidden="true" />
-            </button>
-            {showThemes && (
-              <div id="account-themes" role="group" aria-label="Theme">
-                {themeOptions.map(({ value, label, icon: Icon }) => (
-                  <button key={value} type="button" aria-pressed={preference === value} onClick={() => setPreference(value)} className={cn(item, "pl-11", preference === value && "font-semibold")}>
-                    <Icon className={icon} aria-hidden="true" /> {label}
-                    {preference === value && <Check className="ml-auto h-4 w-4 text-brand" aria-hidden="true" />}
-                  </button>
-                ))}
-              </div>
-            )}
+            {/* The choices open beside the menu: to its right when the window has room there, otherwise to its left. Phones have room for neither, so they open below. */}
+            <div className="relative">
+              <button type="button" aria-expanded={showThemes} aria-controls="account-themes" onClick={() => setShowThemes((shown) => !shown)} className={cn(item, showThemes && "sm:bg-accent sm:text-accent-foreground")}>
+                <Palette className={icon} aria-hidden="true" /> Theme
+                <ChevronRight className={cn("ml-auto h-4 w-4 text-muted-foreground transition-transform sm:rotate-180 min-[1600px]:rotate-0", showThemes && "max-sm:rotate-90")} aria-hidden="true" />
+              </button>
+              {showThemes && (
+                <div
+                  id="account-themes"
+                  role="group"
+                  aria-label="Theme"
+                  className="sm:absolute sm:right-full sm:top-[-9px] sm:mr-[9px] sm:w-44 sm:rounded-control sm:border sm:bg-card sm:p-2 sm:shadow-lg sm:shadow-slate-900/10 min-[1600px]:left-full min-[1600px]:right-auto min-[1600px]:ml-[9px] min-[1600px]:mr-0"
+                >
+                  {themeOptions.map(({ value, label, icon: Icon }) => (
+                    <button key={value} type="button" aria-pressed={preference === value} onClick={() => setPreference(value)} className={cn(item, "max-sm:pl-11", preference === value && "font-semibold")}>
+                      <Icon className={icon} aria-hidden="true" /> {label}
+                      {preference === value && <Check className="ml-auto h-4 w-4 text-brand" aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
           <div className="border-t px-2 pt-2">
-            <button type="button" onClick={onSignOut} className={item}>
+            <button type="button" onClick={askToSignOut} className={item}>
               <LogOut className={icon} aria-hidden="true" /> Sign out
             </button>
           </div>
         </div>
       )}
+      <SignOutDialog open={confirmingSignOut} onCancel={() => setConfirmingSignOut(false)} />
     </div>
   );
 }
 
 export function AppShell() {
-  const { logout } = useAuth();
-  const queryClient = useQueryClient();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const mainRef = useRef<HTMLElement>(null);
   const previousPath = useRef(pathname);
   // The builder's steps have a top bar of their own.
@@ -130,12 +144,6 @@ export function AppShell() {
     previousPath.current = pathname;
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);
-
-  async function handleLogout() {
-    queryClient.clear();
-    await logout();
-    navigate("/login");
-  }
 
   return (
     <div className="app-shell min-h-screen bg-background">
@@ -175,7 +183,7 @@ export function AppShell() {
               <Link to="/app/resumes/new" className={cn(buttonVariants({ variant: "outline" }), "whitespace-nowrap text-base")}>
                 New resume
               </Link>
-              <AccountMenu onSignOut={handleLogout} />
+              <AccountMenu />
             </div>
           </div>
         </header>
