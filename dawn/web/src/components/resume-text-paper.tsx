@@ -25,7 +25,7 @@ export const ResumeTextPaper = forwardRef<HTMLDivElement, ResumeTextPaperProps>(
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="min-w-0 break-words bg-white p-6 font-[Inter,Arial,sans-serif] text-sm leading-[1.6] text-slate-800 shadow-xl shadow-slate-900/15 [color-scheme:light] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-10 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto"
+      className="min-w-0 break-words bg-white p-6 font-[Inter,Arial,sans-serif] text-sm leading-[1.6] text-slate-800 [color-scheme:light] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-10 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto"
     >
       {lines.map((parts, index) => {
         const plain = parts.map((part) => part.text).join("").trim();

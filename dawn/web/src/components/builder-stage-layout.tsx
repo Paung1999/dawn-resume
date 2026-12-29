@@ -152,7 +152,7 @@ export function AddEntryButton({ id, children, onClick }: { id: string; children
 }
 
 /** The lines under a job or project. */
-export function BulletEditor({ entryId, bullets, onChange, language, placeholder, children }: { entryId: string; bullets: string[]; onChange: (bullets: string[]) => void; language?: string; placeholder: string; children?: ReactNode }) {
+export function BulletEditor({ entryId, bullets, onChange, language, placeholder, hints, children }: { entryId: string; bullets: string[]; onChange: (bullets: string[]) => void; language?: string; placeholder: string; /** What to write on each line, for a resume started from an example. */ hints?: string[]; children?: ReactNode }) {
   const add = () => {
     onChange([...bullets, ""]);
     focusAfterRender(() => document.getElementById(`${entryId}-bullet-${bullets.length}`));
@@ -168,7 +168,7 @@ export function BulletEditor({ entryId, bullets, onChange, language, placeholder
         {bullets.map((bullet, index) => (
           <li key={index}>
             <div className="flex items-start">
-              <Textarea id={`${entryId}-bullet-${index}`} aria-label={`Line ${index + 1}`} rows={2} className="min-h-[4.25rem] min-w-0 py-2 leading-normal [field-sizing:content]" value={bullet} onChange={(event) => onChange(bullets.map((item, position) => position === index ? event.target.value : item))} placeholder={placeholder} spellCheck lang={language} />
+              <Textarea id={`${entryId}-bullet-${index}`} aria-label={`Line ${index + 1}`} rows={2} className="min-h-[4.25rem] min-w-0 py-2 leading-normal [field-sizing:content]" value={bullet} onChange={(event) => onChange(bullets.map((item, position) => position === index ? event.target.value : item))} placeholder={hints?.[index] ?? placeholder} spellCheck lang={language} />
               {bullets.length > 1 && <Button type="button" size="icon" variant="ghost" className={cn("ml-1 h-11 w-9 shrink-0 text-muted-foreground sm:w-11", index === 0 && "invisible")} aria-label={`Move line ${index + 1} up`} onClick={() => { onChange(moveItem(bullets, index, -1)); focusAfterRender(() => document.getElementById(`${entryId}-bullet-${index - 1}`)); }}><ArrowUp className="h-5 w-5" /></Button>}
               <Button type="button" size="icon" variant="ghost" className="h-11 w-9 shrink-0 text-muted-foreground sm:w-11" aria-label={`Remove line ${index + 1}`} onClick={() => remove(index)}><X className="h-5 w-5" /></Button>
             </div>

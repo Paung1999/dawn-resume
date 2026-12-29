@@ -111,6 +111,9 @@ export function buildBuilderPreviewSections(content: BuilderContent, order: stri
   return [...ordered, ...remaining];
 }
 
+/** Turn off for invented resumes, whose contact details lead nowhere. */
+export const ResumeLinksContext = createContext(true);
+
 const ResumeHighlightContext = createContext<string | undefined>(undefined);
 
 export function ResumeHighlightProvider({ section, children }: { section?: string; children: ReactNode }) {
@@ -255,7 +258,7 @@ export function ResumePage({
     <>
       <style>{`@media print { @page { size: A4; margin: ${pageMargin.top}mm ${pageMargin.right}mm ${pageMargin.bottom}mm ${pageMargin.left}mm; } }`}</style>
       <article
-        className={cn("builder-paper border border-slate-300 bg-white text-slate-900 shadow-xl shadow-slate-900/10", headerStyle === "banner" && "rounded-md", headingStyle === "accentBar" && "rounded-sm")}
+        className={cn("builder-paper border border-transparent bg-white text-slate-900", headerStyle === "banner" && "rounded-md", headingStyle === "accentBar" && "rounded-sm")}
         data-template={templateKey}
         data-header={headerStyle}
         data-heading-style={headingStyle}
@@ -334,7 +337,7 @@ export function Section({
       id={`builder-preview-section-${sectionKey}`}
       style={{
         marginTop: "var(--gap-section)",
-        ...(gutter ? { display: "grid", gridTemplateColumns: "var(--gutter-width, 30mm) minmax(0, 1fr)", columnGap: "6mm", alignItems: "start" } : {}),
+        ...(gutter ? { display: "grid", gridTemplateColumns: "max(30mm, 9em) minmax(0, 1fr)", columnGap: "6mm", alignItems: "start" } : {}),
         ...style
       }}
     >

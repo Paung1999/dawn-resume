@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileText, LogOut, Palette, UserRound } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { themeOptions, useTheme } from "@/lib/theme";
 import { buttonVariants } from "@/components/ui/button";
 import { DawnLogo } from "@/components/dawn-logo";
 import { cn } from "@/lib/utils";
@@ -19,19 +20,24 @@ const TAB = "flex h-11 items-center border-y-[3px] border-transparent";
 const ACTIVE_TAB = "border-b-brand font-semibold text-foreground";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-/** The signed-in person's name, opening Settings and Sign out. */
+/** The first letter of the person's name, opening their account links, the theme and Sign out. */
 function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const name = user?.name || "Account";
+  const { preference, setPreference } = useTheme();
   const [open, setOpen] = useState(false);
+  const [showThemes, setShowThemes] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => setOpen(false), [pathname]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setShowThemes(false);
+      return;
+    }
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpen(false);
@@ -50,7 +56,9 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
     };
   }, [open]);
 
-  const item = cn("flex min-h-11 w-full items-center rounded-control px-3 text-left transition-colors hover:bg-accent hover:text-accent-foreground", FOCUS);
+  const item = cn("flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left transition-colors hover:bg-accent hover:text-accent-foreground", FOCUS);
+
+  const icon = "h-5 w-5 shrink-0 text-muted-foreground";
 
   return (
     <div ref={rootRef} className="relative">
@@ -62,20 +70,43 @@ function AccountMenu({ onSignOut }: { onSignOut: () => void }) {
         onClick={() => setOpen((shown) => !shown)}
         className={cn("flex h-11 items-center gap-1.5 rounded-control px-2 transition-colors hover:bg-accent hover:text-accent-foreground", FOCUS)}
       >
-        {/* Phones and tablets have no room for the name, so they show its first letter. */}
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground lg:hidden" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
-        <span className="sr-only lg:not-sr-only lg:max-w-[11rem] lg:truncate">{name}</span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand font-semibold text-brand-foreground" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+        <span className="sr-only">Account menu for {name}</span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden="true" />
       </button>
       {open && (
-        <div id="account-menu" className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-control border bg-card p-2">
-          <p className="truncate border-b px-3 pb-2.5 pt-1.5 text-sm text-muted-foreground">{user?.email}</p>
-          <Link to="/app/settings" aria-current={pathname === "/app/settings" ? "page" : undefined} onClick={() => setOpen(false)} className={cn(item, "mt-2")}>
-            Settings
-          </Link>
-          <button type="button" onClick={onSignOut} className={item}>
-            Sign out
-          </button>
+        <div id="account-menu" className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-2.5rem)] rounded-control border bg-card py-2 shadow-lg shadow-slate-900/10">
+          <div className="border-b px-5 pb-3 pt-1.5">
+            <p className="truncate font-semibold">{name}</p>
+            <p className="truncate text-sm text-muted-foreground">{user?.email}</p>
+          </div>
+          <div className="p-2">
+            <Link to="/app/settings" aria-current={pathname === "/app/settings" ? "page" : undefined} onClick={() => setOpen(false)} className={item}>
+              <UserRound className={icon} aria-hidden="true" /> Settings
+            </Link>
+            <Link to="/app/examples" aria-current={pathname === "/app/examples" ? "page" : undefined} onClick={() => setOpen(false)} className={item}>
+              <FileText className={icon} aria-hidden="true" /> Resume examples
+            </Link>
+            <button type="button" aria-expanded={showThemes} aria-controls="account-themes" onClick={() => setShowThemes((shown) => !shown)} className={item}>
+              <Palette className={icon} aria-hidden="true" /> Theme
+              <ChevronRight className={cn("ml-auto h-4 w-4 text-muted-foreground transition-transform", showThemes && "rotate-90")} aria-hidden="true" />
+            </button>
+            {showThemes && (
+              <div id="account-themes" role="group" aria-label="Theme">
+                {themeOptions.map(({ value, label, icon: Icon }) => (
+                  <button key={value} type="button" aria-pressed={preference === value} onClick={() => setPreference(value)} className={cn(item, "pl-11", preference === value && "font-semibold")}>
+                    <Icon className={icon} aria-hidden="true" /> {label}
+                    {preference === value && <Check className="ml-auto h-4 w-4 text-brand" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="border-t px-2 pt-2">
+            <button type="button" onClick={onSignOut} className={item}>
+              <LogOut className={icon} aria-hidden="true" /> Sign out
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -108,7 +139,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell min-h-screen bg-background">
-      <a href="#main-content" className="sr-only z-50 rounded-lg bg-primary text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-4 focus:py-2 focus:outline-none focus:ring-2 focus:ring-ring">
+      <a href="#main-content" className="sr-only z-50 rounded-control bg-primary text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-4 focus:py-2 focus:outline-none focus:ring-2 focus:ring-ring">
         Skip to main content
       </a>
 

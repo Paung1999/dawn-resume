@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, ArrowRight, FileText, Info, Loader2, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, FileText, Info, Loader2, Sparkles } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SELECT } from "@/components/builder-stage-layout";
+import { BackLink, PAGE_TITLE } from "@/components/page-layout";
 
 function joinParts(parts: Array<string | undefined | false>, separator = " · ") {
   return parts.filter(Boolean).join(separator);
@@ -24,7 +26,7 @@ function dateRange(start?: string, end?: string, current?: boolean) {
 }
 
 function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
-  return <input type="checkbox" checked={checked} onChange={onChange} aria-label={label} className="mt-1 h-4 w-4 shrink-0 accent-[hsl(var(--brand))]" />;
+  return <input type="checkbox" checked={checked} onChange={onChange} aria-label={label} className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--brand))]" />;
 }
 
 function SectionCard({ title, description, included, onToggle, children }: {
@@ -40,7 +42,7 @@ function SectionCard({ title, description, included, onToggle, children }: {
         <div className="flex items-start gap-3">
           {onToggle && <Checkbox checked={included} onChange={onToggle} label={`Include ${title}`} />}
           <div className="min-w-0">
-            <CardTitle className="text-base">{title}</CardTitle>
+            <CardTitle>{title}</CardTitle>
             {description && <CardDescription className="mt-1">{description}</CardDescription>}
           </div>
         </div>
@@ -52,7 +54,7 @@ function SectionCard({ title, description, included, onToggle, children }: {
 
 function EntryRow({ checked, onToggle, label, children }: { checked: boolean; onToggle: () => void; label: string; children: ReactNode }) {
   return (
-    <div className={cn("flex items-start gap-3 rounded-xl border bg-surface-muted p-3 text-sm", !checked && "opacity-60")}>
+    <div className={cn("flex items-start gap-3 border-t pt-3 first:border-t-0 first:pt-0", !checked && "opacity-60")}>
       <Checkbox checked={checked} onChange={onToggle} label={label} />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
@@ -106,9 +108,9 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
     <div className="space-y-6">
       <div className="flex flex-col gap-3">
         <SourceBadge data={data} />
-        {data.notice && <p className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-soft p-3 text-sm text-warning"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{data.notice}</p>}
+        {data.notice && <p className="flex items-start gap-2 border-l-[3px] border-warning bg-warning-soft p-3 text-warning"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{data.notice}</p>}
         {data.warnings.length > 0 && (
-          <ul className="space-y-1.5 rounded-xl border border-warning-border bg-warning-soft p-3 text-sm text-warning" aria-label="Things to check">
+          <ul className="space-y-1.5 border-l-[3px] border-warning bg-warning-soft p-3 text-warning" aria-label="Things to check">
             {data.warnings.map((warning) => <li key={warning} className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{warning}</li>)}
           </ul>
         )}
@@ -117,19 +119,19 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
       <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
         {/* On phones the sections to check come first; the original file follows. */}
         <Card className="order-2 h-fit lg:order-1 lg:sticky lg:top-24">
-          <CardHeader><CardTitle className="text-base">Your file</CardTitle><CardDescription>The text dawn read from {data.sourceResume.name}. This file is not changed.</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Your file</CardTitle><CardDescription>The text dawn read from {data.sourceResume.name}. This file is not changed.</CardDescription></CardHeader>
           <CardContent>
-            <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap rounded-xl bg-surface-muted p-4 font-sans text-xs leading-6 text-muted-foreground">{sourceText?.replace(/\n{2,}/g, "\n") ?? "Loading your file..."}</pre>
+            <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap bg-secondary p-4 [font-family:inherit] text-sm leading-6 text-muted-foreground">{sourceText?.replace(/\n{2,}/g, "\n") ?? "Loading your file..."}</pre>
           </CardContent>
         </Card>
 
         <div className="order-1 min-w-0 space-y-4 lg:order-2">
           {!foundSomething && (
-            <Card><CardContent className="flex items-start gap-3 p-5 text-sm"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" /><p>dawn could not read many sections from this file. You can still create the resume and fill it in step by step, copying from your file on the left.</p></CardContent></Card>
+            <Card><CardContent className="flex items-start gap-3 p-5"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" /><p>dawn could not read many sections from this file. You can still create the resume and fill it in step by step, copying from your file on the left.</p></CardContent></Card>
           )}
 
           <SectionCard title="Heading" description="Your name and contact details. You can change these in the Heading step." included>
-            <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+            <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
               {([["Name", contact.name], ["Headline", contact.headline], ["Email", contact.email], ["Phone", contact.phone], ["Location", contact.location]] as const).map(([label, value]) => (
                 <div key={label} className="contents"><dt className="text-muted-foreground">{label}</dt><dd className={cn("min-w-0 break-words", !value && "text-muted-foreground")}>{value || "Not found"}</dd></div>
               ))}
@@ -139,7 +141,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
 
           {draft.summary && (
             <SectionCard title="Summary" included={isIncluded("summary")} onToggle={() => toggle("summary")}>
-              <p className="text-sm leading-6">{draft.summary}</p>
+              <p className="leading-6">{draft.summary}</p>
             </SectionCard>
           )}
 
@@ -147,12 +149,12 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
             <SectionCard title={`Experience (${draft.experience.length})`} included={isIncluded("experience")} onToggle={() => toggle("experience")}>
               {draft.experience.map((entry) => (
                 <EntryRow key={entry.id} checked={isIncluded(`experience:${entry.id}`)} onToggle={() => toggle(`experience:${entry.id}`)} label={`Include ${entry.title || entry.employer || "this job"}`}>
-                  <p className="font-medium">{joinParts([entry.title || "Untitled role", entry.employer], " at ")}</p>
-                  <p className="text-xs text-muted-foreground">{joinParts([dateRange(entry.startDate, entry.endDate, entry.current) || "No dates found", entry.location])}</p>
+                  <p className="font-semibold">{joinParts([entry.title || "Untitled role", entry.employer], " at ")}</p>
+                  <p className="text-sm text-muted-foreground">{joinParts([dateRange(entry.startDate, entry.endDate, entry.current) || "No dates found", entry.location])}</p>
                   {entry.bullets && entry.bullets.length > 0 && (
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-xs font-medium text-subtle">{entry.bullets.length} bullet{entry.bullets.length === 1 ? "" : "s"}</summary>
-                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-muted-foreground">{entry.bullets.map((bullet, index) => <li key={index}>{bullet}</li>)}</ul>
+                      <summary className="cursor-pointer text-sm font-semibold text-subtle">{entry.bullets.length} bullet{entry.bullets.length === 1 ? "" : "s"}</summary>
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-5 text-muted-foreground">{entry.bullets.map((bullet, index) => <li key={index}>{bullet}</li>)}</ul>
                     </details>
                   )}
                 </EntryRow>
@@ -164,9 +166,9 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
             <SectionCard title={`Education (${draft.education.length})`} included={isIncluded("education")} onToggle={() => toggle("education")}>
               {draft.education.map((entry) => (
                 <EntryRow key={entry.id} checked={isIncluded(`education:${entry.id}`)} onToggle={() => toggle(`education:${entry.id}`)} label={`Include ${entry.degree || entry.institution || "this entry"}`}>
-                  <p className="font-medium">{joinParts([entry.degree, entry.fieldOfStudy], " in ") || entry.institution}</p>
-                  <p className="text-xs text-muted-foreground">{joinParts([entry.degree || entry.fieldOfStudy ? entry.institution : undefined, dateRange(entry.startDate, entry.endDate, entry.inProgress), entry.location])}</p>
-                  {entry.details && <p className="mt-1 text-xs text-muted-foreground">{entry.details}</p>}
+                  <p className="font-semibold">{joinParts([entry.degree, entry.fieldOfStudy], " in ") || entry.institution}</p>
+                  <p className="text-sm text-muted-foreground">{joinParts([entry.degree || entry.fieldOfStudy ? entry.institution : undefined, dateRange(entry.startDate, entry.endDate, entry.inProgress), entry.location])}</p>
+                  {entry.details && <p className="mt-1 text-sm text-muted-foreground">{entry.details}</p>}
                 </EntryRow>
               ))}
             </SectionCard>
@@ -176,7 +178,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
             <SectionCard title="Skills" included={isIncluded("skills")} onToggle={() => toggle("skills")}>
               {draft.skills.map((group) => (
                 <EntryRow key={group.id} checked={isIncluded(`skills:${group.id}`)} onToggle={() => toggle(`skills:${group.id}`)} label={`Include ${group.category}`}>
-                  <p className="mb-2 font-medium">{group.category}</p>
+                  <p className="mb-2 font-semibold">{group.category}</p>
                   <ul className="flex flex-wrap gap-1.5">{group.items.map((item) => <li key={item}><Badge className="border-border bg-card text-foreground">{item}</Badge></li>)}</ul>
                 </EntryRow>
               ))}
@@ -187,8 +189,8 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
             <SectionCard title={`Projects (${draft.projects.length})`} included={isIncluded("projects")} onToggle={() => toggle("projects")}>
               {draft.projects.map((entry) => (
                 <EntryRow key={entry.id} checked={isIncluded(`projects:${entry.id}`)} onToggle={() => toggle(`projects:${entry.id}`)} label={`Include ${entry.name}`}>
-                  <p className="font-medium">{joinParts([entry.name, entry.role])}</p>
-                  {entry.bullets.length > 0 && <p className="text-xs text-muted-foreground">{entry.bullets.length} bullet{entry.bullets.length === 1 ? "" : "s"}</p>}
+                  <p className="font-semibold">{joinParts([entry.name, entry.role])}</p>
+                  {entry.bullets.length > 0 && <p className="text-sm text-muted-foreground">{entry.bullets.length} bullet{entry.bullets.length === 1 ? "" : "s"}</p>}
                 </EntryRow>
               ))}
             </SectionCard>
@@ -198,8 +200,8 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
             <SectionCard title="Certifications" included={isIncluded("certifications")} onToggle={() => toggle("certifications")}>
               {draft.certifications.map((entry) => (
                 <EntryRow key={entry.id} checked={isIncluded(`certifications:${entry.id}`)} onToggle={() => toggle(`certifications:${entry.id}`)} label={`Include ${entry.name}`}>
-                  <p className="font-medium">{entry.name}</p>
-                  <p className="text-xs text-muted-foreground">{joinParts([entry.issuer, entry.issueDate])}</p>
+                  <p className="font-semibold">{entry.name}</p>
+                  <p className="text-sm text-muted-foreground">{joinParts([entry.issuer, entry.issueDate])}</p>
                 </EntryRow>
               ))}
             </SectionCard>
@@ -209,8 +211,8 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
             <SectionCard title="Awards" included={isIncluded("awards")} onToggle={() => toggle("awards")}>
               {draft.awards.map((entry) => (
                 <EntryRow key={entry.id} checked={isIncluded(`awards:${entry.id}`)} onToggle={() => toggle(`awards:${entry.id}`)} label={`Include ${entry.title}`}>
-                  <p className="font-medium">{entry.title}</p>
-                  <p className="text-xs text-muted-foreground">{joinParts([entry.issuer, entry.date])}</p>
+                  <p className="font-semibold">{entry.title}</p>
+                  <p className="text-sm text-muted-foreground">{joinParts([entry.issuer, entry.date])}</p>
                 </EntryRow>
               ))}
             </SectionCard>
@@ -220,7 +222,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
             <SectionCard title="Languages" included={isIncluded("languages")} onToggle={() => toggle("languages")}>
               {draft.languages.map((entry) => (
                 <EntryRow key={entry.id} checked={isIncluded(`languages:${entry.id}`)} onToggle={() => toggle(`languages:${entry.id}`)} label={`Include ${entry.language}`}>
-                  <p><span className="font-medium">{entry.language}</span> <span className="text-xs capitalize text-muted-foreground">· {entry.proficiency}</span></p>
+                  <p><span className="font-semibold">{entry.language}</span> <span className="text-sm capitalize text-muted-foreground">· {entry.proficiency}</span></p>
                 </EntryRow>
               ))}
             </SectionCard>
@@ -228,20 +230,20 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
 
           {data.unplaced.length > 0 && (
             <Card>
-              <CardHeader className="pb-3"><CardTitle className="text-base">Not placed</CardTitle><CardDescription className="mt-1">dawn could not tell where these lines belong, so they are not added. Copy anything you need into the Builder.</CardDescription></CardHeader>
-              <CardContent className="pt-0"><ul className="space-y-1.5 text-sm text-muted-foreground">{data.unplaced.map((line, index) => <li key={index} className="rounded-lg bg-surface-muted px-3 py-2">{line}</li>)}</ul></CardContent>
+              <CardHeader className="pb-3"><CardTitle>Not placed</CardTitle><CardDescription className="mt-1">dawn could not tell where these lines belong, so they are not added. Copy anything you need into the Builder.</CardDescription></CardHeader>
+              <CardContent className="pt-0"><ul className="space-y-1.5 text-muted-foreground">{data.unplaced.map((line, index) => <li key={index} className="bg-secondary px-3 py-2">{line}</li>)}</ul></CardContent>
             </Card>
           )}
 
           <Card>
-            <CardHeader className="pb-3"><CardTitle className="text-base">Design</CardTitle><CardDescription className="mt-1">Pick a starting template. You can switch at any time in the Builder.</CardDescription></CardHeader>
+            <CardHeader className="pb-3"><CardTitle>Design</CardTitle><CardDescription className="mt-1">Pick a starting template. You can switch at any time in the Builder.</CardDescription></CardHeader>
             <CardContent className="grid gap-4 pt-0 sm:grid-cols-[1fr_160px] sm:items-start">
               <div className="space-y-2">
                 <Label htmlFor="import-template">Template</Label>
-                <select id="import-template" className="flex h-11 w-full rounded-xl border border-input bg-field px-3 text-sm outline-none focus:ring-2 focus:ring-ring" value={templateKey} onChange={(event) => setTemplateKey(event.target.value as TemplateKey)}>
+                <select id="import-template" className={SELECT} value={templateKey} onChange={(event) => setTemplateKey(event.target.value as TemplateKey)}>
                   {templates.map((option) => <option key={option.key} value={option.key}>{option.name}{option.atsSafe ? " (ATS-safe)" : ""}</option>)}
                 </select>
-                {!template.atsSafe && <p className="text-xs text-warning">Two-column layout. Check ATS compatibility before you apply.</p>}
+                {!template.atsSafe && <p className="text-sm text-warning">Two-column layout. Check ATS compatibility before you apply.</p>}
               </div>
               <div className="mx-auto w-40 sm:mx-0" aria-hidden="true"><TemplateThumbnail content={content} layout={layout} /></div>
             </CardContent>
@@ -256,7 +258,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
         <div className="min-w-0 flex-1 space-y-1.5">
           <Label htmlFor="import-name">Resume name <span className="font-normal text-muted-foreground">(only you see this)</span></Label>
           <Input id="import-name" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} autoComplete="off" />
-          {create.error && <p className="text-sm text-danger">{create.error instanceof ApiError ? create.error.message : "Could not create the resume."}</p>}
+          {create.error && <p className="text-danger">{create.error instanceof ApiError ? create.error.message : "Could not create the resume."}</p>}
         </div>
         <Button type="submit" size="lg" className="shrink-0" disabled={create.isPending}>
           {create.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> Creating resume...</> : <>Create Builder resume <ArrowRight className="h-4 w-4" /></>}
@@ -286,20 +288,17 @@ export function ResumeImportPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <Link to="/app/resumes/new" className="-ml-2 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to templates
-      </Link>
-      <div className="max-w-2xl">
-        <p className="eyebrow">Resume Builder</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Check what dawn read from your resume</h1>
-        <p className="mt-3 text-muted-foreground">Untick anything you don't want to bring over, then create the resume. You can edit every detail in the Builder next, and your uploaded file stays unchanged.</p>
+    <div className="space-y-6">
+      <BackLink to="/app/resumes/new">Back to templates</BackLink>
+      <div className="max-w-[60ch]">
+        <h1 className={PAGE_TITLE}>Check what dawn read from your resume</h1>
+        <p className="mt-2 text-lg text-muted-foreground">Untick anything you don't want to bring over, then create the resume. You can edit every detail in the Builder next, and your uploaded file stays unchanged.</p>
       </div>
 
       {preview.isLoading ? (
-        <Card><CardContent className="flex flex-col items-center justify-center py-20 text-center"><Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden="true" /><p className="mt-4 font-medium">Reading your resume...</p><p className="mt-1 text-sm text-muted-foreground">This usually takes a few seconds.</p></CardContent></Card>
+        <Card><CardContent className="flex flex-col items-center justify-center py-20 text-center"><Loader2 className="h-8 w-8 animate-spin text-brand" aria-hidden="true" /><p className="mt-4 font-semibold">Reading your resume...</p><p className="mt-1 text-muted-foreground">This usually takes a few seconds.</p></CardContent></Card>
       ) : preview.isError || !preview.data ? (
-        <Card className="border-danger-border bg-danger-soft"><CardContent className="py-12 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-danger" aria-hidden="true" /><p className="mt-3 font-medium text-danger">dawn could not read this resume</p><p className="mt-1 text-sm text-danger/80">{preview.error instanceof ApiError ? preview.error.message : "Please try again."}</p><div className="mt-5 flex justify-center gap-3"><Button variant="outline" onClick={() => void preview.refetch()}>Try again</Button><Link to="/app/resumes/new" className={buttonVariants({ variant: "outline" })}>Start from a template</Link></div></CardContent></Card>
+        <Card className="border-danger-border bg-danger-soft"><CardContent className="py-12 text-center"><AlertTriangle className="mx-auto h-8 w-8 text-danger" aria-hidden="true" /><p className="mt-3 font-semibold text-danger">dawn could not read this resume</p><p className="mt-1 text-danger/80">{preview.error instanceof ApiError ? preview.error.message : "Please try again."}</p><div className="mt-5 flex justify-center gap-3"><Button variant="outline" onClick={() => void preview.refetch()}>Try again</Button><Link to="/app/resumes/new" className={buttonVariants({ variant: "outline" })}>Start from a template</Link></div></CardContent></Card>
       ) : (
         <ImportReview data={preview.data} sourceText={preview.data.sourceText ?? source.data?.preview.text} />
       )}

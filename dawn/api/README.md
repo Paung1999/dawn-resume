@@ -75,6 +75,8 @@ All `/v1` routes except register, login, refresh, logout, CSRF, and the token-pr
 - `GET /v1/auth/me` — the user and their career preferences
 - `PATCH /v1/auth/me` — name and career preferences (target role, experience level, industry)
 - `POST /v1/auth/password` — checks the current password and signs out other sessions
+- `POST /v1/auth/password/forgot` — emails a single-use link that lasts 30 minutes. The reply is the same whether or not the account exists; without an email provider in production it is `503 EMAIL_UNAVAILABLE`
+- `POST /v1/auth/password/reset` — swaps the link's token for a new password and signs out every session
 - `DELETE /v1/auth/me` — needs the password and the word `DELETE`; removes everything the user owns, including uploaded files
 
 ### Resume Builder (`/v1/resumes`)

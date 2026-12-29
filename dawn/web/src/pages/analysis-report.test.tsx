@@ -48,7 +48,7 @@ describe("match report proof", () => {
   it("counts only the requirements dawn can judge", async () => {
     renderReport();
 
-    expect(await screen.findByRole("heading", { name: "1 of 3 requirements found" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "One of three requirements is proven. GraphQL is the first gap." })).toBeInTheDocument();
     expect(screen.getByText(/1 partly found\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Terraform\s*Missing/ })).toBeInTheDocument();
     expect(screen.getByText("1 line dawn can't judge")).toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("match report proof", () => {
     unmount();
 
     renderReport({ matchedKeywordsJson: ["GraphQL"] });
-    expect(await screen.findByText(/The job asks for “Kafka and Docker”, but dawn couldn't find docker/)).toBeInTheDocument();
+    expect(await screen.findByText(/The job asks for “Kafka and Docker”, but dawn couldn't find Docker/)).toBeInTheDocument();
   });
 
   it("doesn't show a found count when dawn can't judge most lines", async () => {
@@ -93,7 +93,7 @@ describe("match report proof", () => {
     renderReport({ proofJson: { ...proof, requirements: [proof.requirements[0], vague, { ...vague, text: "Curious" }] } });
 
     expect(await screen.findByRole("heading", { name: "dawn could judge 1 of 3 lines in this job post" })).toBeInTheDocument();
-    expect(screen.queryByText(/requirements? found/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/requirements? (is|are) proven/)).not.toBeInTheDocument();
   });
 
   it("shows keyword lists for checks made before proof was saved", async () => {
@@ -110,7 +110,7 @@ describe("match report proof", () => {
 describe("match report score and actions", () => {
   it("shows the parts with their weights", async () => {
     renderReport();
-    const table = await screen.findByRole("table", { name: "How the 72 adds up" });
+    const table = await screen.findByRole("table", { name: "How the score adds up" });
     expect(within(table).getByRole("row", { name: /Keywords.*35%.*70/ })).toBeInTheDocument();
   });
 

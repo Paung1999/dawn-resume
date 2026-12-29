@@ -12,6 +12,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 import { PaperPreview } from "@/components/paper-preview";
 import { StageNote, TextButton } from "@/components/builder-stage-layout";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { builderHints } from "@/lib/example-resumes";
 import { type StageKey, stages, validStage, validateStage, fixCount, issueTargetId, startedStepIssues } from "@/components/builder-stage-rules";
 import { HeadingStage } from "@/components/builder-heading-stage";
 import { EducationStage } from "@/components/builder-education-stage";
@@ -299,6 +300,7 @@ export function ResumeBuilderPage() {
   );
   if (!content || !layout) return <p className="px-5 py-12 text-muted-foreground sm:px-8" role="status">Loading your resume...</p>;
 
+  const hints = builderHints(layout.exampleKey);
   const stepFocus = focusRequest?.issue.location.step === stage ? focusRequest : null;
   const saveFailed = offline || Boolean(save.error);
   const saveStatus = offline ? "Offline" : save.isPending ? "Saving..." : save.error ? "Not saved" : "Saved";
@@ -351,10 +353,10 @@ export function ResumeBuilderPage() {
               <div className="mx-auto max-w-[40rem]">
                 {stage === "heading" && <HeadingStage content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} resumeId={resumeId} templateKey={layout.templateKey} />}
                 {stage === "education" && <EducationStage content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} focusRequest={stepFocus} />}
-                {stage === "experience" && <ExperienceStage resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} focusRequest={stepFocus} />}
-                {stage === "skills" && <SkillsStage resumeId={resumeId!} content={content} updateContent={setDraftContent} />}
+                {stage === "experience" && <ExperienceStage hints={hints} resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} focusRequest={stepFocus} />}
+                {stage === "skills" && <SkillsStage hints={hints} resumeId={resumeId!} content={content} updateContent={setDraftContent} />}
                 {stage === "additional" && <BuilderAdditionalSectionsStage content={content} updateContent={setDraftContent} layout={layout} setLayout={setLayout} focusRequest={stepFocus} />}
-                {stage === "summary" && <SummaryStage resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} />}
+                {stage === "summary" && <SummaryStage hints={hints} resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} />}
                 {validationErrors.length > 0 && <div className="mt-7"><StageNote role="alert"><span className="font-semibold">Before you go on:</span> {[...new Set(validationErrors)].join(" ")}</StageNote></div>}
                 <div className="mt-7 flex justify-between gap-4">
                   {previousStage ? <Link to={stepPath(previousStage)} onClick={leaveStep} className={cn(buttonVariants({ variant: "outline" }), "text-base")}>Back</Link> : <span />}

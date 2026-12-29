@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 // Exported so links can look like buttons without nesting a <button> inside an <a>.
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-control text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 rounded-control text-base font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -16,9 +16,9 @@ export const buttonVariants = cva(
       },
       size: {
         default: "h-11 px-4 py-2",
-        sm: "h-9 px-3",
-        lg: "h-12 px-6 text-base",
-        icon: "h-10 w-10"
+        sm: "h-9 px-3 text-sm",
+        lg: "h-12 px-6",
+        icon: "h-11 w-11"
       }
     },
     defaultVariants: {

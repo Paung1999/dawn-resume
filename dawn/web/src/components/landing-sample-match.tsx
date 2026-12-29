@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type RequirementId = "go" | "kafka" | "contract" | "mentor" | "graphql" | "terraform";
-type Requirement = { id: RequirementId; label: string; found: boolean; why: string };
+type RequirementId = "go" | "kafka" | "contract" | "mentor" | "graphql";
 
-const REQUIRED: Requirement[] = [
+const REQUIREMENTS: Array<{ id: RequirementId; label: string; found: boolean; why: string }> = [
   { id: "go", label: "Go or TypeScript", found: true, why: "Found in a past job and in the skills list." },
   { id: "kafka", label: "Event streaming with Kafka", found: true, why: "Found in the current job, with a result, and in the skills list." },
   { id: "contract", label: "Contract testing", found: true, why: "Found in a past job, with a number to back it up." },
@@ -12,58 +11,18 @@ const REQUIRED: Requirement[] = [
   { id: "graphql", label: "GraphQL", found: false, why: "Not found. It is required, so this is the first gap to close, if she has used it." }
 ];
 
-const NICE_TO_HAVE: Requirement[] = [
-  { id: "terraform", label: "Terraform", found: false, why: "Not found. It is only nice to have, so it costs less." }
-];
-
-const ALL = [...REQUIRED, ...NICE_TO_HAVE];
-
-function RequirementList({ heading, items, selected, onSelect }: {
-  heading: string;
-  items: Requirement[];
-  selected: RequirementId;
-  onSelect: (id: RequirementId) => void;
-}) {
-  return (
-    <div className="mt-6">
-      <h3 className="text-sm font-semibold">{heading}</h3>
-      <ul className="mt-2 divide-y divide-slate-400/40 border-y border-slate-400/40 dark:divide-white/10 dark:border-white/10">
-        {items.map((item) => {
-          const active = item.id === selected;
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelect(item.id)}
-                className={cn(
-                  "flex min-h-12 w-full items-center justify-between gap-4 px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  active ? "bg-card font-semibold dark:bg-white/10" : "hover:bg-card/60 dark:hover:bg-white/5"
-                )}
-              >
-                <span>{item.label}</span>
-                <span className={cn("shrink-0 text-sm font-normal", item.found ? "text-brand" : "text-warning")}>{item.found ? "Found" : "Missing"}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 function ResumeHeading({ children }: { children: ReactNode }) {
-  return <p className="mb-2 mt-5 border-b border-slate-900 pb-1 font-bold text-slate-900">{children}</p>;
+  return <p className="mb-2.5 mt-5 border-b border-slate-900 pb-[5px] text-[15px] font-semibold text-slate-900">{children}</p>;
 }
 
 function ResumeJob({ title, dates, children }: { title: string; dates: string; children: ReactNode }) {
   return (
-    <div className="mb-3.5">
+    <div className="mb-3">
       <div className="flex justify-between gap-4">
-        <strong className="font-bold">{title}</strong>
+        <strong className="font-semibold">{title}</strong>
         <span className="shrink-0 text-slate-600">{dates}</span>
       </div>
-      <ul className="mt-1 list-disc pl-[18px]">{children}</ul>
+      <ul className="mt-1 list-disc space-y-[3px] pl-[18px]">{children}</ul>
     </div>
   );
 }
@@ -74,7 +33,7 @@ function ResumeJob({ title, dates, children }: { title: string; dates: string; c
  */
 export function LandingSampleMatch() {
   const [selected, setSelected] = useState<RequirementId>("kafka");
-  const why = ALL.find((item) => item.id === selected)!.why;
+  const why = REQUIREMENTS.find((item) => item.id === selected)!.why;
 
   // Every matched line has a pale mint tint; the chosen requirement's lines turn full dawn teal.
   const proof = (id: RequirementId, text: string) => (
@@ -87,24 +46,43 @@ export function LandingSampleMatch() {
   );
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-14">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.71fr)] lg:gap-14">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight sm:text-[1.625rem]">Senior Backend Engineer</h2>
-        <p className="mt-1.5 text-muted-foreground">Choose a requirement to see the proof.</p>
-        <RequirementList heading="Requirements" items={REQUIRED} selected={selected} onSelect={setSelected} />
-        <RequirementList heading="Nice to have" items={NICE_TO_HAVE} selected={selected} onSelect={setSelected} />
-        <p aria-live="polite" className="mt-4 min-h-[4.5rem] max-w-[44ch]">{why}</p>
-        <div className="mt-3 flex items-end gap-4">
-          <p className="text-7xl font-extrabold leading-[0.8] tracking-[-0.04em] sm:text-[5rem]">79</p>
-          <div className="leading-snug">
+        <h2 className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">Senior Backend Engineer</h2>
+        <p className="mt-1.5 text-muted-foreground">What the job asks for, and where the proof is.</p>
+        <ul aria-label="Requirements" className="mt-2.5 border-t border-panel-line">
+          {REQUIREMENTS.map((item) => {
+            const active = item.id === selected;
+            return (
+              <li key={item.id} className="border-b border-panel-line">
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelected(item.id)}
+                  className={cn(
+                    "flex min-h-[3.25rem] w-full items-center justify-between gap-4 px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    active ? "bg-card font-semibold dark:bg-white/10" : "hover:bg-card/60 dark:hover:bg-white/5"
+                  )}
+                >
+                  <span>{item.label}</span>
+                  <span className={cn("shrink-0 text-[0.9375rem] font-medium", item.found ? "text-brand" : "text-warning")}>{item.found ? "Found" : "Missing"}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p aria-live="polite" className="mt-4 min-h-[3.25rem] text-base text-muted-foreground">{why}</p>
+        <div className="mt-4 flex items-center gap-5">
+          <p className="text-[5.5rem] font-bold leading-[0.9] tracking-[-0.05em]">79</p>
+          <div>
             <p className="font-semibold">Match score</p>
-            <a href="#score" className="rounded text-brand underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">See how it adds up</a>
+            <a href="#score" className="rounded font-semibold text-brand underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">See how it adds up</a>
           </div>
         </div>
       </div>
 
       {/* Resume paper is never themed: it stays white in dark mode. */}
-      <article aria-label="Sample resume" className="self-start rounded-lg bg-white px-5 py-7 text-[13px] leading-relaxed text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.18),0_18px_40px_-18px_rgba(15,23,42,0.35)] sm:px-12 sm:py-12 sm:text-sm sm:leading-relaxed">
+      <article aria-label="Sample resume" className="self-start bg-white px-5 py-7 text-[13px] leading-[1.55] text-slate-900 sm:px-11 sm:py-10 sm:text-sm sm:leading-[1.55]">
         <p className="text-[1.75rem] font-bold leading-tight tracking-tight text-slate-900">Priya Nair</p>
         <p className="mt-0.5 text-[15px]">Senior Software Engineer</p>
         <p className="mt-1.5 flex flex-wrap gap-x-[18px] text-[13px] text-slate-600">
@@ -127,9 +105,9 @@ export function LandingSampleMatch() {
         </ResumeJob>
 
         <ResumeHeading>Skills</ResumeHeading>
-        <p><strong>Languages:</strong> {proof("go", "Go, TypeScript")}, Python, SQL</p>
-        <p><strong>Infrastructure:</strong> Kubernetes, {proof("kafka", "Kafka")}, PostgreSQL, AWS</p>
-        <p><strong>Practices:</strong> System design, Observability, Code review</p>
+        <p><strong className="font-semibold">Languages:</strong> {proof("go", "Go, TypeScript")}, Python, SQL</p>
+        <p><strong className="font-semibold">Infrastructure:</strong> Kubernetes, {proof("kafka", "Kafka")}, PostgreSQL, AWS</p>
+        <p><strong className="font-semibold">Practices:</strong> System design, Observability, Code review</p>
       </article>
     </div>
   );

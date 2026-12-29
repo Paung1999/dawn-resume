@@ -67,12 +67,12 @@ export function BuilderTemplateDialog({ content, layout, onClose, onSelect }: { 
                 <button key={template.key} type="button" aria-label={`Use ${template.name} template`} aria-pressed={selected} onClick={() => { onSelect(template.key as TemplateKey); onClose(); }} className={cn("min-w-0 border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", selected ? "border-brand bg-accent ring-1 ring-brand" : "border-border hover:border-foreground")}>
                   <TemplateThumbnail content={thumbnailContentFor(content, template)} layout={layoutForTemplate(layout, template)} />
                   <div className="mt-3 flex items-start justify-between gap-2">
-                    <span className="text-sm font-semibold text-foreground">{template.name}</span>
+                    <span className="font-semibold text-foreground">{template.name}</span>
                     <TemplateBadges template={template} />
                   </div>
-                  {template.description && <p className="mt-1 text-xs leading-5 text-muted-foreground">{template.description}</p>}
-                  {template.hidden && <p className="mt-1 text-[11px] text-muted-foreground">Retired template. You can keep using it, but it won't be offered for new resumes.</p>}
-                  {!template.atsSafe && <p className="mt-1 text-[11px] text-warning">Two-column layout — review ATS compatibility.</p>}
+                  {template.description && <p className="mt-1 text-sm text-muted-foreground">{template.description}</p>}
+                  {template.hidden && <p className="mt-1 text-sm text-muted-foreground">Retired template. You can keep using it, but it won't be offered for new resumes.</p>}
+                  {!template.atsSafe && <p className="mt-1 text-sm text-warning">Two-column layout. Check ATS compatibility before you apply.</p>}
                 </button>
               );
             })}

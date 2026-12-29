@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
   userPreference: { upsert: vi.fn() },
   refreshToken: { updateMany: vi.fn() },
+  passwordResetToken: { deleteMany: vi.fn() },
   auditEvent: { create: vi.fn() },
   resumeFile: { findMany: vi.fn() },
   transaction: vi.fn((operations: Promise<unknown>[]) => Promise.all(operations)),
@@ -20,6 +21,7 @@ vi.mock("../src/db", () => ({
     user: mocks.user,
     userPreference: mocks.userPreference,
     refreshToken: mocks.refreshToken,
+    passwordResetToken: mocks.passwordResetToken,
     auditEvent: mocks.auditEvent,
     resumeFile: mocks.resumeFile,
     $transaction: mocks.transaction
@@ -152,6 +154,7 @@ describe("changing the password", () => {
       where: { userId: "user-1", revokedAt: null, tokenHash: { not: hashToken("this-session-token") } },
       data: { revokedAt: expect.any(Date) }
     });
+    expect(mocks.passwordResetToken.deleteMany).toHaveBeenCalledWith({ where: { userId: "user-1" } });
     expect(mocks.auditEvent.create.mock.calls[0][0].data).toMatchObject({ action: "account.password_changed" });
   });
 

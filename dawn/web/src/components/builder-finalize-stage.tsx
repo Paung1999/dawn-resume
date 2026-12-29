@@ -37,14 +37,18 @@ export function FinalizeStage({ resumeId, resumeName, content, updateContent, la
   const [liveLayout, setLiveLayout] = useState<BuilderLayout | null>(null);
   const [pageCount, setPageCount] = useState(1);
   const shownLayout = liveLayout ?? layout;
+  // While an edit is checked, keep the last answer, so Dee doesn't come and go.
+  const [ready, setReady] = useState(false);
+  const readyNow = validationPending ? ready : !validationError && issues.length === 0;
+  if (readyNow !== ready) setReady(readyNow);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 xl:grid-cols-[18.5rem_minmax(0,1fr)_20.5rem]">
       <div className="px-5 py-8 sm:px-7"><BuilderFinalizeDesign content={content} layout={layout} setLayout={setLayout} liveLayout={liveLayout} setLiveLayout={setLiveLayout} /></div>
       <div className="min-w-0 bg-canvas md:order-last md:col-span-2 xl:order-none xl:col-span-1">
-        <div className="xl:sticky xl:top-[6.75rem] xl:max-h-[calc(100vh-6.75rem)] xl:overflow-y-auto"><BuilderFinalizePreview content={content} layout={shownLayout} pageMargin={shownLayout.pageMargin ?? DEFAULT_PAGE_MARGIN} pageCount={pageCount} onPageCountChange={setPageCount} /></div>
+        <div className="xl:sticky xl:top-[6.75rem] xl:max-h-[calc(100vh-6.75rem)] xl:overflow-y-auto"><BuilderFinalizePreview content={content} layout={shownLayout} pageMargin={shownLayout.pageMargin ?? DEFAULT_PAGE_MARGIN} ready={ready} pageCount={pageCount} onPageCountChange={setPageCount} /></div>
       </div>
       <div className="px-5 py-8 sm:px-7">
-        <h1 className="text-[1.375rem] font-semibold leading-tight">Download</h1>
+        <h1 className="text-balance text-[2rem] font-semibold leading-tight tracking-tight">{ready ? "Your resume is ready" : "Download"}</h1>
         <BuilderFinalizeIssues issues={issues} validationPending={validationPending} validationError={validationError} pageCount={pageCount} content={content} onValidateNow={onValidateNow} onFocusIssue={onFocusIssue} />
         <BuilderFinalizeDownload resumeId={resumeId} resumeName={resumeName} content={content} layout={layout} issues={issues} validationPending={validationPending} onValidateNow={onValidateNow} onFocusIssue={onFocusIssue} onSaveNow={onSaveNow} />
         <Part>

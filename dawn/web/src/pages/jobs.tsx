@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { CLOSED_STAGES, localToday, needsFollowUp, nextStepFor, stageLabel } from "@/lib/applications";
 import type { JobDescription } from "@/lib/types";
 import { ApplicationDetails, type ApplicationDraft } from "@/components/application-details";
+import { Dee } from "@/components/dee";
+import { PAGE_TITLE, SECTION_TITLE } from "@/components/page-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -83,6 +85,8 @@ export function JobsPage() {
   };
 
   const all = jobs.data ?? [];
+  // Nobody has to look for the form when there is nothing else on the page.
+  const firstVisit = jobs.isSuccess && all.length === 0;
   const today = localToday();
   // Applications needing a follow-up come first, then the most recently changed.
   const visible = all.filter(filter.matches).sort((left, right) =>
@@ -116,28 +120,30 @@ export function JobsPage() {
     return () => cancelAnimationFrame(frame);
   }, [selectedId, requestedJob]);
 
+  const saveJobForm = (
+    <section aria-labelledby="save-job-heading" className="bg-secondary px-5 py-6 sm:px-7">
+      <h2 id="save-job-heading" className={SECTION_TITLE}>Save a job</h2>
+      <p className="mt-1 text-muted-foreground">Paste the full job description for the most useful checks.</p>
+      <form className="mt-5 space-y-5" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
+        <div className={cn("grid gap-4", !firstVisit && "md:grid-cols-2")}>
+          <div className="space-y-2"><Label htmlFor="job-title" className="block font-semibold">Role title</Label><Input id="job-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Senior product engineer" required /></div>
+          <div className="space-y-2"><Label htmlFor="job-company" className="block font-semibold">Company <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="job-company" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Bright Pixel" /></div>
+        </div>
+        <div className="space-y-2"><Label htmlFor="job-description" className="block font-semibold">Job description</Label><Textarea className="min-h-56" id="job-description" value={sourceText} onChange={(event) => setSourceText(event.target.value)} placeholder="Paste the responsibilities, qualifications, and skills..." minLength={30} required /></div>
+        {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
+        <div className="flex flex-wrap gap-3"><Button disabled={create.isPending}>{create.isPending ? "Saving..." : "Save job"}</Button>{!firstVisit && <Button type="button" variant="ghost" onClick={() => setShowCreate(false)}>Cancel</Button>}</div>
+      </form>
+    </section>
+  );
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 id="applications-heading" tabIndex={-1} className="text-3xl font-semibold leading-tight tracking-tight focus:outline-none sm:text-4xl lg:text-[2.5rem]">Applications</h1>
-        <Button id="add-job-description-button" className="text-base" aria-expanded={showCreate} onClick={() => setShowCreate((value) => !value)}>Add job</Button>
+        <h1 id="applications-heading" tabIndex={-1} className={cn(PAGE_TITLE, "focus:outline-none")}>Applications</h1>
+        {!firstVisit && <Button id="add-job-description-button" className="text-base" aria-expanded={showCreate} onClick={() => setShowCreate((value) => !value)}>Add job</Button>}
       </div>
 
-      {showCreate && (
-        <section aria-labelledby="save-job-heading" className="mt-6 bg-secondary px-5 py-6 sm:px-7">
-          <h2 id="save-job-heading" className="text-[1.375rem] font-semibold leading-tight">Save a job</h2>
-          <p className="mt-1 text-muted-foreground">Paste the full job description for the most useful checks.</p>
-          <form className="mt-5 space-y-5" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2"><Label htmlFor="job-title" className="block font-semibold">Role title</Label><Input id="job-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Senior product engineer" required /></div>
-              <div className="space-y-2"><Label htmlFor="job-company" className="block font-semibold">Company <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="job-company" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Bright Pixel" /></div>
-            </div>
-            <div className="space-y-2"><Label htmlFor="job-description" className="block font-semibold">Job description</Label><Textarea className="min-h-56" id="job-description" value={sourceText} onChange={(event) => setSourceText(event.target.value)} placeholder="Paste the responsibilities, qualifications, and skills..." minLength={30} required /></div>
-            {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
-            <div className="flex flex-wrap gap-3"><Button disabled={create.isPending}>{create.isPending ? "Saving..." : "Save job"}</Button><Button type="button" variant="ghost" onClick={() => setShowCreate(false)}>Cancel</Button></div>
-          </form>
-        </section>
-      )}
+      {showCreate && !firstVisit && <div className="mt-6">{saveJobForm}</div>}
 
       {deleteError && (
         <div className="mt-6 flex items-center justify-between gap-3 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">
@@ -152,11 +158,14 @@ export function JobsPage() {
             <p className="text-danger">Could not load your applications.</p>
             <Button type="button" variant="outline" disabled={jobs.isFetching} onClick={() => void jobs.refetch()}>{jobs.isFetching ? "Retrying..." : "Retry"}</Button>
           </div>
-        ) : all.length === 0 ? (
-          <div className="mt-8 border-t border-foreground pt-6">
-            <h2 className="text-[1.375rem] font-semibold leading-tight">No jobs saved yet</h2>
-            <p className="mt-1 text-muted-foreground">Save a job to check your resume against it and track your application.</p>
-            {!showCreate && <Button variant="outline" className="mt-5" onClick={() => setShowCreate(true)}>Add your first job</Button>}
+        ) : firstVisit ? (
+          <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:mt-10 lg:grid-cols-2 lg:gap-16">
+            <div>
+              <div className="flex justify-center border-b border-foreground lg:min-h-[17.5rem] lg:items-end"><Dee pose="sleep" className="w-48 lg:w-[18.6875rem]" /></div>
+              <h2 className="mt-7 text-[1.75rem] font-semibold leading-tight tracking-tight">No jobs yet</h2>
+              <p className="mt-2 max-w-[27rem] text-lg text-muted-foreground">Save the first one and Dee gets up. dawn keeps the resume you send and reminds you when to follow up.</p>
+            </div>
+            {saveJobForm}
           </div>
         ) : (
           <>
@@ -244,7 +253,7 @@ export function JobsPage() {
             </div>
           </>
         )}
-      <ConfirmDialog open={Boolean(pendingDelete)} fallbackFocusId="add-job-description-button" title="Remove this job?" description={pendingDelete ? `“${pendingDelete.title}”, its application details, and checks that used this job will be removed.` : ""} confirmLabel="Remove job" pending={remove.isPending} onCancel={() => setPendingDelete(null)} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} />
+      <ConfirmDialog open={Boolean(pendingDelete)} fallbackFocusId="applications-heading" title="Remove this job?" description={pendingDelete ? `“${pendingDelete.title}”, its application details, and checks that used this job will be removed.` : ""} confirmLabel="Remove job" pending={remove.isPending} onCancel={() => setPendingDelete(null)} onConfirm={() => pendingDelete && remove.mutate(pendingDelete.id)} />
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { MatchProof, ProofRequirement } from "@/lib/types";
-import { explainRequirement, firstGap, groupRequirements, listWords, proofPlaces } from "@/lib/match-proof";
+import { explainRequirement, firstGap, groupRequirements, listWords, proofHeadline, proofPlaces } from "@/lib/match-proof";
+import { Dee } from "@/components/dee";
+import { SECTION_TITLE } from "@/components/page-layout";
 import { ResumeTextPaper } from "@/components/resume-text-paper";
 import { Button } from "@/components/ui/button";
 
@@ -25,16 +27,16 @@ function RequirementList({ rows, selected, onSelect, proof, onShow }: {
       {rows.map((requirement, index) => {
         const open = requirement === selected;
         return (
-          <li key={index} className={cn("border-b border-panel-line", open && "bg-card")}>
+          <li key={index} className={cn("border-b border-panel-line", open && "bg-secondary")}>
             <button
               type="button"
               aria-expanded={open}
               aria-controls={open ? `${id}-${index}` : undefined}
               onClick={() => onSelect(requirement)}
-              className="flex min-h-[3.25rem] w-full items-baseline justify-between gap-4 px-3 py-3 text-left hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="flex min-h-[3.25rem] w-full items-baseline justify-between gap-4 px-3 py-3 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <span className={cn("min-w-0 break-words", open && "font-semibold")}>{requirement.text}</span>
-              <span className={cn("shrink-0 whitespace-nowrap text-[0.9375rem]", STATUS[requirement.status].className)}>{STATUS[requirement.status].label}</span>
+              <span className={cn("shrink-0 whitespace-nowrap text-[0.9375rem] font-medium", STATUS[requirement.status].className)}>{STATUS[requirement.status].label}</span>
             </button>
             {open && (
               <div id={`${id}-${index}`} className="px-3 pb-4">
@@ -65,6 +67,8 @@ export function MatchProofSection({ proof, resumeText, matchedKeywords, usedAi, 
   const shown = useMemo(() => new Set(proof.requirements.flatMap(proofPlaces)), [proof]);
   const selectedPlaces = useMemo(() => new Set(selected ? proofPlaces(selected) : []), [selected]);
   const gap = firstGap(proof, matchedKeywords);
+  const gapText = gap?.requirement.text.replace(/[.,;:]+$/, "");
+  const allFound = !groups.mostlyUnclear && groups.needed.length > 0 && groups.found === groups.needed.length;
   const paperRef = useRef<HTMLDivElement>(null);
 
   // Beside the list, the resume scrolls in its own frame, so bring the chosen lines into it without moving the page.
@@ -79,22 +83,24 @@ export function MatchProofSection({ proof, resumeText, matchedKeywords, usedAi, 
   const showInResume = () => paperRef.current?.querySelector("mark[data-selected]")?.scrollIntoView({ block: "center" });
 
   return (
-    <section aria-labelledby="requirements-heading" className="-mx-5 bg-secondary px-5 py-8 sm:-mx-8 sm:px-8 sm:py-12">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-14">
-        <div>
-          <h2 id="requirements-heading" className="text-[1.375rem] font-semibold leading-tight">
-            {groups.mostlyUnclear || !groups.needed.length
-              ? `dawn could judge ${rows.length} of ${proof.requirements.length} lines in this job post`
-              : `${groups.found} of ${groups.needed.length} ${groups.needed.length === 1 ? "requirement" : "requirements"} found`}
-          </h2>
-          <p className="mt-1 text-muted-foreground">
-            {groups.mostlyUnclear && "The others name no skill it knows, so read them yourself. "}
-            {!groups.mostlyUnclear && groups.partly > 0 && `${groups.partly} partly found. `}
-            {rows.length > 0 && "Choose one to see where."}
+    <section aria-labelledby="proof-heading">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 bg-secondary px-5 sm:px-10 md:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="py-8 md:order-last md:self-center">
+          <h2 id="proof-heading" className="max-w-[46rem] text-balance break-words text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem]">{proofHeadline(proof, gap)}</h2>
+          <p className="mt-2 max-w-[62ch] break-words text-lg leading-relaxed text-muted-foreground">
+            {gap
+              ? <>{gap.requirement.importance === "required" ? "The job requires" : "The job asks for"} “{gapText}”, but dawn couldn't find {gapText === gap.skills[0] ? "it" : listWords(gap.skills, "or")}. If you have {gap.skills.length === 1 ? "it, add it" : "any of them, add those"} with “{fix}”. If you haven't, leave {gap.skills.length === 1 ? "it" : "them"} out.</>
+              : groups.mostlyUnclear ? "The others name no skill it knows, so read them yourself."
+                : "Choose a requirement to see where it is in your resume."}
           </p>
+        </div>
+        <Dee pose={allFound ? "found" : gap ? "missing" : "reading"} className="mx-auto w-44 self-end md:mt-8 md:w-full" />
+      </div>
 
-          {groups.needed.length > 0 && <><h3 className="mb-2 mt-5 font-semibold">Requirements</h3><RequirementList rows={groups.needed} selected={selected} onSelect={setChosen} proof={proof} onShow={showInResume} /></>}
-          {groups.niceToHave.length > 0 && <><h3 className="mb-2 mt-6 font-semibold">Nice to have</h3><RequirementList rows={groups.niceToHave} selected={selected} onSelect={setChosen} proof={proof} onShow={showInResume} /></>}
+      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)] lg:gap-14">
+        <div>
+          {groups.needed.length > 0 && <><h2 className={SECTION_TITLE}>Requirements</h2><p className="mb-3 mt-1 text-muted-foreground">{groups.partly > 0 && `${groups.partly} partly found. `}Choose one to see where.</p><RequirementList rows={groups.needed} selected={selected} onSelect={setChosen} proof={proof} onShow={showInResume} /></>}
+          {groups.niceToHave.length > 0 && <><h2 className={cn(SECTION_TITLE, "mb-3", groups.needed.length > 0 && "mt-9")}>Nice to have</h2><RequirementList rows={groups.niceToHave} selected={selected} onSelect={setChosen} proof={proof} onShow={showInResume} /></>}
           {groups.unclear.length > 0 && (
             <details className="mt-6" open={groups.mostlyUnclear}>
               <summary className="min-h-11 cursor-pointer py-2.5 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{groups.unclear.length} {groups.unclear.length === 1 ? "line" : "lines"} dawn can't judge</summary>
@@ -105,17 +111,10 @@ export function MatchProofSection({ proof, resumeText, matchedKeywords, usedAi, 
             </details>
           )}
 
-          {gap && (
-            <div className="mt-7 border-t border-foreground pt-5">
-              <h2 className="text-[1.375rem] font-semibold leading-tight">Fix this first</h2>
-              <p className="mt-1.5 max-w-[48ch] break-words">
-                {gap.requirement.importance === "required" ? "The job requires" : "The job asks for"} “{gap.requirement.text.replace(/[.,;:]+$/, "")}”, but dawn couldn't find {listWords(gap.skills, "or")}. If you have {gap.skills.length === 1 ? "it, add it" : "any of them, add those"} with “{fix}”. If you haven't, leave {gap.skills.length === 1 ? "it" : "them"} out.
-              </p>
-            </div>
-          )}
           <p className="mt-6 max-w-[52ch] text-[0.9375rem] text-muted-foreground">dawn finds these by matching words.{usedAi && " The AI review is part of the score and can count more than is shown here."}</p>
         </div>
 
+        <div className="min-w-0 bg-secondary p-4 sm:p-8">
         <ResumeTextPaper
           ref={paperRef}
           label="Your resume, with proof highlighted"
@@ -125,6 +124,7 @@ export function MatchProofSection({ proof, resumeText, matchedKeywords, usedAi, 
           selected={selectedPlaces}
           markClass={(isSelected) => isSelected ? "bg-proof shadow-[inset_0_-2px_0_hsl(var(--proof-line))]" : "bg-proof-soft"}
         />
+        </div>
       </div>
     </section>
   );

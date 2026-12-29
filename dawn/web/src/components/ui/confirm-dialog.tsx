@@ -75,7 +75,7 @@ export function ConfirmDialog({
       <div className="flex h-full w-full items-center justify-center p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) onCancel(); }}>
         <div className="w-full max-w-md rounded-panel border bg-card p-6">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-danger-soft text-danger"><AlertTriangle className="h-5 w-5" /></div><div><h2 id={titleId} className="font-semibold text-foreground">{title}</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p></div></div>
+            <div className="flex items-start gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-danger-soft text-danger"><AlertTriangle className="h-5 w-5" /></div><div><h2 id={titleId} className="text-[1.375rem] font-semibold leading-tight text-foreground">{title}</h2><p className="mt-2 text-muted-foreground">{description}</p></div></div>
             <Button type="button" variant="ghost" size="icon" aria-label="Close dialog" disabled={pending} onClick={onCancel}><X className="h-4 w-4" /></Button>
           </div>
           <div className="mt-6 flex justify-end gap-2"><Button type="button" variant="ghost" data-dialog-autofocus onClick={onCancel} disabled={pending}>{cancelLabel}</Button><Button type="button" variant={confirmVariant} onClick={onConfirm} disabled={pending}>{pending ? pendingLabel : confirmLabel}</Button></div>

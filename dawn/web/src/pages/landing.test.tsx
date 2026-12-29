@@ -25,7 +25,7 @@ describe("Landing page", () => {
 
   it("shows score parts that add up to the 79 it explains", () => {
     renderWithProviders(<LandingPage />);
-    const table = screen.getByRole("columnheader", { name: "What dawn checks" }).closest("table")!;
+    const table = screen.getByRole("table", { name: "Where the 79 comes from" });
     const rows = within(table).getAllByRole("row").slice(1);
     const total = rows.reduce((sum, row) => {
       const [weight, result] = within(row).getAllByRole("cell").map((cell) => parseInt(cell.textContent ?? "", 10));

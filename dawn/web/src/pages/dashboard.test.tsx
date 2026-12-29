@@ -8,6 +8,8 @@ import { api } from "@/lib/api";
 
 const auth = vi.hoisted(() => ({ user: { id: "user-1", email: "mya@example.com", name: "Mya Thandar" }, logout: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => auth }));
+const theme = vi.hoisted(() => ({ preference: "system", resolved: "light", setPreference: vi.fn() }));
+vi.mock("@/lib/theme", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/theme")>(), useTheme: () => theme }));
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return { ...actual, api: { listJobs: vi.fn(), listAnalyses: vi.fn(), listBuilderResumes: vi.fn(), getBuilderResume: vi.fn() } };
@@ -53,6 +55,13 @@ describe("Overview", () => {
     expect(screen.queryByRole("heading", { name: "Do next" })).not.toBeInTheDocument();
   });
 
+  it("says how many follow-ups are due under the greeting", async () => {
+    const job = { id: "j", title: "Clerk", company: "Lotus Bank", applicationStatus: "APPLIED", followUpAt: "2020-01-01T00:00:00.000Z" };
+    vi.mocked(api.listJobs).mockResolvedValue([job, { ...job, id: "k" }] as never);
+    renderWithProviders(app, { route: "/app" });
+    expect(await screen.findByText("Two follow-ups are due.")).toBeInTheDocument();
+  });
+
   it("links each resume to editing and checking it", async () => {
     vi.mocked(api.listBuilderResumes).mockResolvedValue([{ id: "r1", name: "Backend resume", updatedAt: "2026-01-02T10:00:00Z", templateKey: "timeline" }] as never);
     renderWithProviders(app, { route: "/app" });
@@ -71,7 +80,7 @@ describe("App header", () => {
 
   it("opens settings from the account menu, and Escape closes it", async () => {
     const { user } = renderWithProviders(app, { route: "/app" });
-    const button = screen.getByRole("button", { name: "Mya Thandar" });
+    const button = screen.getByRole("button", { name: "Account menu for Mya Thandar" });
     await user.click(button);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
@@ -83,9 +92,19 @@ describe("App header", () => {
     expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
   });
 
+  it("changes the theme from the account menu, which stays open", async () => {
+    const { user } = renderWithProviders(app, { route: "/app" });
+    await user.click(screen.getByRole("button", { name: "Account menu for Mya Thandar" }));
+    await user.click(screen.getByRole("button", { name: "Theme" }));
+    expect(screen.getByRole("button", { name: "System" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Dark" }));
+    expect(theme.setPreference).toHaveBeenCalledWith("dark");
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+  });
+
   it("signs out", async () => {
     const { user } = renderWithProviders(app, { route: "/app" });
-    await user.click(screen.getByRole("button", { name: "Mya Thandar" }));
+    await user.click(screen.getByRole("button", { name: "Account menu for Mya Thandar" }));
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     expect(await screen.findByText("Signed out")).toBeInTheDocument();
     expect(auth.logout).toHaveBeenCalledOnce();

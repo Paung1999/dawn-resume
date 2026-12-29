@@ -151,7 +151,7 @@ export function BuilderJobCheck({ resumeId, onSaveNow }: Pick<BuilderFinalizeAct
     }
     navigate(`/app/check?resumeId=${encodeURIComponent(resumeId)}`);
   };
-  return <TextButton disabled={openingCheck} onClick={() => void openJobCheck()}>{openingCheck ? "Opening..." : "Check against a job"}</TextButton>;
+  return <TextButton disabled={openingCheck} onClick={() => void openJobCheck()}>{openingCheck ? "Opening..." : "Check it against a job"}</TextButton>;
 }
 
 export function BuilderSaveVersion({ resumeId, onSaveNow }: Pick<BuilderFinalizeActionsProps, "resumeId" | "onSaveNow">) {

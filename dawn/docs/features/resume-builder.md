@@ -23,6 +23,15 @@ The Builder does not depend on uploaded files. An upload can become a starting p
 
 New resumes start at `/app/resumes/new`. The user picks a template and an accent color, and the resume is created with that template, color, and the template's default font. From the same page, **Already have a resume?** uploads a file and opens the import review.
 
+**See examples** on that page opens `/app/examples`: eight invented resumes, searchable by job and filtered by field. Each has a page at `/app/examples/:key`, drawn with its own template. The people and employers are invented; licenses and the bodies that issue them are real.
+
+- Choosing a reason under **Why it works** marks the words that show it. The marks are drawn by the browser on top of the page (CSS custom highlights), so templates don't need to support them. Browsers without them show the resume unmarked.
+- **Your starting page** shows the same sections with writing hints in place of the example's text.
+- The examples, reasons, and hints are in `web/src/lib/example-resumes.ts`. Every example needs four reasons and a hint for each job and skill group. Tests check that each marked phrase is on the page.
+- **Use this structure** creates a resume with the example's template, section order, and skill headings, plus blank entries for its jobs, education, certifications, and languages. `resumeFromExample` builds it from blank entries and never copies the example's text; a test checks this for every example.
+- The new resume stores only the example's key, in `layout.exampleKey`. The Builder looks up that example's hints and shows them as placeholders in empty job lines, skills, and the summary. The graduate example also has hints for job titles, because its entries include a society role and a project. They are never part of the content, so they can't be saved, checked, or exported.
+- Skill headings alone don't mark the Skills step as "to fix". That starts with the first skill. Finish still lists every blank entry.
+
 A resume also gets an internal library name. It is never used as the candidate's name, headline, or export title.
 
 ## 3. Guided steps
@@ -95,14 +104,14 @@ When nothing is left, a note asks the user to add a job title or write their own
 
 Finish has the design on the left, the preview in the middle, and downloads and checks on the right. On phones they stack, with the preview between them.
 
-- **Design**: the template gallery (**Change**, with **ATS-safe** and **With photo** filters), **Show my photo** for photo templates, five accent colors (the API also accepts any hex color), 15 fonts, font size (Small, Normal, or Large), bold body text, section, paragraph, and line spacing, page margins (top and bottom, left and right), and section order (drag rows or use the arrows).
+- **Design**: the current template and two others to switch to, the template gallery (**See all twenty templates**, with **ATS-safe** and **With photo** filters), **Show my photo** for photo templates, five accent colors (the API also accepts any hex color), 15 fonts, font size (Small, Normal, or Large), bold body text, section, paragraph, and line spacing, page margins (top and bottom, left and right), and section order (drag rows or use the arrows).
 - **Preview**, with **Show where pages end** when there is more than one page. It uses the same renderer as the PDF.
 - **Health**: the score, the biggest gain with a link to its step, and under **See the scores** four lenses (ATS Compatibility, Resume Completeness, Writing Quality, and Career Impact) and the next recommendations, using the same scoring as the [Resume Checker](resume-checker.md). The rule-based part updates as the resume changes; an AI review runs on request and is marked out of date after later edits.
 - **Spelling and grammar** in US or UK English, with **Ignore** and **Add to dictionary**. Ignored rules and dictionary words are saved with the layout, never in the resume.
-- **What to fix**: dawn lists missing fields and content problems (placeholders, duplicate bullets, bullets that only repeat the job details, impossible dates, empty entries) with a link to each one. Downloading with something left to fix asks first: **Fix it first** or **Download anyway**.
-- **Actions**: **Download PDF** (made on the server), **Download as text** (made in the browser), **Check against a job**, **Save version**, and **Save and go to Overview**.
+- **What to fix**: dawn lists missing fields and content problems (placeholders, duplicate bullets, bullets that only repeat the job details, impossible dates, empty entries) with a link to each one. When nothing is left, the title says **Your resume is ready** and Dee, the mascot, stands on the preview (never in the PDF or a print). Downloading with something left to fix asks first: **Fix it first** or **Download anyway**.
+- **Actions**: **Download PDF** (made on the server), **Download as text** (made in the browser), **Check it against a job**, **Save version**, and **Save and go to Overview**.
 
-**Check against a job** saves the draft and opens the [ATS Checker](ats-checker.md) with this resume selected. When the check starts, dawn saves a version if the draft has changed, so the report matches the text that was scored.
+**Check it against a job** saves the draft and opens the [ATS Checker](ats-checker.md) with this resume selected. When the check starts, dawn saves a version if the draft has changed, so the report matches the text that was scored.
 
 ## 6. Import to Builder
 
@@ -175,6 +184,7 @@ type ResumeLayout = {
   spellcheckDictionaryWords: string[];
   sectionOrder: string[];              // section keys, "customSections", or "custom:<id>"
   atsSafe: boolean;
+  exampleKey?: string; // the example resume it was started from
   showPhoto: boolean;                  // photo templates show the profile photo; defaults to true
 };
 ```

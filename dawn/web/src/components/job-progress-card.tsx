@@ -83,7 +83,7 @@ function ScoreLine({ checks, currentId }: { checks: Analysis[]; currentId: strin
         <div
           // Points near either edge anchor the tooltip on that side so it stays inside the card.
           className={cn(
-            "pointer-events-none absolute z-10 -translate-y-full whitespace-nowrap rounded-lg border bg-card px-3 py-2 text-xs shadow-lg",
+            "pointer-events-none absolute z-10 -translate-y-full whitespace-nowrap rounded-control border bg-card px-3 py-2 text-sm shadow-lg shadow-slate-900/10",
             active.x / WIDTH < 0.25 ? "translate-x-0" : active.x / WIDTH > 0.75 ? "-translate-x-full" : "-translate-x-1/2"
           )}
           style={{ left: `${(active.x / WIDTH) * 100}%`, top: `calc(${(active.y / HEIGHT) * 100}% - 10px)` }}
@@ -121,13 +121,13 @@ export function JobProgressCard({ analysis }: { analysis: Analysis }) {
       </CardHeader>
       <CardContent className="space-y-6">
         {checks.length < 2 ? (
-          <p className="rounded-xl bg-surface-muted p-4 text-sm text-muted-foreground">This is your first check for this job. Tailor a copy, then check it against the job to see what changes.</p>
+          <p className="bg-secondary p-4 text-muted-foreground">This is your first check for this job. Tailor a copy, then check it against the job to see what changes.</p>
         ) : (
           <>
             <ScoreLine checks={checks} currentId={analysis.id} />
             {previous && (
-              <div className="rounded-xl bg-surface-muted p-4 text-sm">
-                <p className="font-medium">Since your previous check <span className="font-normal text-muted-foreground">({checkName(previous)})</span></p>
+              <div className="bg-secondary p-4">
+                <p className="font-semibold">Since your previous check <span className="font-normal text-muted-foreground">({checkName(previous)})</span></p>
                 <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
                   <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Overall score</dt><dd><Change value={scoreChange ?? 0} /></dd></div>
                   {breakdownChanges.map((item) => <div key={item.label} className="flex justify-between gap-3"><dt className="text-muted-foreground">{item.label}</dt><dd><Change value={item.change} /></dd></div>)}
@@ -138,14 +138,14 @@ export function JobProgressCard({ analysis }: { analysis: Analysis }) {
             )}
           </>
         )}
-        <ol className="divide-y text-sm" aria-label="Checks for this job, oldest first">
+        <ol className="divide-y" aria-label="Checks for this job, oldest first">
           {checks.map((check) => (
             <li key={check.id} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
                 {check.id === analysis.id
-                  ? <p className="truncate font-medium">{checkName(check)} <span className="font-normal text-muted-foreground">· this check</span></p>
-                  : <Link to={`/app/analyses/${check.id}`} className="truncate font-medium hover:underline">{checkName(check)}</Link>}
-                <p className="text-xs text-muted-foreground">{formatDate(check.createdAt)}</p>
+                  ? <p className="truncate font-semibold">{checkName(check)} <span className="font-normal text-muted-foreground">· this check</span></p>
+                  : <Link to={`/app/analyses/${check.id}`} className="truncate font-semibold hover:underline">{checkName(check)}</Link>}
+                <p className="text-sm text-muted-foreground">{formatDate(check.createdAt)}</p>
               </div>
               <span className="shrink-0 font-semibold tabular-nums">{check.overallScore}</span>
             </li>

@@ -110,6 +110,8 @@ router.post("/password", authenticate, passwordChangeLimit, asyncHandler(async (
       },
       data: { revokedAt: new Date() }
     }),
+    // A reset link sent before this change must not undo it.
+    prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
     prisma.auditEvent.create({ data: { userId: user.id, action: "account.password_changed", entityType: "User", entityId: user.id } })
   ]);
   res.status(204).send();

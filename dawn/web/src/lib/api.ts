@@ -232,6 +232,12 @@ export const api = {
   changePassword: (input: { currentPassword: string; newPassword: string }) =>
     request<void>("/v1/auth/password", { method: "POST", body: JSON.stringify(input) }),
 
+  requestPasswordReset: (email: string) =>
+    request<unknown>("/v1/auth/password/forgot", { method: "POST", body: JSON.stringify({ email }) }),
+
+  resetPassword: (input: { token: string; newPassword: string }) =>
+    request<void>("/v1/auth/password/reset", { method: "POST", body: JSON.stringify(input) }),
+
   deleteAccount: async (input: { password: string; confirmation: string }) => {
     await request<void>("/v1/auth/me", { method: "DELETE", body: JSON.stringify(input) });
     clearTokens();

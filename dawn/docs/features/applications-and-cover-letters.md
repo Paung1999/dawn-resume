@@ -11,7 +11,7 @@ Applications turns saved job descriptions into a tracker, so the user can follow
 
 ## 2. Applications
 
-`/app/jobs` lists every saved job. A job is saved here with **Save a job** (role title, company, and the pasted description), or from the ATS Checker when the user pastes a new description.
+`/app/jobs` lists every saved job. A job is saved here with **Save a job** (role title, company, and the pasted description), or from the ATS Checker when the user pastes a new description. While there are no jobs, the form is already open beside a sleeping Dee, the mascot.
 
 Each job shows:
 

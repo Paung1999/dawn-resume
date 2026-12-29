@@ -168,6 +168,8 @@ export type BuilderLayout = {
   spellcheckDictionaryWords: string[];
   sectionOrder: string[];
   atsSafe: boolean;
+  /** The example resume this one was started from. The Builder shows its writing hints in empty fields. */
+  exampleKey?: string;
 };
 
 export type BuilderResume = ResumeSummary & {

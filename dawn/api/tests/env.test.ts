@@ -38,6 +38,12 @@ describe("environment validation", () => {
     expect(parseEnvironment(validEnvironment)).toMatchObject(validEnvironment);
   });
 
+  it("requires a key and a sender for the resend email provider", () => {
+    expect(parseEnvironment(validEnvironment).EMAIL_PROVIDER).toBe("log");
+    expect(() => parseEnvironment({ ...validEnvironment, EMAIL_PROVIDER: "resend", RESEND_API_KEY: "" }))
+      .toThrow(/RESEND_API_KEY: is required[\s\S]*EMAIL_FROM: is required/);
+  });
+
   it("requires the Supabase URL and service role key for the supabase storage driver", () => {
     expect(parseEnvironment(validEnvironment).STORAGE_DRIVER).toBe("local");
     expect(() => parseEnvironment({ ...validEnvironment, STORAGE_DRIVER: "supabase", SUPABASE_URL: "" }))

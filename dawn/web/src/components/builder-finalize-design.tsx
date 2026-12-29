@@ -4,11 +4,12 @@ import { buildBuilderPreviewSections } from "@/components/builder-resume-paper";
 import { CheckField, Field, SELECT, TextButton } from "@/components/builder-stage-layout";
 import { BuilderTemplateDialog } from "@/components/builder-template-dialog";
 import { densityFontSizes, useHasResumePhoto } from "@/components/resume-primitives";
-import { accentOptions, layoutForTemplate } from "@/components/template-gallery";
+import { accentOptions, layoutForTemplate, TemplateThumbnail, thumbnailContentFor } from "@/components/template-gallery";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { getTemplateDef, type TemplateKey } from "@/lib/template-registry";
+import { galleryTemplates, getTemplateDef, type TemplateKey } from "@/lib/template-registry";
 import { FONTS, fontGroups, type FontDef } from "@/lib/font-registry";
+import { inWords } from "@/lib/number-words";
 import type { BuilderContent, BuilderLayout } from "@/lib/types";
 import { DEFAULT_PAGE_MARGIN } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,9 @@ const densityOptions: Array<{ key: BuilderLayout["densityKey"]; name: string }> 
   { key: "comfortable", name: "Normal" },
   { key: "airy", name: "Large" }
 ];
+
+/** Offered beside the current template, without opening the gallery. */
+const SUGGESTED_TEMPLATES: TemplateKey[] = ["executive", "timeline", "studio"];
 
 type SpacingField = "sectionSpacing" | "paragraphSpacing" | "lineSpacing";
 
@@ -86,6 +90,7 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
   const updateLayout = <K extends keyof BuilderLayout>(key: K, value: BuilderLayout[K]) => { setLiveLayout(null); setLayout({ ...layout, [key]: value }); };
   const previewSpacing = (key: SpacingField, value: number) => setLiveLayout((current) => ({ ...(current ?? layout), [key]: value }));
   const commitSpacing = (key: SpacingField, value: number) => { setLiveLayout(null); setLayout({ ...(liveLayout ?? layout), [key]: value }); };
+  const shown = liveLayout ?? layout;
   const pageMargin = (liveLayout ?? layout).pageMargin ?? DEFAULT_PAGE_MARGIN;
   const previewPageMargin = (axis: "vertical" | "horizontal", value: number) => {
     const base = (liveLayout ?? layout).pageMargin ?? DEFAULT_PAGE_MARGIN;
@@ -138,6 +143,9 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
     setLayout({ ...layout, sectionOrder: replaceVisibleSectionOrder(next) });
   };
   const currentTemplate = getTemplateDef(layout.templateKey);
+  // Three to choose from, in a fixed order, so choosing one doesn't move the others. One picked in the gallery takes the first place.
+  const [offered] = useState(() => [currentTemplate.key, ...SUGGESTED_TEMPLATES.filter((key) => key !== currentTemplate.key)].slice(0, 3));
+  const choices = offered.includes(currentTemplate.key) ? offered : [currentTemplate.key, ...offered.slice(1)];
   const hasPhoto = useHasResumePhoto();
   const selectTemplate = (templateKey: TemplateKey) => {
     const template = getTemplateDef(templateKey);
@@ -145,7 +153,6 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
     setLayout({ ...layoutForTemplate(layout, template), atsSafe: template.atsSafe });
   };
 
-  const shown = liveLayout ?? layout;
   const spacing = (field: SpacingField) => {
     const { label, min, max, step, defaultValue } = spacingControls[field];
     return <RangeField id={`final-${field}`} label={label} min={min} max={max} step={step} defaultValue={defaultValue} value={shown[field]} format={(value) => formatSpacingValue(field, value)} onPreview={(value) => previewSpacing(field, value)} onCommit={(value) => commitSpacing(field, value)} />;
@@ -160,7 +167,19 @@ export function BuilderFinalizeDesign({ content, layout, setLayout, liveLayout, 
       <h2 id="design-heading" className="text-[1.375rem] font-semibold leading-tight">Design</h2>
       <div>
         <p id="final-template-label" className="mb-2 text-[0.9375rem] font-semibold">Template</p>
-        <Button type="button" variant="outline" className="w-full justify-between border-input text-base font-normal" aria-describedby="final-template-label" onClick={() => setTemplateDialogOpen(true)}>{currentTemplate.name}<span className="font-semibold text-brand underline underline-offset-4">Change</span></Button>
+        <div role="group" aria-labelledby="final-template-label" className="grid grid-cols-3 gap-3.5">
+          {choices.map((key) => {
+            const template = getTemplateDef(key);
+            const selected = key === currentTemplate.key;
+            return (
+              <button key={key} type="button" aria-label={template.name} title={template.name} aria-pressed={selected} onClick={() => selectTemplate(key as TemplateKey)} className="min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                <span className={cn("block ring-offset-[3px] ring-offset-background", selected ? "ring-[3px] ring-brand" : "hover:ring-[3px] hover:ring-border")}><TemplateThumbnail content={thumbnailContentFor(content, template)} layout={layoutForTemplate(shown, template)} /></span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3">{currentTemplate.name}</p>
+        <TextButton onClick={() => setTemplateDialogOpen(true)}>See all {inWords(galleryTemplates().length)} templates</TextButton>
         {!currentTemplate.atsSafe && <p className="mt-2 text-sm text-warning">It has two columns, which some hiring software reads badly.</p>}
         {currentTemplate.supportsPhoto && (hasPhoto
           ? <CheckField id="final-show-photo" checked={layout.showPhoto !== false} onChange={(event) => updateLayout("showPhoto", event.target.checked)}>Show my photo</CheckField>
