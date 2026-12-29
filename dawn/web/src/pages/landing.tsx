@@ -22,7 +22,7 @@ const FADE = "landing-fade";
 const SECTION = "scroll-mt-16 py-16 sm:py-24 lg:scroll-mt-20 lg:py-[6.5rem]";
 const HEADING = "text-balance text-[2rem] font-extrabold leading-[1.1] tracking-[-0.035em] sm:text-[2.75rem]";
 const NIGHT_LINK = cn("rounded-lg text-slate-300 transition-colors hover:text-white", NIGHT_FOCUS);
-const PRIMARY_BUTTON = cn(buttonVariants(), "h-[3.25rem] whitespace-nowrap rounded-full bg-teal-300 px-7 text-slate-900 shadow-none hover:bg-teal-200 hover:opacity-100", NIGHT_FOCUS);
+const PRIMARY_BUTTON = cn(buttonVariants(), "h-[3.25rem] whitespace-nowrap bg-teal-300 px-7 text-slate-900 shadow-none hover:bg-teal-200 hover:opacity-100", NIGHT_FOCUS);
 /** A heading on the left and its rows on the right. */
 const SPLIT = "grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.89fr)] lg:gap-[4.5rem]";
 
@@ -75,7 +75,7 @@ export function LandingPage() {
         </nav>
         <div className="ml-auto flex items-center gap-2 text-base sm:gap-4">
           <Link to="/login" className={cn(NIGHT_LINK, "whitespace-nowrap px-2 py-2")}>Sign in</Link>
-          <Link to="/register" className={cn(buttonVariants(), "whitespace-nowrap rounded-full bg-white px-5 text-slate-900 shadow-none hover:bg-teal-100 hover:opacity-100", NIGHT_FOCUS)}>Get started</Link>
+          <Link to="/register" className={cn(buttonVariants(), "whitespace-nowrap bg-white px-5 text-slate-900 shadow-none hover:bg-teal-100 hover:opacity-100", NIGHT_FOCUS)}>Get started</Link>
         </div>
       </PublicHeader>
 

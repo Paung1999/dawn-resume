@@ -39,7 +39,7 @@ export function PasswordField({ label, value, onChange, autoComplete, hint }: { 
           onClick={() => setShown(!shown)}
           aria-label={shown ? "Hide password" : "Show password"}
           aria-controls="password"
-          className="absolute inset-y-0 right-0 rounded-r-xl px-4 text-sm font-semibold text-brand hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute inset-y-0 right-0 rounded-r-control px-4 text-sm font-semibold text-brand hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {shown ? "Hide" : "Show"}
         </button>
@@ -50,12 +50,12 @@ export function PasswordField({ label, value, onChange, autoComplete, hint }: { 
 }
 
 export function AuthError({ children }: { children: string }) {
-  return children ? <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{children}</p> : null;
+  return children ? <p className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{children}</p> : null;
 }
 
 export function AuthSubmit({ busy, children }: { busy: boolean; children: string }) {
   return (
-    <Button className="h-[3.25rem] w-full rounded-full bg-brand text-brand-foreground shadow-none focus-visible:ring-offset-2 focus-visible:ring-offset-background" disabled={busy}>
+    <Button className="h-[3.25rem] w-full bg-brand text-brand-foreground shadow-none focus-visible:ring-offset-2 focus-visible:ring-offset-background" disabled={busy}>
       {busy ? "Working..." : children}
     </Button>
   );

@@ -104,10 +104,9 @@
     color-scheme: dark;
   }
 
-  /* Landing, sign-in and sign-up share the app's colours, with rounder controls. */
+  /* Landing, sign-in and sign-up share the app's colours, buttons and fields, with rounder panels. */
   .public-site {
     --radius: 0.85rem;
-    --radius-control: 0.75rem;
     --radius-panel: 1rem;
   }
 
