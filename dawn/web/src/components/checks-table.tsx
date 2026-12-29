@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { OutOf100 } from "@/components/out-of";
 import type { Analysis, ResumeCheck } from "@/lib/types";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -63,11 +64,11 @@ export function ChecksTable({ rows, labelledBy }: { rows: CheckRow[]; labelledBy
   return (
     <table aria-labelledby={labelledBy} className="w-full table-fixed text-left">
       <thead className="text-[0.9375rem] text-muted-foreground">
-        <tr className="border-b border-foreground">
+        <tr className="border-b border-foreground align-bottom">
           <th scope="col" className="w-[42%] py-2.5 pr-4 font-medium">Job</th>
           <th scope="col" className="py-2.5 pr-4 font-medium">Resume</th>
           <th scope="col" className="hidden w-36 py-2.5 pr-4 font-medium sm:table-cell">Checked</th>
-          <th scope="col" className="w-20 py-2.5 text-right font-medium">Score</th>
+          <th scope="col" className="w-20 py-2.5 text-right font-medium sm:w-24">Score<OutOf100 className="block sm:ml-1 sm:inline" /></th>
         </tr>
       </thead>
       <tbody>

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { localToday, needsFollowUp } from "@/lib/applications";
-import { nextSteps } from "@/lib/do-next";
+import { nextSteps, usualNextStep } from "@/lib/do-next";
 import { capitalize, inWords } from "@/lib/number-words";
 import type { JobDescription } from "@/lib/types";
 import { usePageTitle } from "@/lib/use-page-title";
@@ -34,10 +34,16 @@ export function DashboardPage() {
   const [searchParams] = useSearchParams();
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: api.listJobs });
   const analyses = useQuery({ queryKey: ["analyses", user?.id], queryFn: () => api.listAnalyses() });
-  // Wait for both lists, so suggestions don't appear one by one and shift the page.
-  const loading = jobs.isLoading || analyses.isLoading;
+  const builderResumes = useQuery({ queryKey: ["builder-resumes"], queryFn: api.listBuilderResumes });
+  const uploads = useQuery({ queryKey: ["resumes"], queryFn: api.listResumes });
+  // Wait for every list, so suggestions don't appear one by one and shift the page.
+  const loading = [jobs, analyses, builderResumes, uploads].some((list) => list.isLoading);
   const steps = loading ? [] : nextSteps(jobs.data ?? [], analyses.data ?? []);
-  // With nothing to do next, the applications get the whole row.
+  // Only with every list there, because a missing one would look like having no jobs or resumes.
+  if (!steps.length && jobs.data && analyses.data && builderResumes.data && uploads.data) {
+    steps.push(usualNextStep(jobs.data, analyses.data, builderResumes.data.length + uploads.data.length > 0));
+  }
+  // Without a suggestion, because a list could not be loaded, the applications get the whole row.
   const wide = !loading && steps.length === 0;
   const due = followUpsDue(jobs.data ?? []);
 

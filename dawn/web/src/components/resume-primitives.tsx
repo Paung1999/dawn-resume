@@ -1,6 +1,7 @@
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { DEFAULT_PAGE_MARGIN, type BuilderContent, type BuilderLayout, type BuilderPreviewSection } from "@/lib/types";
 import { getFontDef } from "@/lib/font-registry";
+import "@/lib/resume-fonts";
 import { cn } from "@/lib/utils";
 
 export type ResumeContent = BuilderContent;

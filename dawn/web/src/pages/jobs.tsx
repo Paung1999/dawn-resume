@@ -3,12 +3,16 @@ import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePageTitle } from "@/lib/use-page-title";
 import { api, ApiError } from "@/lib/api";
+import { createJob, wrongJobField, type JobField } from "@/lib/job-input";
 import { cn } from "@/lib/utils";
 import { CLOSED_STAGES, localToday, needsFollowUp, nextStepFor, stageLabel } from "@/lib/applications";
+import { forgetSavedDraft, keepDraft, readDrafts } from "@/lib/drafts";
 import type { JobDescription } from "@/lib/types";
 import { ApplicationDetails, type ApplicationDraft } from "@/components/application-details";
+import { OutOf100 } from "@/components/out-of";
 import { Dee } from "@/components/dee";
 import { PAGE_TITLE, SECTION_TITLE } from "@/components/page-layout";
+import { describeField, FormError } from "@/components/form-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,15 +41,17 @@ export function JobsPage() {
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: api.listJobs });
   const uploads = useQuery({ queryKey: ["resumes"], queryFn: api.listResumes });
   const builderResumes = useQuery({ queryKey: ["builder-resumes"], queryFn: api.listBuilderResumes });
-  const [showCreate, setShowCreate] = useState(false);
+  // Overview's "Add a job" opens the form straight away.
+  const [showCreate, setShowCreate] = useState(() => searchParams.has("new"));
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
   const [sourceText, setSourceText] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ message: string; field?: JobField } | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   // Kept here, not in the details panel, so choosing another job doesn't lose what was typed.
-  const [drafts, setDrafts] = useState<Record<string, ApplicationDraft | undefined>>({});
+  // Each change is also kept in this browser, for when the page is left.
+  const [drafts, setDrafts] = useState(() => readDrafts<ApplicationDraft>("application"));
   const [askForResume, setAskForResume] = useState<string | null>(null);
   const detailsHeadingRef = useRef<HTMLHeadingElement>(null);
   const movingToDetails = useRef(true);
@@ -58,20 +64,22 @@ export function JobsPage() {
   const show = (stage: Filter, jobId?: string) => setSearchParams({ ...(stage !== "all" && { stage }), ...(jobId && { job: jobId }) }, { replace: true });
 
   const create = useMutation({
-    mutationFn: () => api.createJob({ title, company: company || undefined, sourceText }),
+    mutationFn: () => createJob({ title, company: company || undefined, sourceText }),
     onSuccess: async (created) => {
       setShowCreate(false);
       setTitle(""); setCompany(""); setSourceText("");
       await queryClient.invalidateQueries({ queryKey: ["jobs"] });
       show("all", created.id);
     },
-    onError: (caught) => setError(caught instanceof ApiError ? caught.message : "Could not save the job description.")
+    onError: (caught) => setError({ message: caught instanceof ApiError ? caught.message : "Could not save the job description.", field: wrongJobField(caught) })
   });
 
   const remove = useMutation({
     mutationFn: (jobId: string) => api.deleteJob(jobId),
     onSuccess: async (_, jobId) => {
       setDeleteError("");
+      keepDraft("application", jobId, undefined);
+      keepDraft("cover-letter", jobId, undefined);
       queryClient.setQueryData<JobDescription[]>(["jobs"], (current) => current?.filter((job) => job.id !== jobId));
       await queryClient.invalidateQueries({ queryKey: ["jobs"] });
     },
@@ -124,13 +132,13 @@ export function JobsPage() {
     <section aria-labelledby="save-job-heading" className="bg-secondary px-5 py-6 sm:px-7">
       <h2 id="save-job-heading" className={SECTION_TITLE}>Save a job</h2>
       <p className="mt-1 text-muted-foreground">Paste the full job description for the most useful checks.</p>
-      <form className="mt-5 space-y-5" onSubmit={(event) => { event.preventDefault(); setError(""); create.mutate(); }}>
+      <form className="mt-5 space-y-5" onSubmit={(event) => { event.preventDefault(); setError(null); create.mutate(); }}>
         <div className={cn("grid gap-4", !firstVisit && "md:grid-cols-2")}>
-          <div className="space-y-2"><Label htmlFor="job-title" className="block font-semibold">Role title</Label><Input id="job-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Senior product engineer" required /></div>
-          <div className="space-y-2"><Label htmlFor="job-company" className="block font-semibold">Company <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="job-company" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Bright Pixel" /></div>
+          <div className="space-y-2"><Label htmlFor="job-title" className="block font-semibold">Role title</Label><Input id="job-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Senior product engineer" required {...describeField({ error: error?.field === "title" && "save-job-error" })} /></div>
+          <div className="space-y-2"><Label htmlFor="job-company" className="block font-semibold">Company <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="job-company" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Bright Pixel" {...describeField({ error: error?.field === "company" && "save-job-error" })} /></div>
         </div>
-        <div className="space-y-2"><Label htmlFor="job-description" className="block font-semibold">Job description</Label><Textarea className="min-h-56" id="job-description" value={sourceText} onChange={(event) => setSourceText(event.target.value)} placeholder="Paste the responsibilities, qualifications, and skills..." minLength={30} required /></div>
-        {error && <p role="alert" className="rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
+        <div className="space-y-2"><Label htmlFor="job-description" className="block font-semibold">Job description</Label><Textarea className="min-h-56" id="job-description" value={sourceText} onChange={(event) => setSourceText(event.target.value)} placeholder="Paste the responsibilities, qualifications, and skills..." minLength={30} required {...describeField({ error: error?.field === "text" && "save-job-error" })} /></div>
+        <FormError id="save-job-error" className="text-sm">{error?.message}</FormError>
         <div className="flex flex-wrap gap-3"><Button disabled={create.isPending}>{create.isPending ? "Saving..." : "Save job"}</Button>{!firstVisit && <Button type="button" variant="ghost" onClick={() => setShowCreate(false)}>Cancel</Button>}</div>
       </form>
     </section>
@@ -196,11 +204,11 @@ export function JobsPage() {
                 <table className="w-full table-fixed text-left">
                   <caption className="sr-only">{filter.label} applications. Choose a job to see its details.</caption>
                   <thead className="text-[0.9375rem] text-muted-foreground">
-                    <tr className="border-b">
+                    <tr className="border-b align-bottom">
                       <th scope="col" className="py-2.5 pl-3 pr-4 font-medium sm:w-[42%]">Job</th>
                       <th scope="col" className="hidden py-2.5 pr-4 font-medium sm:table-cell sm:w-[17%]">Stage</th>
                       <th scope="col" className="w-[36%] py-2.5 pr-3 font-medium sm:w-auto">Next step</th>
-                      <th scope="col" className="w-16 py-2.5 pr-3 text-right font-medium">Match</th>
+                      <th scope="col" className="w-16 py-2.5 pr-3 text-right font-medium sm:w-24">Match<OutOf100 className="block sm:ml-1 sm:inline" /></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -236,9 +244,13 @@ export function JobsPage() {
                   draft={drafts[selected.id]}
                   promptForResume={askForResume === selected.id}
                   headingRef={detailsHeadingRef}
-                  onDraftChange={(draft) => setDrafts((current) => ({ ...current, [selected.id]: draft }))}
+                  onDraftChange={(draft) => {
+                    setDrafts((current) => ({ ...current, [selected.id]: draft }));
+                    keepDraft("application", selected.id, draft);
+                  }}
                   onDetailsSaved={(updated, saved) => {
                     replaceJob(updated);
+                    forgetSavedDraft("application", updated.id, saved);
                     setDrafts((current) => current[updated.id] === saved ? { ...current, [updated.id]: undefined } : current);
                   }}
                   onStageChanged={(updated, status) => {

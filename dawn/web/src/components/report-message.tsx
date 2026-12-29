@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { OutOf100 } from "@/components/out-of";
 
 /** The link back, above every report. */
 export function AllChecksLink() {
@@ -16,7 +17,7 @@ export function ReportHeader({ score, title, detail, children }: { score?: numbe
   return (
     <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
       <div className="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-3">
-        {score !== undefined && <p className="py-1 text-[5rem] font-semibold leading-[0.85] tracking-tight tabular-nums sm:text-[6rem]"><span className="sr-only">Score: </span>{score ?? "—"}<span className="sr-only"> out of 100</span></p>}
+        {score !== undefined && <p className="py-1 text-[5rem] font-semibold leading-[0.85] tracking-tight tabular-nums sm:text-[6rem]"><span className="sr-only">Score: </span>{score ?? "—"}{score !== null && <OutOf100 className="ml-1 text-2xl" />}</p>}
         <div className="min-w-0 flex-1 basis-64">
           <h1 className="text-balance break-words text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-[2.5rem]">{title}</h1>
           <p className="mt-1.5 break-words text-muted-foreground">{detail}</p>

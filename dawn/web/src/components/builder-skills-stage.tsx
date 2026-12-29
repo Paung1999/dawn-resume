@@ -62,7 +62,7 @@ export function SkillsStage({ resumeId, content, updateContent, hints }: { hints
             <div className="flex flex-wrap gap-2">
               {suggest.data.suggestions.map(({ id, name }) => {
                 const added = isAdded(name);
-                return <button key={id} type="button" aria-pressed={added} onClick={() => toggle(name)} className={cn("min-h-11 rounded-control border px-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", added ? "border-brand bg-brand font-semibold text-brand-foreground" : "border-foreground bg-field hover:bg-accent")}>{name}</button>;
+                return <button key={id} type="button" aria-pressed={added} onClick={() => toggle(name)} className={cn("min-h-11 rounded-control border px-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background", added ? "border-brand bg-brand font-semibold text-brand-foreground" : "border-foreground bg-field hover:bg-accent")}>{name}</button>;
               })}
             </div>
           </div>

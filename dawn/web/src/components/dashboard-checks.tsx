@@ -29,7 +29,7 @@ export function DashboardChecks() {
       ) : (
         <div className="mt-3">
           <p className="text-muted-foreground">No checks yet. Compare a resume with a job description to see what matches and what is missing.</p>
-          <Link to="/app/check" className={cn(buttonVariants(), "mt-4")}>Start a check</Link>
+          <Link to="/app/check" className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>Start a check</Link>
         </div>
       )}
     </section>

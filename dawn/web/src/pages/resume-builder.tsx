@@ -6,14 +6,15 @@ import { api, ApiError } from "@/lib/api";
 import { BuilderAdditionalSectionsStage } from "@/components/builder-additional-sections-stage";
 import { BuilderResumePaper } from "@/components/builder-resume-paper";
 import { DawnLogo } from "@/components/dawn-logo";
+import { OutOf100 } from "@/components/out-of";
 import type { BuilderArrivalState, BuilderContent, BuilderLayout, BuilderResumeIssue } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { usePageTitle } from "@/lib/use-page-title";
 import { PaperPreview } from "@/components/paper-preview";
-import { StageNote, TextButton } from "@/components/builder-stage-layout";
+import { StageNote, StepErrors, TextButton } from "@/components/builder-stage-layout";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { builderHints } from "@/lib/example-resumes";
-import { type StageKey, stages, validStage, validateStage, fixCount, issueTargetId, startedStepIssues } from "@/components/builder-stage-rules";
+import { type StageKey, stages, validStage, stepIssues, fixCount, issueTargetId, startedStepIssues } from "@/components/builder-stage-rules";
 import { HeadingStage } from "@/components/builder-heading-stage";
 import { EducationStage } from "@/components/builder-education-stage";
 import { ExperienceStage } from "@/components/builder-experience-stage";
@@ -59,7 +60,7 @@ export function ResumeBuilderPage() {
   const [layout, setLayout] = useState<BuilderLayout | null>(null);
   const [name, setName] = useState("");
   const [savedContentSnapshot, setSavedContentSnapshot] = useState("");
-  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [validationErrors, setValidationErrors] = useState<BuilderResumeIssue[]>([]);
   const [resumeIssues, setResumeIssues] = useState<BuilderResumeIssue[] | null>(null);
   const [resumeValidationPending, setResumeValidationPending] = useState(stage === "finalize");
   const [resumeValidationError, setResumeValidationError] = useState<string | null>(null);
@@ -277,9 +278,10 @@ export function ResumeBuilderPage() {
 
   function goNext() {
     if (!content || !nextStage) return;
-    const errors = validateStage(stage, content);
+    const errors = stepIssues(stage, content);
     if (errors.length) {
       setValidationErrors(errors);
+      setFocusRequest({ issue: errors[0], token: Date.now() });
       return;
     }
     leaveStep();
@@ -302,6 +304,7 @@ export function ResumeBuilderPage() {
 
   const hints = builderHints(layout.exampleKey);
   const stepFocus = focusRequest?.issue.location.step === stage ? focusRequest : null;
+  const stepErrors = Object.fromEntries(validationErrors.map((issue) => [issueTargetId(issue), issue.message]));
   const saveFailed = offline || Boolean(save.error);
   const saveStatus = offline ? "Offline" : save.isPending ? "Saving..." : save.error ? "Not saved" : "Saved";
 
@@ -314,7 +317,7 @@ export function ResumeBuilderPage() {
             <Link to="/app" aria-label="Back to overview" onClick={leaveStep} className="flex h-11 shrink-0 items-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><DawnLogo themed className="block w-24 lg:w-[7.25rem]" /></Link>
             <input aria-label="Resume name" title="Only you see this name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" className="h-11 min-w-0 max-w-[18rem] flex-1 truncate rounded-control border border-transparent bg-transparent px-2.5 !text-lg font-semibold hover:border-input focus-visible:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             <span role="status" className={cn("mr-auto whitespace-nowrap", saveFailed ? "font-semibold text-danger" : "hidden text-muted-foreground sm:inline")}>{saveStatus}</span>
-            {resumeHealth.data && <span className="hidden whitespace-nowrap text-muted-foreground md:inline">Health <strong className="ml-1 text-xl font-semibold tabular-nums text-foreground">{resumeHealth.data.overallScore}</strong></span>}
+            {resumeHealth.data && <span className="hidden whitespace-nowrap text-muted-foreground md:inline">Health <strong className="ml-1 text-xl font-semibold tabular-nums text-foreground">{resumeHealth.data.overallScore}</strong><OutOf100 /></span>}
             {stage !== "finalize" && <Link to={stepPath("finalize")} onClick={leaveStep} className={cn(buttonVariants({ variant: "outline" }), "hidden whitespace-nowrap text-base md:inline-flex")}>Review and download</Link>}
           </div>
           <nav ref={stepsRef} aria-label="Resume steps" className="relative flex gap-7 overflow-x-auto px-5 [scrollbar-width:none] sm:px-8 [&::-webkit-scrollbar]:hidden">
@@ -351,13 +354,15 @@ export function ResumeBuilderPage() {
           <div className="grid grid-cols-[minmax(0,1fr)] lg:min-h-[calc(100vh-6.75rem)] lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)]">
             <div className="px-5 pb-12 pt-9 sm:px-8 lg:px-10">
               <div className="mx-auto max-w-[40rem]">
-                {stage === "heading" && <HeadingStage content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} resumeId={resumeId} templateKey={layout.templateKey} />}
-                {stage === "education" && <EducationStage content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} focusRequest={stepFocus} />}
-                {stage === "experience" && <ExperienceStage hints={hints} resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} focusRequest={stepFocus} />}
-                {stage === "skills" && <SkillsStage hints={hints} resumeId={resumeId!} content={content} updateContent={setDraftContent} />}
-                {stage === "additional" && <BuilderAdditionalSectionsStage content={content} updateContent={setDraftContent} layout={layout} setLayout={setLayout} focusRequest={stepFocus} />}
-                {stage === "summary" && <SummaryStage hints={hints} resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} />}
-                {validationErrors.length > 0 && <div className="mt-7"><StageNote role="alert"><span className="font-semibold">Before you go on:</span> {[...new Set(validationErrors)].join(" ")}</StageNote></div>}
+                <StepErrors.Provider value={stepErrors}>
+                  {stage === "heading" && <HeadingStage content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} resumeId={resumeId} templateKey={layout.templateKey} />}
+                  {stage === "education" && <EducationStage content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} focusRequest={stepFocus} />}
+                  {stage === "experience" && <ExperienceStage hints={hints} resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} focusRequest={stepFocus} />}
+                  {stage === "skills" && <SkillsStage hints={hints} resumeId={resumeId!} content={content} updateContent={setDraftContent} />}
+                  {stage === "additional" && <BuilderAdditionalSectionsStage content={content} updateContent={setDraftContent} layout={layout} setLayout={setLayout} focusRequest={stepFocus} />}
+                  {stage === "summary" && <SummaryStage hints={hints} resumeId={resumeId!} content={content} updateContent={setDraftContent} language={layout.spellcheckLanguage} />}
+                </StepErrors.Provider>
+                {validationErrors.length > 0 && <div className="mt-7"><StageNote role="alert"><span className="font-semibold">Before you go on:</span> {[...new Set(validationErrors.map((issue) => issue.message))].join(" ")}</StageNote></div>}
                 <div className="mt-7 flex justify-between gap-4">
                   {previousStage ? <Link to={stepPath(previousStage)} onClick={leaveStep} className={cn(buttonVariants({ variant: "outline" }), "text-base")}>Back</Link> : <span />}
                   <Button type="button" className="text-base" onClick={goNext}>Next: {stages[stageIndex + 1]?.label}</Button>

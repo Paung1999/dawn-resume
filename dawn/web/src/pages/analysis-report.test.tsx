@@ -108,10 +108,29 @@ describe("match report proof", () => {
 });
 
 describe("match report score and actions", () => {
+  it("says what the score is out of, and nothing when there is no score", async () => {
+    const { unmount } = renderReport();
+    expect(await screen.findByText("72")).toHaveTextContent("72/100 out of 100");
+    unmount();
+    renderReport({ overallScore: null });
+    expect(await screen.findByText("—")).not.toHaveTextContent("100");
+  });
+
+  it("gives the scale of every check for the same job", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    const check = { id: "analysis-1", status: "COMPLETED", overallScore: 72, jobDescriptionId: "job-1", createdAt: "2026-12-01T09:00:00.000Z", resume: { name: "Backend resume" } };
+    vi.mocked(api.listAnalyses).mockResolvedValue([check, { ...check, id: "analysis-0", overallScore: 64, createdAt: "2026-11-01T09:00:00.000Z" }] as never);
+    renderReport();
+    const list = await screen.findByRole("list", { name: /^Checks for this job/ });
+    expect(within(list).getAllByRole("listitem").map((item) => item.textContent)).toEqual([expect.stringContaining("64/100"), expect.stringContaining("72/100")]);
+    expect(screen.getByRole("img", { name: /^Overall score out of 100/ })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it("shows the parts with their weights", async () => {
     renderReport();
     const table = await screen.findByRole("table", { name: "How the score adds up" });
-    expect(within(table).getByRole("row", { name: /Keywords.*35%.*70/ })).toBeInTheDocument();
+    expect(within(table).getByRole("row", { name: /Keywords.*35%.*70 out of 100/ })).toBeInTheDocument();
   });
 
   it("leaves the weights out for checks scored another way", async () => {

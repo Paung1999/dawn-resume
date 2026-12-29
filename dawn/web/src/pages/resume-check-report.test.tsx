@@ -45,6 +45,9 @@ describe("resume report", () => {
     renderReport();
 
     expect(await screen.findByRole("heading", { level: 1, name: "A good base, with four things to fix" })).toBeInTheDocument();
+    expect(screen.getByText("88")).toHaveTextContent("88/100");
+    const sections = screen.getByRole("region", { name: "Everything dawn checked" });
+    for (const summary of sections.querySelectorAll("summary")) expect(summary).toHaveTextContent(/Score: \d+\/100 out of 100$/);
     expect(screen.getByText("Grade B. priya.txt, checked Dec 1, 2026.")).toBeInTheDocument();
     const fixes = screen.getByRole("region", { name: "Fix these first" });
     expect(within(fixes).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Show what changed", "Say a little more", "Vary your opening verbs", "Add your LinkedIn address"]);

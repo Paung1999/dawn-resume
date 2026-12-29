@@ -10,6 +10,7 @@ export function ScoreTable({ analysis, usedAi }: { analysis: Analysis; usedAi: b
   return (
     <section aria-labelledby="score-heading">
       <h2 id="score-heading" className={SECTION_TITLE}>{title}</h2>
+      {breakdown && weighted && <p className="mt-1.5 max-w-[68ch] text-muted-foreground">Each part is scored out of 100. The percentage is how much it counts.</p>}
       {breakdown
         ? <div className="mt-3.5"><ScoreParts label={title} breakdown={breakdown} weighted={weighted} /></div>
         : <p className="mt-2 text-muted-foreground">No breakdown was saved for this check.</p>}

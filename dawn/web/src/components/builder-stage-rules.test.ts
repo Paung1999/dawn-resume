@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  issueTargetId, stepIssues, bulletNeedsDetails, emailError, experienceSuggestionRequest, fixCount, moveItem, phoneError, stageHasContent, urlError, validStage, validateStage
+  issueTargetId, stepIssues, bulletNeedsDetails, emailError, experienceSuggestionRequest, fixCount, moveItem, phoneError, stageHasContent, urlError, validStage, type StageKey
 } from "@/components/builder-stage-rules";
 import type { BuilderContent } from "@/lib/types";
+
+const validateStage = (stage: StageKey, content: BuilderContent) => stepIssues(stage, content).map((issue) => issue.message);
 
 const empty: BuilderContent = {
   contact: { name: "" },

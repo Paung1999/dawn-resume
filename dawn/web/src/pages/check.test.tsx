@@ -101,6 +101,31 @@ describe("Checks", () => {
     expect(api.createAnalysis).toHaveBeenLastCalledWith("built-1", "job-2");
   });
 
+  it("points at the part of a pasted job the server turned down", async () => {
+    vi.mocked(api.createJob).mockRejectedValue(new ApiError(400, "VALIDATION_ERROR", "The request is invalid."));
+    const { user } = renderWithProviders(app, { route: "/app/check" });
+    await user.click(await screen.findByRole("button", { name: "Paste a job" }));
+    await user.type(screen.getByLabelText("Role title"), "Analyst");
+    await user.type(screen.getByLabelText("Job description"), `Short${" ".repeat(30)}`);
+    await ready("Check the match");
+    await user.click(screen.getByRole("button", { name: "Check the match" }));
+
+    const text = screen.getByLabelText("Job description");
+    await waitFor(() => expect(text).toHaveFocus());
+    expect(text).toBeInvalid();
+    expect(text).toHaveAccessibleDescription("Paste at least 30 characters of the job description. dawn saves it to Applications.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Paste at least 30 characters");
+  });
+
+  it("reads out a failed upload and ties it to the upload button", async () => {
+    vi.mocked(api.uploadResume).mockRejectedValue(new ApiError(400, "RESUME_TEXT_EMPTY", "The PDF does not contain extractable text."));
+    const { user } = renderWithProviders(app, { route: "/app/check" });
+    const upload = await screen.findByLabelText("Upload a file");
+    await user.upload(upload, new File(["x"], "scan.pdf", { type: "application/pdf" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The PDF does not contain extractable text.");
+    expect(upload).toHaveAccessibleDescription(/^The PDF does not contain extractable text\. PDF, DOCX or TXT/);
+  });
+
   it("checks a resume made in dawn on its own", async () => {
     const { user } = renderWithProviders(app, { route: "/app/check" });
     await user.click(await screen.findByRole("button", { name: "No job" }));
@@ -129,6 +154,7 @@ describe("Checks", () => {
 
     const rows = within(await screen.findByRole("table", { name: "Past checks" })).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(2);
+    expect(screen.getByRole("columnheader", { name: "Score out of 100" })).toBeInTheDocument();
     expect(within(rows[0]).getByRole("link", { name: "Resume only" })).toHaveAttribute("href", "/app/checker/c1");
     expect(rows[0]).toHaveTextContent("Failed");
     expect(rows[0]).not.toHaveTextContent("version");

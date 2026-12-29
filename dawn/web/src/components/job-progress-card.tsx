@@ -5,6 +5,7 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn, formatDate } from "@/lib/utils";
 import type { Analysis } from "@/lib/types";
+import { OutOf100 } from "@/components/out-of";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { compareChecks } from "@/lib/check-progress";
@@ -53,7 +54,7 @@ function ScoreLine({ checks, currentId }: { checks: Analysis[]; currentId: strin
 
   return (
     <div ref={containerRef} className="relative">
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT} className="block max-w-full" role="img" aria-label={`Overall score for each check: ${checks.map((check) => `${checkName(check)} ${check.overallScore}`).join(", ")}`}>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width={WIDTH} height={HEIGHT} className="block max-w-full" role="img" aria-label={`Overall score out of 100 for each check: ${checks.map((check) => `${checkName(check)} ${check.overallScore}`).join(", ")}`}>
         {[0, 50, 100].map((tick) => {
           const y = PAD.top + (1 - tick / 100) * plotHeight;
           return (
@@ -88,7 +89,7 @@ function ScoreLine({ checks, currentId }: { checks: Analysis[]; currentId: strin
           )}
           style={{ left: `${(active.x / WIDTH) * 100}%`, top: `calc(${(active.y / HEIGHT) * 100}% - 10px)` }}
         >
-          <p className="font-medium text-foreground">{active.check.overallScore} / 100</p>
+          <p className="font-medium text-foreground">{active.check.overallScore}<OutOf100 /></p>
           <p className="text-muted-foreground">{checkName(active.check)}</p>
           <p className="text-muted-foreground">{formatDate(active.check.createdAt)}</p>
         </div>
@@ -144,10 +145,10 @@ export function JobProgressCard({ analysis }: { analysis: Analysis }) {
               <div className="min-w-0">
                 {check.id === analysis.id
                   ? <p className="truncate font-semibold">{checkName(check)} <span className="font-normal text-muted-foreground">· this check</span></p>
-                  : <Link to={`/app/analyses/${check.id}`} className="truncate font-semibold hover:underline">{checkName(check)}</Link>}
+                  : <Link to={`/app/analyses/${check.id}`} className="block truncate font-semibold hover:underline">{checkName(check)}</Link>}
                 <p className="text-sm text-muted-foreground">{formatDate(check.createdAt)}</p>
               </div>
-              <span className="shrink-0 font-semibold tabular-nums">{check.overallScore}</span>
+              <span className="shrink-0 font-semibold tabular-nums">{check.overallScore}<OutOf100 /></span>
             </li>
           ))}
         </ol>

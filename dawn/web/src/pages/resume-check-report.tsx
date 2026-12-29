@@ -7,6 +7,7 @@ import type { ResumeCheck, ResumeCheckItem } from "@/lib/types";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn, formatDate } from "@/lib/utils";
 import { AllChecksLink, ReportHeader, ReportMessage } from "@/components/report-message";
+import { OutOf100 } from "@/components/out-of";
 import { CheckingPanel } from "@/components/checking-panel";
 import { ResumeFixes } from "@/components/resume-fixes";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -42,7 +43,7 @@ function EverythingChecked({ report }: { report: ResumeCheck }) {
             <details key={key} open={index === 0} className="group border-b">
               <summary className="grid min-h-16 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-4 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                 <span><span className="block text-lg font-semibold leading-snug">{title}</span><span className="block text-muted-foreground">{question}</span></span>
-                <span className="text-2xl font-semibold tabular-nums"><span className="sr-only">Score: </span>{section.score}</span>
+                <span className="text-2xl font-semibold tabular-nums"><span className="sr-only">Score: </span>{section.score}<OutOf100 className="text-base" /></span>
                 <Plus aria-hidden="true" className="h-[1.125rem] w-[1.125rem] group-open:rotate-45" />
               </summary>
               <ul className="mb-4 mt-1">

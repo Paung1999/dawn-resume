@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -7,9 +7,9 @@ import { Dee } from "@/components/dee";
 import { NIGHT_FOCUS, PUBLIC_CONTAINER as CONTAINER, PublicHeader } from "@/components/public-header";
 import { LandingSampleMatch } from "@/components/landing-sample-match";
 import { ScoreParts } from "@/components/score-parts";
-import { layoutForTemplate, TemplateThumbnail, thumbnailContentFor } from "@/components/template-gallery";
-import { getTemplateDef, type TemplateKey } from "@/lib/template-registry";
-import { DEFAULT_BUILDER_LAYOUT } from "@/lib/types";
+import { LoadBoundary } from "@/components/load-boundary";
+import type { TemplateKey } from "@/lib/template-registry";
+import { useNearScreen } from "@/lib/use-near-screen";
 import { usePageTitle } from "@/lib/use-page-title";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,13 @@ const REWORDING = [
   { name: "Thrown away", className: "text-[#fdba8c]", line: <>Built a GraphQL API with <del>Apollo</del>, serving <del>2M queries a day</del>.</> }
 ];
 
-const SHOWN_TEMPLATES: TemplateKey[] = ["bold_header", "executive", "timeline", "studio"];
+const LandingTemplate = lazy(() => import("@/components/landing-template"));
+/** Holds the place of a template's picture, so nothing moves when it arrives. */
+const TEMPLATE_BLANK = <div className="border border-border bg-white" style={{ aspectRatio: "210 / 297" }} />;
+// The names are written out here because looking them up would load every template.
+const SHOWN_TEMPLATES: Array<{ key: TemplateKey; name: string }> = [
+  { key: "bold_header", name: "Bold Header" }, { key: "executive", name: "Executive" }, { key: "timeline", name: "Timeline" }, { key: "studio", name: "Studio" }
+];
 
 const TRACKED_JOBS = [
   { title: "Senior Backend Engineer", company: "Marlow Freight", stage: "Interview", sent: "Tailored copy", note: "Follow up on 8 January", due: true },
@@ -60,6 +66,7 @@ const QUESTIONS = [
 
 export function LandingPage() {
   usePageTitle();
+  const [templatesRef, templatesNear] = useNearScreen<HTMLUListElement>();
   // Set by Settings after an account is deleted. The flag is removed from the address straight away
   // so a reload doesn't show the notice again.
   const [accountDeleted] = useState(() => new URLSearchParams(window.location.search).has("account-deleted"));
@@ -73,9 +80,10 @@ export function LandingPage() {
         <nav aria-label="Main" className="hidden gap-8 whitespace-nowrap text-base lg:flex">
           {NAV_LINKS.map((link) => <a key={link.href} href={link.href} className={NIGHT_LINK}>{link.label}</a>)}
         </nav>
-        <div className="ml-auto flex items-center gap-2 text-base sm:gap-4">
+        {/* Smaller on narrow phones, so both links fit beside the logo. */}
+        <div className="ml-auto flex items-center gap-2 text-base max-[400px]:gap-1 max-[400px]:text-[0.9375rem] sm:gap-4">
           <Link to="/login" className={cn(NIGHT_LINK, "whitespace-nowrap px-2 py-2")}>Sign in</Link>
-          <Link to="/register" className={cn(buttonVariants(), "whitespace-nowrap bg-white px-5 text-slate-900 shadow-none hover:bg-teal-100 hover:opacity-100", NIGHT_FOCUS)}>Get started</Link>
+          <Link to="/register" className={cn(buttonVariants(), "whitespace-nowrap bg-white px-5 text-slate-900 max-[400px]:px-3 max-[400px]:text-[0.9375rem] shadow-none hover:bg-teal-100 hover:opacity-100", NIGHT_FOCUS)}>Get started</Link>
         </div>
       </PublicHeader>
 
@@ -99,7 +107,7 @@ export function LandingPage() {
                 </p>
                 <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
                   <Link to="/register" className={PRIMARY_BUTTON}>Build your resume</Link>
-                  <Link to="/register" className={cn("rounded py-2.5 underline decoration-1 underline-offset-[5px] hover:text-teal-300", NIGHT_FOCUS)}>Upload one you have</Link>
+                  <Link to="/register" state={{ from: "/app/resumes/new" }} className={cn("rounded py-2.5 underline decoration-1 underline-offset-[5px] hover:text-teal-300", NIGHT_FOCUS)}>Upload one you have</Link>
                 </div>
               </div>
               <div className="flex justify-center pt-10 lg:pt-12">
@@ -147,16 +155,13 @@ export function LandingPage() {
             <h2 className={cn(HEADING, "max-w-[22ch]")}>Twenty templates, seven steps, one clean PDF</h2>
             <p className="text-pretty text-muted-foreground">Switch template, colour or font at any point without retyping.</p>
           </div>
-          <ul className="mt-11 grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-7 lg:grid-cols-4">
-            {SHOWN_TEMPLATES.map((key) => {
-              const template = getTemplateDef(key);
-              return (
-                <li key={key} className="min-w-0">
-                  <TemplateThumbnail content={thumbnailContentFor(undefined, template)} layout={layoutForTemplate(DEFAULT_BUILDER_LAYOUT, template)} />
-                  <p className="mt-3 font-semibold">{template.name}</p>
-                </li>
-              );
-            })}
+          <ul ref={templatesRef} className="mt-11 grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-7 lg:grid-cols-4">
+            {SHOWN_TEMPLATES.map(({ key, name }) => (
+              <li key={key} className="min-w-0">
+                {templatesNear ? <LoadBoundary fallback={TEMPLATE_BLANK}><Suspense fallback={TEMPLATE_BLANK}><LandingTemplate templateKey={key} /></Suspense></LoadBoundary> : TEMPLATE_BLANK}
+                <p className="mt-3 font-semibold">{name}</p>
+              </li>
+            ))}
           </ul>
         </section>
 

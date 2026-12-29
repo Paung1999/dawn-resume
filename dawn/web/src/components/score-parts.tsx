@@ -1,4 +1,5 @@
 import type { ScoreBreakdown } from "@/lib/types";
+import { OutOf100 } from "@/components/out-of";
 
 /** The weights of scoring v2, in percent. They match OVERALL_WEIGHTS in api/src/services/analysis/scoring.ts. */
 const PARTS: Array<{ key: keyof ScoreBreakdown; name: string; detail: string; weight: number }> = [
@@ -34,7 +35,7 @@ export function ScoreParts({ label, breakdown, weighted = true }: { label: strin
                 </div>
                 {weighted && <span className="w-11 text-right tabular-nums text-muted-foreground">{weight}%</span>}
               </div>
-              <span role="cell" className="w-10 text-right text-xl font-semibold tabular-nums">{value}</span>
+              <span role="cell" className="w-[4.25rem] shrink-0 whitespace-nowrap text-right text-xl font-semibold tabular-nums">{value}<OutOf100 className="text-base" /></span>
             </div>
           </div>
         );

@@ -119,7 +119,7 @@ export function DashboardResumes() {
         ) : (
           <div className="mt-3">
             <p className="text-muted-foreground">No resumes yet. Choose a template and dawn will guide you through each section.</p>
-            <Link to="/app/resumes/new" className={cn(buttonVariants(), "mt-4")}>Build your first resume</Link>
+            <Link to="/app/resumes/new" className={cn(buttonVariants({ variant: "outline" }), "mt-4")}>Build your first resume</Link>
           </div>
         )}
 

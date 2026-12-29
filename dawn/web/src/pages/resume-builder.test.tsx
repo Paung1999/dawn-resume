@@ -35,10 +35,15 @@ function openStep(step: string, changes: Partial<BuilderContent> = {}, layoutCha
   return renderWithProviders(<ResumeBuilderPage />, { route: `/app/resumes/resume-1/build/${step}`, path: "/app/resumes/:resumeId/build/:stage" });
 }
 
+/** Answers only the width question; other queries, such as reduced motion, don't match. */
+function stubScreen({ wide }: { wide: boolean }) {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: wide && query.includes("min-width"), addEventListener() {}, removeEventListener() {} }));
+}
+
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("scrollTo", vi.fn());
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  stubScreen({ wide: true });
   Element.prototype.scrollIntoView = vi.fn();
   window.localStorage.clear();
   vi.spyOn(api, "getBuilderResumeHealth").mockResolvedValue(health);
@@ -115,6 +120,26 @@ describe("Builder steps", () => {
     expect(api.updateBuilderResume).toHaveBeenCalled();
   });
 
+  it("opens the entry with something missing and moves to its field", async () => {
+    const { user } = openStep("experience", { experience: [content.experience[0], { ...content.experience[1], employer: "" }] });
+    expect(await screen.findByRole("button", { name: "Edit Junior Accountant" })).toHaveAccessibleDescription("Add the employer.");
+    await user.click(screen.getByRole("button", { name: "Next: Skills" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Employer")).toHaveFocus());
+    const employer = screen.getByLabelText("Employer");
+    expect(employer).toBeInvalid();
+    expect(employer).toHaveAccessibleDescription("Add the employer.");
+    await user.type(employer, "B");
+    expect(employer).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("shows a short summary's problem at the field", async () => {
+    const { user } = openStep("summary", { summary: "Too short." });
+    await user.click(await screen.findByRole("button", { name: "Next: Finish" }));
+    await waitFor(() => expect(screen.getByLabelText("Your summary")).toHaveFocus());
+    expect(screen.getByLabelText("Your summary")).toHaveAccessibleDescription("Write a summary of at least 20 characters.");
+  });
+
   it("opens one job at a time and asks before deleting one", async () => {
     const { user } = openStep("experience");
 
@@ -184,6 +209,24 @@ describe("Finish", () => {
     await waitFor(() => expect(screen.getByLabelText(/Phone/)).toHaveFocus());
   });
 
+  it("puts the download before the preview and design on phones, and after them on wide screens", async () => {
+    const order = () => [screen.getByRole("button", { name: "Download PDF" }), screen.getByRole("region", { name: "Resume preview" }), screen.getByRole("region", { name: "Design" })]
+      .map((element, place) => ({ element, name: ["download", "preview", "design"][place] }))
+      .sort((a, b) => a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+      .map(({ name }) => name);
+
+    stubScreen({ wide: false });
+    const phone = openStep("finalize");
+    await screen.findByRole("button", { name: "Download PDF" });
+    expect(order()).toEqual(["download", "preview", "design"]);
+    phone.unmount();
+
+    stubScreen({ wide: true });
+    openStep("finalize");
+    await screen.findByRole("button", { name: "Download PDF" });
+    expect(order()).toEqual(["design", "preview", "download"]);
+  });
+
   it("asks before downloading with something to fix", async () => {
     vi.spyOn(api, "exportBuilderPdf").mockResolvedValue(new Blob(["pdf"]));
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
@@ -201,7 +244,8 @@ describe("Finish", () => {
     vi.spyOn(api, "createBuilderVersion").mockResolvedValue({ versionNumber: 3 } as never);
     const { user } = openStep("finalize");
 
-    expect(await screen.findByRole("heading", { name: "Health 81" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Health 81 out of 100" })).toBeInTheDocument();
+    expect(screen.getByText("70", { selector: "details span" })).toHaveTextContent("70/100");
     expect(screen.getByText(/Biggest gain: Add numbers\./)).toBeInTheDocument();
     expect(await screen.findByText(/nothing left to fix/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Your resume is ready" })).toBeInTheDocument();
