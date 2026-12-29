@@ -32,7 +32,7 @@ beforeEach(() => {
 describe("Examples page", () => {
   it("filters by field and job, and offers a way back when nothing fits", async () => {
     const { user } = renderWithProviders(app, { route: "/app/examples" });
-    expect(roles()).toHaveLength(8);
+    expect(roles()).toHaveLength(18);
     expect(screen.getByText(/people and companies are invented/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Health and education" }));
@@ -43,7 +43,7 @@ describe("Examples page", () => {
     expect(screen.getByText("No example for that job yet")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Show all examples" }));
-    expect(roles()).toHaveLength(8);
+    expect(roles()).toHaveLength(18);
     expect(screen.getByLabelText("Search by job")).toHaveFocus();
   });
 });
@@ -95,11 +95,12 @@ describe.each(exampleResumes)("$key example", (example) => {
 
   it("starts a resume with nothing but its structure", () => {
     const created = resumeFromExample(example);
-    const headings = content.skills.map((group) => group.category);
-    // Whatever is written in the new resume is a skill heading or a language level. No example text, and no hints.
+    const headings = [...content.skills.map((group) => group.category), ...content.customSections.map((section) => section.title)];
+    // Whatever is written in the new resume is a skill heading, a section title or a language level. No example text, and no hints.
     expect(texts(created.content).filter(Boolean).filter((text) => !headings.includes(text) && text !== "basic")).toEqual([]);
     expect(created.content.experience).toHaveLength(content.experience.length);
-    expect(created.content.skills!.map((group) => group.category)).toEqual(headings);
+    expect([...created.content.skills!.map((group) => group.category), ...created.content.customSections!.map((section) => section.title)]).toEqual(headings);
+    expect(created.layout.sectionOrder!.filter((key) => key.startsWith("custom:"))).toEqual(created.content.customSections!.map(({ id }) => `custom:${id}`));
     expect(created.layout).toMatchObject({ templateKey: example.template, exampleKey: example.key, sectionOrder: exampleLayout(example).sectionOrder });
 
     const shown = builderHints(example.key)!;
@@ -118,7 +119,7 @@ describe.each(exampleResumes)("$key example", (example) => {
     const starting = startingPageContent(example);
     expect(starting.experience).toHaveLength(content.experience.length);
     expect(starting.skills.map((group) => group.category)).toEqual(content.skills.map((group) => group.category));
-    const headings = content.skills.map((group) => group.category);
+    const headings = [...content.skills.map((group) => group.category), ...content.customSections.map((section) => section.title)];
     const own = texts(content).filter((text) => text && !headings.includes(text));
     expect(texts(starting).filter((text) => own.includes(text))).toEqual([]);
   });

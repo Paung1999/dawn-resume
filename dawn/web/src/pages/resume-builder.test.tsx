@@ -81,6 +81,18 @@ describe("Hints from an example", () => {
 });
 
 describe("Builder steps", () => {
+  it("adds a ready-made section once, with guidance that is not saved", async () => {
+    const { user } = openStep("additional");
+    await user.click(await screen.findByRole("button", { name: "Add Volunteering" }));
+    expect(screen.queryByRole("button", { name: "Add Volunteering" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Section title")).toHaveValue("Volunteering");
+    await user.type(screen.getByPlaceholderText("Your role"), "Library helper");
+    await waitFor(() => expect(JSON.stringify(vi.mocked(api.updateBuilderResume).mock.calls)).toContain("Library helper"), { timeout: 4000 });
+    const [, saved] = vi.mocked(api.updateBuilderResume).mock.calls.at(-1)!;
+    expect(saved.content!.customSections).toEqual([expect.objectContaining({ title: "Volunteering", entries: [expect.objectContaining({ title: "Library helper", bullets: [] })] })]);
+    expect(saved.layout!.sectionOrder).toContain(`custom:${saved.content!.customSections![0]!.id}`);
+  });
+
   it("counts what to fix on each step that has been started", async () => {
     openStep("heading", { contact: { ...content.contact, phone: "" }, experience: [{ id: "exp-1", title: "Accountant" }], summary: "" });
 

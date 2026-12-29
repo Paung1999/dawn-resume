@@ -138,6 +138,9 @@ const legacyCustomSectionSchema = z.object({ id: idSchema, title: text(40).min(1
   }));
 const customSectionSchema = z.union([customSectionEntryListSchema, legacyCustomSectionSchema]);
 
+// Keep in sync with MAX_CUSTOM_SECTIONS in web/src/components/builder-languages-custom-sections.tsx.
+const maxCustomSections = 6;
+
 export const resumeContentSchema = z.object({
   contact: contactSchema,
   summary: optionalText(3000),
@@ -148,7 +151,7 @@ export const resumeContentSchema = z.object({
   certifications: z.array(certificationEntrySchema).max(30).default([]),
   awards: z.array(awardEntrySchema).max(30).default([]),
   languages: z.array(normalizedLanguageEntrySchema).max(30).default([]),
-  customSections: z.array(customSectionSchema).max(3).default([])
+  customSections: z.array(customSectionSchema).max(maxCustomSections).default([])
 }).strict();
 
 export const resumeContentPatchSchema = resumeContentSchema.deepPartial();
@@ -194,7 +197,7 @@ export const resumeLayoutSchema = z.object({
   spellcheckLanguage: z.enum(spellcheckLanguageKeys),
   ignoredSpellcheckRules: z.array(z.string().trim().min(1).max(200)).max(200),
   spellcheckDictionaryWords: z.array(z.string().trim().min(1).max(120)).max(500),
-  sectionOrder: z.array(sectionOrderEntrySchema).min(1).max(sectionKeys.length + 4).refine(
+  sectionOrder: z.array(sectionOrderEntrySchema).min(1).max(sectionKeys.length + maxCustomSections + 1).refine(
     (value) => new Set(value).size === value.length,
     "Section order cannot contain duplicates."
   ),
