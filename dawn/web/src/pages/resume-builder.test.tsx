@@ -240,6 +240,14 @@ describe("Finish", () => {
     await waitFor(() => expect(api.exportBuilderPdf).toHaveBeenCalledWith("resume-1"));
   });
 
+  it("says in plain words when the PDF could not be made", async () => {
+    vi.spyOn(api, "exportBuilderPdf").mockRejectedValue(new TypeError("Failed to fetch"));
+    const { user } = openStep("finalize");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Download PDF" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Download PDF" }));
+    expect(await screen.findByText("Could not make your PDF. Check your internet connection and try again.")).toBeInTheDocument();
+  });
+
   it("shows the health score, its biggest gain and saves a version", async () => {
     vi.spyOn(api, "createBuilderVersion").mockResolvedValue({ versionNumber: 3 } as never);
     const { user } = openStep("finalize");

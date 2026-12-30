@@ -26,8 +26,13 @@ function dateRange(start?: string, end?: string, current?: boolean) {
   return joinParts([start, current ? "Present" : end], " – ");
 }
 
+/** Can be tapped anywhere on the nearest `relative` parent. Anything there with its own click, such as a list to open, must be `relative` too. */
 function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
-  return <input type="checkbox" checked={checked} onChange={onChange} aria-label={label} className="mt-0.5 h-5 w-5 shrink-0 accent-[hsl(var(--brand))]" />;
+  return (
+    <label className="flex shrink-0 cursor-pointer after:absolute after:inset-0">
+      <input type="checkbox" checked={checked} onChange={onChange} aria-label={label} className="mt-0.5 h-5 w-5 accent-[hsl(var(--brand))]" />
+    </label>
+  );
 }
 
 function SectionCard({ title, description, included, onToggle, children }: {
@@ -39,7 +44,7 @@ function SectionCard({ title, description, included, onToggle, children }: {
 }) {
   return (
     <Card className={cn(!included && "opacity-60")}>
-      <CardHeader className="pb-3">
+      <CardHeader className="relative pb-3">
         <div className="flex items-start gap-3">
           {onToggle && <Checkbox checked={included} onChange={onToggle} label={`Include ${title}`} />}
           <div className="min-w-0">
@@ -55,7 +60,7 @@ function SectionCard({ title, description, included, onToggle, children }: {
 
 function EntryRow({ checked, onToggle, label, children }: { checked: boolean; onToggle: () => void; label: string; children: ReactNode }) {
   return (
-    <div className={cn("flex items-start gap-3 border-t pt-3 first:border-t-0 first:pt-0", !checked && "opacity-60")}>
+    <div className={cn("relative flex items-start gap-3 border-t pt-3 first:border-t-0 first:pt-0", !checked && "opacity-60")}>
       <Checkbox checked={checked} onChange={onToggle} label={label} />
       <div className="min-w-0 flex-1">{children}</div>
     </div>
@@ -153,7 +158,7 @@ function ImportReview({ data, sourceText }: { data: BuilderImportPreview; source
                   <p className="font-semibold">{joinParts([entry.title || "Untitled role", entry.employer], " at ")}</p>
                   <p className="text-sm text-muted-foreground">{joinParts([dateRange(entry.startDate, entry.endDate, entry.current) || "No dates found", entry.location])}</p>
                   {entry.bullets && entry.bullets.length > 0 && (
-                    <details className="mt-2">
+                    <details className="relative mt-2">
                       <summary className="cursor-pointer text-sm font-semibold text-subtle">{entry.bullets.length} bullet{entry.bullets.length === 1 ? "" : "s"}</summary>
                       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-5 text-muted-foreground">{entry.bullets.map((bullet, index) => <li key={index}>{bullet}</li>)}</ul>
                     </details>

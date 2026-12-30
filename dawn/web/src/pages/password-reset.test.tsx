@@ -67,6 +67,19 @@ describe("Forgotten password", () => {
     expect(screen.getByLabelText("New password")).toHaveAccessibleDescription("Enter a password of at least 8 characters. Use at least 8 characters.");
   });
 
+  it("skips past the header without losing the reset link", async () => {
+    vi.mocked(api.resetPassword).mockResolvedValue(undefined);
+    const { user } = open("/reset-password#token=abc-123_x");
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("main")).toHaveFocus();
+
+    await user.type(screen.getByLabelText("New password"), "new-password-2");
+    await user.click(screen.getByRole("button", { name: "Save new password" }));
+    expect(api.resetPassword).toHaveBeenCalledWith({ token: "abc-123_x", newPassword: "new-password-2" });
+  });
+
   it("saves the new password, then says so on the sign-in page", async () => {
     vi.mocked(api.resetPassword).mockResolvedValue(undefined);
     const { user } = open("/reset-password#token=abc-123_x");

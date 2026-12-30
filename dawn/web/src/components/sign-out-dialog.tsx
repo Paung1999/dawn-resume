@@ -26,6 +26,7 @@ export function SignOutDialog({ open, onCancel }: { open: boolean; onCancel: () 
       confirmLabel="Sign out"
       pendingLabel="Signing out..."
       confirmVariant="default"
+      warning={false}
       pending={pending}
       onCancel={onCancel}
       onConfirm={() => void signOut()}

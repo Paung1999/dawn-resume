@@ -81,7 +81,7 @@ export function BuilderFinalizeDownload({ resumeId, resumeName, content, layout,
       } catch (error) {
         setPdfExportError(error instanceof ApiError
           ? error.message
-          : "Could not reach the server-side PDF exporter. Check the API connection and retry.");
+          : "Could not make your PDF. Check your internet connection and try again.");
         return;
       }
 
