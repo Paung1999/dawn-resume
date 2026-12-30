@@ -61,8 +61,8 @@
   }
 
   /*
-   * Dark theme: the navy of the landing page extended to the whole app, with teal lifted to teal-300 so it stays
-   * legible. Every text pair is ≥5.7:1; input borders are ≥3:1. Resume paper is never themed: it stays white.
+   * Dark theme: the navy of the landing page extended to the whole app, with teal lifted to dawn Teal #5DEAD5 for
+   * buttons, links and the active tab so it stays legible. Every text pair is ≥5.7:1; input borders are ≥3:1. Resume paper is never themed: it stays white.
    */
   .dark {
     --background: 222 47% 7%;
@@ -74,7 +74,7 @@
     --sidebar: 222 47% 9%;
     --sidebar-foreground: 215 20% 78%;
     --sidebar-border: 217 33% 18%;
-    --primary: 210 40% 96%;
+    --primary: 171 77% 64%;
     --primary-foreground: 222 47% 11%;
     --secondary: 217 33% 17%;
     --secondary-foreground: 210 40% 96%;
