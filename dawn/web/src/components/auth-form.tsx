@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { PUBLIC_CONTAINER, PublicHeader } from "@/components/public-header";
+import { MAIN_ID, SkipLink } from "@/components/skip-link";
 import { describeField } from "@/components/form-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,10 +19,11 @@ export const AUTH_LINK = "inline-block rounded py-1 text-sm font-semibold text-b
 export function AuthPageShell({ header, children }: { header: ReactNode; children: ReactNode }) {
   return (
     <div className="public-site flex min-h-screen flex-col bg-secondary text-foreground dark:bg-background">
+      <SkipLink />
       <PublicHeader>
         <div className="ml-auto flex items-center gap-4 text-base">{header}</div>
       </PublicHeader>
-      <main className={cn(PUBLIC_CONTAINER, "flex flex-1 flex-col justify-center py-10 sm:pb-[4.5rem] sm:pt-14")}>{children}</main>
+      <main id={MAIN_ID} tabIndex={-1} className={cn(PUBLIC_CONTAINER, "flex flex-1 scroll-mt-24 flex-col justify-center focus:outline-none py-10 sm:pb-[4.5rem] sm:pt-14")}>{children}</main>
     </div>
   );
 }

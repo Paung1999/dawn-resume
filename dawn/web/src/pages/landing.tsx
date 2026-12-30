@@ -7,6 +7,7 @@ import { Dee } from "@/components/dee";
 import { NIGHT_FOCUS, PUBLIC_CONTAINER as CONTAINER, PublicHeader } from "@/components/public-header";
 import { LandingSampleMatch } from "@/components/landing-sample-match";
 import { ScoreParts } from "@/components/score-parts";
+import { MAIN_ID, SkipLink } from "@/components/skip-link";
 import { LoadBoundary } from "@/components/load-boundary";
 import type { TemplateKey } from "@/lib/template-registry";
 import { useNearScreen } from "@/lib/use-near-screen";
@@ -76,6 +77,7 @@ export function LandingPage() {
 
   return (
     <div id="top" className="public-site min-h-screen bg-card text-[1.0625rem] leading-relaxed text-foreground dark:bg-background">
+      <SkipLink />
       <PublicHeader onLanding>
         <nav aria-label="Main" className="hidden gap-8 whitespace-nowrap text-base lg:flex">
           {NAV_LINKS.map((link) => <a key={link.href} href={link.href} className={NIGHT_LINK}>{link.label}</a>)}
@@ -87,7 +89,7 @@ export function LandingPage() {
         </div>
       </PublicHeader>
 
-      <main>
+      <main id={MAIN_ID} tabIndex={-1} className="scroll-mt-24 focus:outline-none">
         <section className="relative overflow-hidden bg-night text-slate-50">
           <div aria-hidden="true" className="absolute -bottom-[30rem] left-1/2 h-[60rem] w-[60rem] -translate-x-1/2 rounded-full bg-[#0e2a38] lg:ml-[22.5rem]" />
           <div aria-hidden="true" className="absolute -bottom-[21.875rem] left-1/2 h-[43.75rem] w-[43.75rem] -translate-x-1/2 rounded-full bg-[#11404a] lg:ml-[22.5rem]" />
@@ -153,7 +155,7 @@ export function LandingPage() {
         <section id="templates" className={cn(CONTAINER, SECTION)}>
           <div className={cn(FADE, "grid gap-x-16 gap-y-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-end")}>
             <h2 className={cn(HEADING, "max-w-[22ch]")}>Twenty templates, seven steps, one clean PDF</h2>
-            <p className="text-pretty text-muted-foreground">Switch template, colour or font at any point without retyping.</p>
+            <p className="text-pretty text-muted-foreground">Switch template, color or font at any point without retyping.</p>
           </div>
           <ul ref={templatesRef} className="mt-11 grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-7 lg:grid-cols-4">
             {SHOWN_TEMPLATES.map(({ key, name }) => (

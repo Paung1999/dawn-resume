@@ -6,6 +6,7 @@ import { themeOptions, useTheme } from "@/lib/theme";
 import { buttonVariants } from "@/components/ui/button";
 import { DawnLogo } from "@/components/dawn-logo";
 import { LoadBoundary } from "@/components/load-boundary";
+import { MAIN_ID, SkipLink } from "@/components/skip-link";
 import { SignOutDialog } from "@/components/sign-out-dialog";
 import { preloadSignedInPages } from "@/lib/pages";
 import { cn } from "@/lib/utils";
@@ -154,9 +155,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell min-h-screen bg-background">
-      <a href="#main-content" className="sr-only z-50 rounded-control bg-primary text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-4 focus:py-2 focus:outline-none focus:ring-2 focus:ring-ring">
-        Skip to main content
-      </a>
+      <SkipLink />
 
       {/* It scrolls away on phones, where it takes two rows. */}
       {!isBuilderRoute && (
@@ -196,7 +195,7 @@ export function AppShell() {
         </header>
       )}
 
-      <main id="main-content" ref={mainRef} tabIndex={-1} className={cn("focus:outline-none", !isBuilderRoute && "mx-auto max-w-[77.5rem] px-5 pb-16 pt-8 sm:px-8 sm:pt-10")}>
+      <main id={MAIN_ID} ref={mainRef} tabIndex={-1} className={cn("scroll-mt-24 focus:outline-none", !isBuilderRoute && "mx-auto max-w-[77.5rem] px-5 pb-16 pt-8 sm:px-8 sm:pt-10")}>
         <LoadBoundary resetKey={pathname} className={messageSpace}>
           <Suspense fallback={<p role="status" className={cn("text-muted-foreground", messageSpace)}>Loading...</p>}><Outlet /></Suspense>
         </LoadBoundary>

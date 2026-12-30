@@ -37,6 +37,13 @@ describe("Landing page", () => {
     expect(Math.round(total)).toBe(79);
   });
 
+  it("lets the keyboard skip the header", async () => {
+    const { user } = renderWithProviders(<LandingPage />);
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("main")).toHaveFocus();
+  });
+
   it("promises the number of templates the gallery really has", () => {
     renderWithProviders(<LandingPage />);
     expect(screen.getByRole("heading", { name: /Twenty templates/ })).toBeInTheDocument();

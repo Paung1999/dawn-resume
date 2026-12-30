@@ -99,6 +99,7 @@ describe("Settings", () => {
     const { user } = renderWithProviders(<SettingsPage />);
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     expect(auth.logout).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Sign out of dawn?" }).querySelector(".lucide-triangle-alert")).toBeNull();
     await user.click(within(screen.getByRole("dialog", { name: "Sign out of dawn?" })).getByRole("button", { name: "Sign out" }));
     expect(auth.logout).toHaveBeenCalledOnce();
   });
