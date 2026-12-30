@@ -89,6 +89,44 @@ describe("Overview", () => {
     expect(await screen.findByRole("link", { name: "Edit Backend resume" })).toHaveAttribute("href", "/app/resumes/r1/build/heading");
     expect(screen.getByRole("link", { name: "Check Backend resume" })).toHaveAttribute("href", "/app/check?resumeId=r1");
   });
+
+  it("searches and sorts a long list of resumes once it is open", async () => {
+    const names = ["Teacher", "Nurse", "Accountant", "Designer", "Accountant 2", "Driver", "Chef"];
+    vi.mocked(api.listBuilderResumes).mockResolvedValue(names.map((name, index) => ({ id: name, name, updatedAt: `2026-01-1${7 - index}T10:00:00Z`, templateKey: "classic" })) as never);
+    const { user } = renderWithProviders(app, { route: "/app" });
+    const region = within(await screen.findByRole("region", { name: "Your resumes" }));
+    const shown = () => region.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+    await user.click(await region.findByRole("button", { name: "See all 7" }));
+    expect(shown()).toEqual(names);
+
+    const search = region.getByRole("searchbox", { name: "Search by name or template" });
+    await user.type(search, "account");
+    expect(shown()).toEqual(["Accountant", "Accountant 2"]);
+    expect(region.getByRole("status")).toHaveTextContent("2 of 7 resumes");
+
+    await user.type(search, "x");
+    expect(shown()).toEqual([]);
+    expect(region.getByRole("status")).toHaveTextContent("No resumes match “accountx”.");
+    await user.click(region.getByRole("button", { name: "Clear search" }));
+    expect(search).toHaveFocus();
+    expect(shown()).toHaveLength(7);
+
+    await user.selectOptions(region.getByRole("combobox", { name: "Sort by" }), "Name, A to Z");
+    expect(shown().slice(0, 3)).toEqual(["Accountant", "Accountant 2", "Chef"]);
+
+    // Closing the list goes back to the latest three.
+    await user.click(region.getByRole("button", { name: "Show fewer" }));
+    expect(shown()).toEqual(names.slice(0, 3));
+    expect(region.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
+  it("leaves search out of a list that is quick to look through", async () => {
+    vi.mocked(api.listBuilderResumes).mockResolvedValue(["A", "B", "C", "D"].map((name) => ({ id: name, name, updatedAt: "2026-01-02T10:00:00Z" })) as never);
+    const { user } = renderWithProviders(app, { route: "/app" });
+    await user.click(await screen.findByRole("button", { name: "See all 4" }));
+    expect(screen.getByRole("heading", { name: "D" })).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
 });
 
 describe("App header", () => {
