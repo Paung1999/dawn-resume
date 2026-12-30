@@ -11,7 +11,8 @@ const puppeteer = require(path.join(root, "api/node_modules/puppeteer"));
 const fileUrl = (p) => "file:///" + p.replace(/\\/g, "/");
 const logo = fileUrl(path.join(root, "web/public/dawn-logo-transparent.png"));
 const fontDir = path.join(root, "web/node_modules/@fontsource/inter/files");
-const fontFaces = [400, 500, 600, 700, 800]
+const archivo = fileUrl(path.join(root, "web/node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2"));
+const fontFaces = `@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;src:url("${archivo}")}\n` + [400, 500, 600, 700, 800]
   .map((w) => `@font-face{font-family:Inter;font-weight:${w};src:url("${fileUrl(path.join(fontDir, `inter-latin-${w}-normal.woff2`))}")}`)
   .join("\n");
 
@@ -22,7 +23,7 @@ function inline(text) {
   const codes = [];
   let s = text.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
   s = esc(s);
-  // Colour swatches written as placeholder images
+  // Color swatches written as placeholder images
   s = s.replace(/!\[\]\(https:\/\/placehold\.co\/\d+x\d+\/([0-9A-Fa-f]{6})\/[^)]*\)/g, (_, hex) => `<span class="swatch" style="background:#${hex}"></span>`);
   s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => `<img alt="${alt}" src="${/^https?:/.test(src) ? src : fileUrl(path.join(here, src))}">`);
   s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => (/^https?:/.test(href) ? `<a href="${href}">${label}</a>` : `<span class="ref">${label}</span>`));
@@ -131,6 +132,16 @@ const stylePanel = `
   <div class="hz"></div>
 </div>`;
 
+// The app's look, light and dark side by side.
+const appPanel = `
+<div class="app-panel">
+  ${["light", "dark"].map((mode) => `<div class="${mode}">
+    <div class="t">Your resumes</div>
+    <div class="box"><b>Apply for Accountant</b><span>75 out of 100</span><div><i class="main">Open job</i><i class="line">Cancel</i></div></div>
+    <u>See all</u>
+  </div>`).join("")}
+</div>`;
+
 const typePanel = `
 <div class="panel type-panel">
   <div class="row"><span class="lbl">Headline · ExtraBold 800</span><div class="hl">Build a resume that <em>gets noticed.</em></div></div>
@@ -144,7 +155,9 @@ const body = sections.map((s) => {
   let html = markdown(s);
   if (/^## 2\./.test(s)) html = html.replace("</p>", `</p>${logoPanel}`);
   if (/^## 4\./.test(s)) html += typePanel;
-  if (/^## 5\./.test(s)) html += stylePanel;
+  if (/^## 5\./.test(s)) html = html.replace(/(?=<h3>Social images)/, appPanel).replace(/(?=<h3>Everywhere)/, stylePanel);
+  // Parts with a picture and a table start on their own page, so they stay together.
+  html = html.replace(/<h3>(?=Dee, the mascot|On social images|Social images)/g, '<h3 class="new-page">');
   html = `<section class="page">${html}</section>`;
   return /^## 8\./.test(s) ? html + kitPage : html;
 }).join("\n");
@@ -179,8 +192,10 @@ body{margin:0;font-family:Inter,sans-serif;font-size:10pt;line-height:1.55;color
 h2{font-size:24pt;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:#0F172A;margin:0 0 6mm;padding-bottom:4mm;border-bottom:2px solid transparent;
   border-image:linear-gradient(90deg,#00F0D4,#00BCE8,transparent) 1}
 h3{font-size:12.5pt;font-weight:700;color:#0F172A;margin:7mm 0 2.5mm;break-after:avoid}
+.new-page{break-before:page;margin-top:0}
 h4{font-size:11pt;margin:5mm 0 2mm}
 p{margin:0 0 3mm}
+p:has(+ blockquote){break-after:avoid}
 strong{font-weight:700;color:#0F172A}
 .ref{color:#137169;font-weight:600}
 a{color:#137169;text-decoration:none;font-weight:600}
@@ -232,6 +247,19 @@ blockquote p:last-child{margin:0}
 .style-panel .card span{color:#94A3B8;font-size:8.5pt}
 .style-panel .pill{margin-left:auto;border-radius:999px;padding:3mm 6mm;font-weight:700;color:#0F172A;background:linear-gradient(90deg,#00F0D4,#00BCE8)}
 .style-panel .hz{position:absolute;left:0;right:0;bottom:6mm;height:2px;background:linear-gradient(90deg,transparent,#00F0D4 30%,#00BCE8 70%,transparent);opacity:.6}
+.app-panel{display:grid;grid-template-columns:1fr 1fr;margin:3mm 0 6mm;border:1px solid #CBD5E1;font-family:Archivo,sans-serif;break-inside:avoid}
+.app-panel>div{padding:7mm}
+.app-panel .light{background:#fff;color:#0F172A;--panel:#E9EFF3;--soft:#475569;--main:#137169;--on:#fff;--line:#0F172A;--link:#137169}
+.app-panel .dark{background:#0B1220;color:#F1F5F9;--panel:#1E293B;--soft:#94A3B8;--main:#5DEAD5;--on:#0F172A;--line:#64748B;--link:#5DEAD5}
+.app-panel .t{font-size:14pt;font-weight:600;font-stretch:106%;padding-bottom:2mm;border-bottom:1px solid currentColor}
+.app-panel .box{all:unset;display:block;background:var(--panel);padding:4mm 5mm;margin:4mm 0}
+.app-panel b{display:block;font-weight:600}
+.app-panel span{color:var(--soft);font-size:9pt}
+.app-panel .box div{margin-top:3mm}
+.app-panel i{display:inline-block;font-style:normal;font-weight:600;font-size:9pt;border-radius:6px;padding:2mm 4mm;margin-right:2mm;border:1px solid var(--line)}
+.app-panel i.main{background:var(--main);border-color:var(--main);color:var(--on)}
+.app-panel u{color:var(--link);font-weight:600;font-size:9.5pt;text-underline-offset:3px}
+p>img{display:block;width:100%;margin:2mm 0 4mm;break-inside:avoid}
 .kit .col{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-bottom:5mm}
 .kit .col figure:first-child{grid-column:1/3}
 `;
@@ -241,7 +269,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><title>dawn brand
   <img class="logo" src="${logo}">
   <div class="eyebrow">Brand identity guide</div>
   <h1>A fresh start for your <em>job search.</em></h1>
-  <div class="sub">How dawn looks, sounds, and shows up on social media: logo, colour, type, voice, messaging, and a ready-to-post kit.</div>
+  <div class="sub">How dawn looks, sounds, and shows up on social media: logo, color, type, voice, messaging, and a ready-to-post kit.</div>
   <ol>${contents}</ol>
   <div class="foot">Edition ${new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</div>
 </div></div>

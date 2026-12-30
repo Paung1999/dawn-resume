@@ -43,7 +43,7 @@ The logo is in the app at [web/public/dawn-logo-transparent.png](../../web/publi
 | Part | Meaning |
 | --- | --- |
 | **The D mark** | A bold "D" with three speed lines: forward motion, a fast start. |
-| **The gradient** | Mint to sky blue, the colours of first light. |
+| **The gradient** | Mint to sky blue, the colors of first light. |
 | **The A without a crossbar** | A rising peak with a small mint triangle: the sun coming over the horizon. |
 
 ### Versions
@@ -57,10 +57,10 @@ The logo is in the app at [web/public/dawn-logo-transparent.png](../../web/publi
 
 ### Rules
 
-- **Match the logo to the background.** The main logo has white letters, so use it on Night `#0B1220` or Navy `#0F172A`. On white or very light backgrounds, use the version with navy letters. It is the only approved recolour.
+- **Match the logo to the background.** The main logo has white letters, so use it on Night `#0B1220` or Navy `#0F172A`. On white or very light backgrounds, use the version with navy letters. It is the only approved recolor.
 - **Leave space around it.** Keep empty space on every side at least as wide as one speed line is long.
 - **Minimum size:** full logo 120 px wide on screen; D mark 32 px.
-- **Don't** stretch, rotate, recolour (beyond the two versions above), add shadows or outlines, or place it over busy photos.
+- **Don't** stretch, rotate, recolor (beyond the two versions above), add shadows or outlines, or place it over busy photos.
 - **Don't** redraw the wordmark in another font.
 
 ### Writing the name
@@ -70,30 +70,53 @@ The logo is in the app at [web/public/dawn-logo-transparent.png](../../web/publi
 - The uppercase **DAWN** appears only inside the logo artwork.
 - Never "Dawn App", "DawnAI", or "D.A.W.N."
 
+### Dee, the mascot
+
+![Dee's eight poses](assets/dee-poses.svg)
+
+Dee is a rooster shaped like the D of the logo: the one who is up at dawn. Dee keeps people company in the app and on the website. Dee is not the logo and never replaces it.
+
+| Pose | Use it for |
+| --- | --- |
+| Hello | A welcome |
+| Goodbye | The end of a page |
+| Reading | dawn is working on something |
+| Found | The resume proves it |
+| Missing | A gap, said honestly |
+| Edit | Rewording a line |
+| Crow | Good news |
+| Sleep | Nothing here yet |
+
+- **One Dee at a time**, in the pose that fits what is happening.
+- **Dee stands on something:** a line or the top edge of a panel, never floating.
+- **Don't** redraw or recolor Dee.
+- Dee is drawn in [web/src/components/dee.tsx](../../web/src/components/dee.tsx). After changing it, run `node docs/brand/render-dee.cjs` to update the picture above.
+
 ---
 
-## 3. Colour
+## 3. Color
 
-Colours come from the logo and from the app's own theme in [web/src/styles.css](../../web/src/styles.css).
+Colors come from the logo and from the app's own theme in [web/src/styles.css](../../web/src/styles.css).
 
 ### Core palette
 
 | Swatch | Name | HEX | RGB | Use |
 | --- | --- | --- | --- | --- |
 | ![](https://placehold.co/40x40/0B1220/0B1220.png) | **Night** | `#0B1220` | 11, 18, 32 | Main background for social posts |
-| ![](https://placehold.co/40x40/0F172A/0F172A.png) | **Navy** | `#0F172A` | 15, 23, 42 | Backgrounds, text on teal buttons |
+| ![](https://placehold.co/40x40/0F172A/0F172A.png) | **Navy** | `#0F172A` | 15, 23, 42 | Backgrounds, text on dawn Teal buttons, text on white |
 | ![](https://placehold.co/40x40/00F0D4/00F0D4.png) | **Sunrise Mint** | `#00F0D4` | 0, 240, 212 | Gradient start, highlights |
 | ![](https://placehold.co/40x40/00BCE8/00BCE8.png) | **Morning Sky** | `#00BCE8` | 0, 188, 232 | Gradient end |
-| ![](https://placehold.co/40x40/5DEAD5/5DEAD5.png) | **dawn Teal** | `#5DEAD5` | 93, 234, 213 | Labels, links, accents on dark |
+| ![](https://placehold.co/40x40/5DEAD5/5DEAD5.png) | **dawn Teal** | `#5DEAD5` | 93, 234, 213 | Buttons, links, labels and accents on **dark** |
 
-### Supporting colours
+### Supporting colors
 
 | Swatch | Name | HEX | Use |
 | --- | --- | --- | --- |
 | ![](https://placehold.co/40x40/F1F5F9/F1F5F9.png) | **Cloud** | `#F1F5F9` | Headlines and body text on dark; light backgrounds |
 | ![](https://placehold.co/40x40/94A3B8/94A3B8.png) | **Mist** | `#94A3B8` | Secondary text on dark |
 | ![](https://placehold.co/40x40/1E293B/1E293B.png) | **Slate** | `#1E293B` | Cards and panels on dark |
-| ![](https://placehold.co/40x40/137169/137169.png) | **Deep Teal** | `#137169` | Teal text and buttons on **light** backgrounds |
+| ![](https://placehold.co/40x40/137169/137169.png) | **Deep Teal** | `#137169` | Buttons, links and teal text on **light** backgrounds |
+| ![](https://placehold.co/40x40/E9EFF3/E9EFF3.png) | **Panel** | `#E9EFF3` | Tinted panels on white in the app |
 
 ### Signature gradient
 
@@ -101,11 +124,20 @@ Colours come from the logo and from the app's own theme in [web/src/styles.css](
 background: linear-gradient(90deg, #00F0D4 0%, #00BCE8 100%);
 ```
 
-Use it for the key words in a headline, buttons, and thin "horizon" lines. Use it once or twice per design, not everywhere.
+Use it on social images only: the key words in a headline, the button, and thin "horizon" lines. Use it once or twice per image, not everywhere. The app and website use solid colors instead.
+
+### Buttons in the app and on the website
+
+| Background | Button | Text on it |
+| --- | --- | --- |
+| Dark | dawn Teal `#5DEAD5` | Navy |
+| Light | Deep Teal `#137169` | White |
+
+One main button per area. Other buttons are an outline or plain text.
 
 ### Proportion
 
-Roughly **70% Night/Navy, 20% Cloud/Mist text, 10% Mint/Teal accent.** The accent should feel like the first light on a dark sky.
+On social images, roughly **70% Night/Navy, 20% Cloud/Mist text, 10% Mint/Teal accent.** The accent should feel like the first light on a dark sky.
 
 ### Contrast (accessibility)
 
@@ -114,24 +146,45 @@ Roughly **70% Night/Navy, 20% Cloud/Mist text, 10% Mint/Teal accent.** The accen
 | Cloud on Night | Excellent, use for all body text |
 | dawn Teal on Night | Excellent |
 | Mist on Night | Good, for secondary text only |
-| Navy text on Mint/Sky gradient | Good, use for buttons |
-| Deep Teal on white | Good |
+| Navy text on dawn Teal | Excellent, use for buttons on dark |
+| Navy text on Mint/Sky gradient | Good, use for buttons on social images |
+| Deep Teal on white, or white on Deep Teal | Good |
 | **Mint or dawn Teal on white** | **Fails. Don't use for text** |
 
 ---
 
 ## 4. Typography
 
-**Inter** is the brand typeface. It is free ([Google Fonts](https://fonts.google.com/specimen/Inter)) and already used in the app.
+dawn uses two free typefaces.
+
+| Typeface | Use it for |
+| --- | --- |
+| **Inter** ([Google Fonts](https://fonts.google.com/specimen/Inter)) | Social images, the website, sign-in and sign-up |
+| **Archivo** ([Google Fonts](https://fonts.google.com/specimen/Archivo)) | The app once you are signed in |
+
+Don't mix them on one page or image. Resumes use the font their owner chooses, so neither rule applies to them.
+
+### In the app (Archivo)
+
+| Role | Weight | Size |
+| --- | --- | --- |
+| Page title | SemiBold 600, slightly wide (106%) | 30–40 px |
+| Section title | SemiBold 600, slightly wide (106%) | 22 px |
+| Body | Regular 400 | 16 px |
+| Button and link | SemiBold 600 | 16 px |
+
+Sentence case everywhere. No ALL CAPS labels.
+
+### On social images (Inter)
 
 | Role | Weight | Size guide (1080 px post) | Style |
 | --- | --- | --- | --- |
 | Headline | ExtraBold 800 | 80–110 px | Tight letter spacing (−3%), line height 1.05 |
 | Eyebrow / label | Bold 700 | 24–28 px | ALL CAPS, wide spacing (+18%), dawn Teal |
-| Body | Medium 500 | 30–38 px | Mist colour, line height 1.4 |
+| Body | Medium 500 | 30–38 px | Mist color, line height 1.4 |
 | Button | Bold 700 | 30–36 px | Navy on gradient pill |
 
-**Headline trick:** write the headline in Cloud and colour the last few words with the gradient. "Build a resume that **gets noticed.**"
+**Headline trick:** write the headline in Cloud and color the last few words with the gradient. "Build a resume that **gets noticed.**"
 
 If Inter isn't available (for example in Canva), use **Plus Jakarta Sans** or **Poppins** as a close substitute.
 
@@ -139,11 +192,25 @@ If Inter isn't available (for example in Canva), use **Plus Jakarta Sans** or **
 
 ## 5. Visual style
 
-- **Dark sky, rising light.** Backgrounds are Night to Navy, with a soft teal glow rising from the bottom edge.
+### The app and website: flat and calm
+
+- **Flat panels.** White and Panel in light mode, solid dark navy in dark mode. No glass, blur, glow or gradient.
+- **Lines before boxes.** Separate sections with space and a thin line. Use a panel only for something that stands apart.
+- **Small corners.** Buttons and fields have 6 px corners, never pills. Panels in the app are square; the website, sign-in and sign-up use softer ones of about 16 px.
+- **Teal means "you can press this" or "this is proven".** Don't use it as decoration.
+- **Resume paper is always white**, in light and dark mode.
+- **Light and dark mode are equals.** Check every design in both.
+
+### Social images: dark sky, rising light
+
+- **The sky.** Backgrounds are Night to Navy, with a soft teal glow rising from the bottom edge.
 - **The horizon line.** A thin 2 px line that fades in from the sides in the Mint-to-Sky gradient. It is our signature detail.
 - **Lots of space.** One idea per image. If a post needs a scroll of text, make it a carousel.
-- **Rounded shapes.** Pill buttons; cards with a ~14 px corner radius (the app uses 0.85 rem).
-- **Show the product.** Screenshots of the Builder, the ATS score, and the tracker beat stock photos.
+- **Rounded shapes.** Pill buttons, and cards with a ~14 px corner radius. These are for social images only.
+
+### Everywhere
+
+- **Show the product.** Screenshots of the Builder, a match check, and Applications beat stock photos.
 - **Photos (if used):** real people, natural morning light, calm workspaces. No staged handshakes or "thumbs up at laptop".
 - **Icons:** simple outline icons ([Lucide](https://lucide.dev), the set the app already uses), in Cloud or dawn Teal.
 
@@ -197,11 +264,11 @@ guaranteed · hack · beat the bots · secret trick · revolutionary · 10x · d
 | Feature | Headline | Supporting line |
 | --- | --- | --- |
 | Resume Builder | Blank page to finished resume. | Seven guided steps, designed templates, and a live preview. |
-| ATS Checker | Know your score before you apply. | Paste the job description. See what matches, what's missing, and why. |
+| Check against a job | Know your score before you apply. | Paste the job description. See what matches, what's missing, and why. |
 | Tailoring | One resume. Every job. | A tailored copy for each role, using only skills you confirm. |
-| Resume Checker | A health check for your resume. | Spelling, structure, and wording. No job description needed. |
+| Check the resume on its own | A health check for your resume. | Spelling, structure, and wording. No job description needed. |
 | Import | Already have a resume? Start there. | Upload a PDF, DOCX, or TXT and keep editing in the Builder. |
-| Applications | Every application, one board. | From Saved to Offer, with the exact resume you sent. |
+| Applications | Every application, one place. | From Saved to Offer, with the exact resume you sent. |
 | Cover letters | A cover letter that sounds like you. | Built from your own resume, not made-up facts. |
 | Honest AI | AI that suggests. You decide. | dawn checks every suggestion against what you wrote. |
 
@@ -274,11 +341,11 @@ node docs/brand/render-assets.cjs
 >
 > Start with what you did. End with the result. Save this for your next update.
 
-**Feature post (ATS Checker)**
+**Feature post (check against a job)**
 
 > Ever wondered why a resume gets filtered out?
 >
-> Paste a job description into dawn's ATS Checker. You'll see which skills match, which are missing, and why your score is what it is. No mystery numbers.
+> Paste a job description into dawn and check your resume against it. You'll see which skills match, which are missing, and why your score is what it is. No mystery numbers.
 
 **Honest AI post**
 
@@ -306,7 +373,7 @@ Brand tag: `#StartAtDawn`
 
 ## 9. Quick checklist before you post
 
-- [ ] Dark background, logo not stretched or recoloured
+- [ ] Dark background, logo not stretched or recolored
 - [ ] One clear idea; headline reads in under 3 seconds
 - [ ] Gradient used on only the key words or the button
 - [ ] Text is Cloud or Mist on dark (never Mint on white)
