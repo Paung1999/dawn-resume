@@ -156,9 +156,64 @@ export function groundImportDraft(ai: AiResumeImport, sourceText: string): Groun
 
 const LIST_SECTIONS = ["experience", "education", "skills", "projects", "certifications", "awards", "languages"] as const;
 
+type ImportedEntry = { id: string; endDate?: string; bullets?: string[] };
+
+/** What an entry is called, used to recognise the same entry in the AI's and the rules' results. */
+const ENTRY_NAMES = {
+  experience: (entry: ResumeContent["experience"][number]) => [entry.title, entry.employer],
+  education: (entry: ResumeContent["education"][number]) => [entry.degree, entry.fieldOfStudy, entry.institution],
+  projects: (entry: ResumeContent["projects"][number]) => [entry.name]
+};
+
+function wordsOf(values: Array<string | undefined>) {
+  return values.join(" ").toLowerCase().normalize("NFKD").match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+/**
+ * Adds back entries the AI skipped. Models sometimes return only the first job of a resume, so when
+ * the AI has fewer entries than the rules, each rule-based entry it does not cover is put back in
+ * resume order. An entry is covered when one of its bullets is anywhere in the AI's result, or an AI
+ * entry has the same name and no different end date.
+ */
+function restoreSkippedEntries<T extends ImportedEntry>(
+  aiEntries: T[],
+  ruleEntries: T[],
+  namesOf: (entry: T) => Array<string | undefined>,
+  aiText: string
+): T[] {
+  let skipped = ruleEntries.length - aiEntries.length;
+  if (skipped <= 0) return aiEntries;
+
+  // Very short bullets ("Payroll") could match by chance, so they prove nothing.
+  const bulletKeys = (entry: T) => (entry.bullets ?? []).map(squash).filter((key) => key.length >= 20);
+  const sameEntry = (rule: T, ai: T) => {
+    const aiBullets = bulletKeys(ai).join(" ");
+    if (bulletKeys(rule).some((key) => aiBullets.includes(key))) return true;
+    const [ruleEnd, aiEnd] = [squash(rule.endDate ?? ""), squash(ai.endDate ?? "")];
+    if (ruleEnd && aiEnd && !ruleEnd.includes(aiEnd) && !aiEnd.includes(ruleEnd)) return false;
+    const aiWords = new Set(wordsOf(namesOf(ai)));
+    return wordsOf(namesOf(rule)).every((word) => aiWords.has(word));
+  };
+
+  const result = [...aiEntries];
+  let position = 0;
+  for (const rule of ruleEntries) {
+    const match = result.findIndex((entry) => sameEntry(rule, entry));
+    if (match >= 0) {
+      position = match + 1;
+    } else if (skipped > 0 && !bulletKeys(rule).some((key) => aiText.includes(key))) {
+      result.splice(position, 0, rule);
+      position += 1;
+      skipped -= 1;
+    }
+  }
+  return result.map((entry, index) => ({ ...entry, id: entry.id.replace(/\d+$/, String(index + 1)) }));
+}
+
 /**
  * Combines the rule-based draft with grounded AI sections. Each section uses the AI result when it
- * found anything, otherwise the rule-based one; contact fields the AI missed come from the rules.
+ * found anything, otherwise the rule-based one; contact fields the AI missed come from the rules, and
+ * so do jobs, education, and projects the AI skipped.
  */
 export function mergeImportDrafts(rules: ImportDraft, grounded: GroundedImport): ImportDraft & { aiSections: string[] } {
   const aiSections: string[] = [];
@@ -179,6 +234,11 @@ export function mergeImportDrafts(rules: ImportDraft, grounded: GroundedImport):
       aiSections.push(key);
     }
   }
+  const aiText = squash(JSON.stringify(grounded.sections));
+  const { experience, education, projects } = grounded.sections;
+  if (experience.length) merged.experience = restoreSkippedEntries(experience, rules.content.experience, ENTRY_NAMES.experience, aiText);
+  if (education.length) merged.education = restoreSkippedEntries(education, rules.content.education, ENTRY_NAMES.education, aiText);
+  if (projects.length) merged.projects = restoreSkippedEntries(projects, rules.content.projects, ENTRY_NAMES.projects, aiText);
   const content = normalizeResumeContent(merged);
 
   // Lines the rules could not place may now be covered by the AI's sections.
@@ -188,7 +248,7 @@ export function mergeImportDrafts(rules: ImportDraft, grounded: GroundedImport):
   const warnings = rules.warnings.filter((warning) => {
     if (warning.startsWith("dawn could not find your name")) return !content.contact.name;
     if (warning.startsWith("dawn found an Experience section")) return content.experience.length === 0;
-    if (warning.startsWith("Some jobs have no dates")) return content.experience.some((entry) => !entry.startDate && !entry.current);
+    if (warning.startsWith("Some jobs have no dates")) return content.experience.some((entry) => !entry.startDate && !entry.endDate && !entry.current);
     if (warning.startsWith("Some languages had no level")) return !aiSections.includes("languages");
     if (warning.startsWith("dawn did not find section headings")) return unplaced.length > 0;
     return true;

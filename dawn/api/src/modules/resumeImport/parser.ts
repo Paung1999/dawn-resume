@@ -121,6 +121,15 @@ function takeDateRange(text: string): { range: DateRange | null; rest: string } 
   };
 }
 
+/** A month and year, or a year after a separator, at the end of a job's header: "Trainee   Jan 2026". */
+const TRAILING_DATE_PATTERN = new RegExp(`(?:^|\\s|[|,(–—-])(${MONTH}\\s*'?\\d{2,4}|\\d{1,2}[/.-]\\d{4}|(?<=(?:^|[|,(–—-])\\s*)(?:19|20)\\d{2})\\)?$`, "i");
+
+function takeTrailingDate(text: string): { date?: string; rest: string } {
+  const match = text.match(TRAILING_DATE_PATTERN);
+  if (!match) return { rest: text };
+  return { date: match[1], rest: text.slice(0, match.index) };
+}
+
 function takeSingleDate(text: string): { date?: string; rest: string } {
   const match = text.match(SINGLE_DATE_PATTERN);
   if (!match) return { rest: text };
@@ -333,16 +342,22 @@ const BULLET_LABEL = /^(?:(?:key|main|major) )?(?:duties|responsibilities|achiev
 function readExperience(lines: ResumeLine[], clip: Clipper) {
   const { blocks, orphans } = groupBlocks(lines.filter((line) => !BULLET_LABEL.test(line.text)));
   const entries: ExperienceEntry[] = blocks.map((block, index) => {
-    const parts = block.header.flatMap(headerParts);
+    let dates = block.dates;
+    const parts = block.header.flatMap((header) => {
+      const single = dates ? { rest: header } : takeTrailingDate(header);
+      // One date is kept as the end date, as for education, so it prints the way the file shows it.
+      if (single.date) dates = { endDate: single.date };
+      return headerParts(single.rest);
+    });
     const { title, employer, location } = assignTitleAndEmployer(parts);
     return {
       id: `exp-${index + 1}`,
       title: clip.text(title, LIMITS.short),
       employer: clip.text(employer, LIMITS.short),
       location: clip.text(location, LIMITS.location),
-      startDate: clip.text(block.dates?.startDate, LIMITS.date),
-      endDate: clip.text(block.dates?.endDate, LIMITS.date),
-      current: block.dates?.current,
+      startDate: clip.text(dates?.startDate, LIMITS.date),
+      endDate: clip.text(dates?.endDate, LIMITS.date),
+      current: dates?.current,
       bullets: clip.list(block.body.map((bullet) => clip.text(bullet, LIMITS.bullet)!).filter(Boolean), LIMITS.bullets)
     };
   });
@@ -608,7 +623,7 @@ export function parseResumeForBuilder(text: string): ImportDraft {
 
   if (!contact.name) warnings.push("dawn could not find your name. Add it in the Heading step.");
   if (headings.has("experience") && experience.entries.length === 0) warnings.push("dawn found an Experience section but could not split it into jobs.");
-  if (experience.entries.some((entry) => !entry.startDate && !entry.current)) warnings.push("Some jobs have no dates. Check them in the Experience step.");
+  if (experience.entries.some((entry) => !entry.startDate && !entry.endDate && !entry.current)) warnings.push("Some jobs have no dates. Check them in the Experience step.");
   if (languages.guessedLevel) warnings.push("Some languages had no level, so they are set to Basic. Update them in the Builder.");
 
   const content = normalizeResumeContent({

@@ -124,6 +124,52 @@ describe("merging AI and rule-based imports", () => {
     expect(merged.warnings).toContain("dawn left out details the AI suggested that are not written in your file.");
   });
 
+  describe("when the AI skips entries the rules found", () => {
+    const threeJobs = `Jane Doe
+
+EXPERIENCE
+Senior Accountant   Jan 2023 – Apr 2026
+Acme Co., Ltd | Yangon, Myanmar
+• Managed month-end closing and account reconciliations.
+Accountant   Jun 2021 – Dec 2022
+Acme Co., Ltd | Yangon, Myanmar
+• Recorded sales and purchases in QuickBooks every day.
+Professional Accountant (Job Training)   Jan 2026
+Example Training Pte Ltd | Singapore
+• Prepared full set of accounts for practice companies.
+
+EDUCATION
+Diploma in Accounting
+Example College
+Diploma in Teaching
+Example College`;
+    const senior = { title: "Senior Accountant", employer: "Acme Co., Ltd", startDate: "Jan 2023", endDate: "Apr 2026", bullets: ["Managed month-end closing and account reconciliations."] };
+    const accountant = { title: "Accountant", employer: "Acme Co., Ltd", startDate: "Jun 2021", endDate: "Dec 2022", bullets: ["Recorded sales and purchases in QuickBooks every day."] };
+    const training = { title: "Professional Accountant (Job Training)", employer: "Example Training Pte Ltd", endDate: "Jan 2026", bullets: ["Prepared full set of accounts for practice companies."] };
+    const merge = (value: unknown) => mergeImportDrafts(parseResumeForBuilder(threeJobs), groundImportDraft(ai(value), threeJobs)).content;
+    const jobs = (value: unknown) => merge(value).experience.map((entry) => [entry.id, entry.title, entry.bullets?.length]);
+    const allJobs = [["exp-1", senior.title, 1], ["exp-2", accountant.title, 1], ["exp-3", training.title, 1]];
+
+    it("adds back the jobs after the first one", () => {
+      expect(jobs({ experience: [senior] })).toEqual(allJobs);
+    });
+
+    it("puts skipped jobs back in resume order", () => {
+      expect(jobs({ experience: [accountant] })).toEqual(allJobs);
+      expect(jobs({ experience: [senior, training] })).toEqual(allJobs);
+    });
+
+    it("does not repeat a job whose bullets were reworded, or one placed in another section", () => {
+      expect(jobs({ experience: [{ ...senior, bullets: ["Ran closing."] }, accountant] })).toEqual([["exp-1", senior.title, 0], ...allJobs.slice(1)]);
+      expect(jobs({ experience: [senior, accountant], projects: [{ name: training.title, bullets: training.bullets }] })).toEqual(allJobs.slice(0, 2));
+    });
+
+    it("adds back a second qualification from the same school", () => {
+      expect(merge({ education: [{ degree: "Diploma in Accounting", institution: "Example College" }] }).education.map((entry) => entry.fieldOfStudy ?? entry.degree))
+        .toEqual(["Diploma in Accounting", "Teaching"]);
+    });
+  });
+
   it("accepts nulls and extra keys from the provider", () => {
     expect(() => ai({ contact: { name: null, extra: "x" }, summary: null, experience: [{ title: "A", bullets: null }], unknown: 1 })).not.toThrow();
   });
