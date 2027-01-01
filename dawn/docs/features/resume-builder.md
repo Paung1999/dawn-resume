@@ -125,7 +125,7 @@ How dawn reads the file:
 
 - **PDF page order**: PDFs are read by position on the page, not in the order the file draws them. A sidebar is read before the main column, labels and right-aligned dates stay on their row, wrapped lines are joined, and letter-spaced names and headings are recognised. Older uploads are read again when previewed, so they benefit too.
 - **Rule-based parser**: always runs. It reads contact details, summary, experience, education, skills (including "Tools:" groups), projects (with technologies and their first link), certifications, awards, and languages. It only copies text from the file.
-- **AI structuring**: with a real AI provider, the AI also sorts the text. Every value it returns must appear in the file or it is dropped, and each section uses the AI result when it found something and the rule-based one otherwise. If the AI fails, the rule-based result is used with a notice.
+- **AI structuring**: with a real AI provider, the AI also sorts the text. Every value it returns must appear in the file or it is dropped, and each section uses the AI result when it found something and the rule-based one otherwise. Jobs, education, and projects that the AI skipped but the rules found are added back in resume order. If the AI fails, the rule-based result is used with a notice.
 
 Import previews count as AI usage and are limited to 20 per user per hour.
 

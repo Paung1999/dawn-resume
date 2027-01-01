@@ -94,6 +94,21 @@ describe("uploaded resume import parser", () => {
     });
   });
 
+  it("reads a job's single date without leaving it in the title", () => {
+    const read = (header: string) => parseResumeForBuilder(`Jane Doe\n\nEXPERIENCE\n${header}\n• Prepared accounts.`);
+    const training = read("Professional Accountant (Job Training)   Jan 2026\nExample Training Pte Ltd | Singapore");
+
+    expect(training.content.experience).toHaveLength(1);
+    expect(training.content.experience[0]).toMatchObject({
+      title: "Professional Accountant (Job Training)", employer: "Example Training Pte Ltd", location: "Singapore", endDate: "Jan 2026"
+    });
+    expect(training.content.experience[0].startDate).toBeUndefined();
+    expect(training.warnings).not.toContain("Some jobs have no dates. Check them in the Experience step.");
+    expect(read("Trainee | Acme Ltd | 2021").content.experience[0]).toMatchObject({ title: "Trainee", employer: "Acme Ltd", endDate: "2021" });
+    // A year that is part of a name is not a date.
+    expect(read("Designer | Studio 2000").content.experience[0]).toMatchObject({ title: "Designer", employer: "Studio 2000" });
+  });
+
   it("splits experience into separate jobs with dates and bullets", () => {
     const { experience } = parseResumeForBuilder(accountantResume).content;
 
